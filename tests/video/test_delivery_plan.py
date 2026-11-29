@@ -570,6 +570,12 @@ class TestWordCheckEdges:
         assert changed_words("The U.S. bans it.", ["The", "US", "bans", "it."]) == []
         assert changed_words("A smart-home hub.", ["A", "smart", "home", "hub."]) == []
         assert changed_words("Wait… no.", ["Wait...", "no."]) == []
+        quoted = ["The", "smart", "TV."]
+        assert changed_words("The \u2018smart\u2019 TV.", quoted) == []
+        owned = ["Read", "the", "users", "terms."]
+        assert changed_words("Read the users\u2019 terms.", owned) == []
+        said = ["It", "said", "no", "twice."]
+        assert changed_words("It said 'no' twice.", said) == []
 
 
 @pytest.mark.req("REQ-CNT-196")

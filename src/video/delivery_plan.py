@@ -305,7 +305,7 @@ def _check_words(text: str) -> list[str]:
     apostrophes only ("U.S." is "us"), empty tokens dropped.
     """
     folded = text.translate(_CURLY).lower().replace("-", " ")
-    words = ("".join(_CHECK_WORD.findall(w)) for w in folded.split())
+    words = ("".join(_CHECK_WORD.findall(w)).strip("'") for w in folded.split())
     return [w for w in words if w]
 
 
