@@ -472,3 +472,44 @@ class TestTheWordCheck:
             word_check = s.call_args.kwargs["check"]
         changes = await word_check(out, [1.0, 1.0])
         assert changes[0][0] == "clocks" and 1 in changes
+
+
+@pytest.mark.req("REQ-CNT-197")
+@pytest.mark.asyncio
+async def test_a_failed_second_voicing_keeps_the_first_take(tmp_path):
+    calls = []
+
+    async def fake(session, endpoint, key, body, retries, delay):
+        calls.append(1)
+        if len(calls) == 3:
+            raise GeminiApiTTSError("HTTP 429")
+        return _wav(10)
+
+    checks = iter([{0: ["on"]}, {0: ["on"]}])
+
+    async def check(path, durations):
+        return next(checks)
+
+    out = tmp_path / "v.wav"
+    with patch.object(gemini_api_tts, "_voice_one", side_effect=fake):
+        assert (
+            await synthesize_segments(
+                _plan().segments,
+                out,
+                api_key="k",
+                model="m",
+                voice="Orus",
+                endpoint="https://example.invalid",
+                check=check,
+            )
+            == out
+        )
+    assert out.exists() and len(calls) == 3
+
+
+@pytest.mark.req("REQ-CNT-197")
+def test_the_word_check_is_not_behind_the_cloud_breaker():
+    from src.video import stt_functions
+
+    assert not hasattr(stt_functions.transcribe_words, "__wrapped__")
+    assert hasattr(stt_functions.transcribe_with_google_cloud_stt, "__wrapped__")

@@ -100,7 +100,7 @@ Where people produce each sound in speech decides where a plan may put it (REQ-C
 
 ### Word check
 
-A segment voiced with an event can change a word near it (REQ-CNT-197). The voice step transcribes the joined take with Whisper, with no script prompt so it reports what was said, assigns each word to the segment its midpoint falls in, and diffs it with the segment's text. Each segment with a replaced or dropped word is voiced once more and the take is joined and checked again; a word still changed is logged, not fixed. Inserted words (a laugh heard as "ha") and spans holding a number are ignored, since the transcript writes numerals the script spells out. A failed transcription skips the check.
+A segment voiced with an event can change a word near it (REQ-CNT-197). The voice step transcribes the joined take with Whisper, with no script prompt so it reports what was said, assigns each word to the segment its midpoint falls in, and diffs it with the segment's text. Each segment with a replaced or dropped word is voiced once more and the take is joined and checked again; a word still changed is logged, not fixed. Inserted words (a laugh heard as "ha"), spans holding a number (the transcript writes numerals the script spells out) and the same letters split differently ("Wi-Fi" heard as "WiFi") are ignored. A failed transcription skips the check, and a second voicing that fails keeps the first take.
 
 ### Config
 

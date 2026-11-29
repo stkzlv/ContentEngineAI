@@ -198,7 +198,15 @@ async def synthesize_segments(
                     i + 1,
                     ", ".join(words),
                 )
-                parts[i] = await voice_segment(i)
+                try:
+                    parts[i] = await voice_segment(i)
+                except GeminiApiTTSError as e:
+                    # The first take is complete; a failed retry keeps it.
+                    logger.warning(
+                        "Segment %d not voiced again (%s); keeping the first take",
+                        i + 1,
+                        e,
+                    )
             durations = join_wavs(parts, gaps, output_path)
             for i, words in sorted((await check(output_path, durations)).items()):
                 logger.warning(

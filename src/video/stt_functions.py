@@ -301,7 +301,6 @@ async def generate_subtitles_with_whisper(
         return None
 
 
-@google_stt_circuit_breaker
 async def transcribe_words(
     audio_path: Path, whisper_settings: WhisperSettings
 ) -> list[dict[str, Any]]:
@@ -331,6 +330,7 @@ async def transcribe_words(
     return _extract_word_timings(result)
 
 
+@google_stt_circuit_breaker
 async def transcribe_with_google_cloud_stt(
     audio_path: Path,
     settings: GoogleCloudSTTSettings,

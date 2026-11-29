@@ -553,3 +553,44 @@ async def test_the_voice_step_passes_whisper_for_the_word_check(ctx):
         ):
             await steps.step_create_voiceover(ctx)
         assert (voice.call_args.kwargs["transcribe"] is not None) is on
+
+
+@pytest.mark.req("REQ-CNT-197")
+class TestWordCheckEdges:
+    def test_no_transcript_changes_nothing(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [DeliverySegment(text="Phones track you.")]
+        assert segment_changes(segments, [1.0], []) == {}
+
+    def test_spelling_variants_are_not_changes(self):
+        from src.video.delivery_plan import changed_words
+
+        assert changed_words("Turn on Wi-Fi now.", ["Turn", "on", "WiFi", "now."]) == []
+        assert changed_words("The U.S. bans it.", ["The", "US", "bans", "it."]) == []
+        assert changed_words("A smart-home hub.", ["A", "smart", "home", "hub."]) == []
+        assert changed_words("Wait… no.", ["Wait...", "no."]) == []
+
+
+@pytest.mark.req("REQ-CNT-196")
+def test_one_and_half_are_not_numbers_for_placement():
+    sentences = ["Your phone keeps a list.", "No one reads it, half asleep."]
+    plan = DeliveryPlan(
+        segments=[
+            DeliverySegment(text=sentences[0]),
+            DeliverySegment(
+                text=sentences[1], events=[DeliveryEvent(tag="<sigh>", before_word=0)]
+            ),
+        ]
+    )
+    assert (
+        validate_plan(
+            plan,
+            " ".join(sentences),
+            sentences,
+            PERFORMED_TTS_TAGS,
+            4,
+            placement_rules=True,
+        )
+        == []
+    )

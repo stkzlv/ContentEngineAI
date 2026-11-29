@@ -207,11 +207,14 @@ def validate_plan(
 EXPRESSIVE_TAGS = frozenset({"<laugh>", "<sigh>"})
 MAX_EXPRESSIVE = 2
 _NUMBER = re.compile(
-    r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+    r"\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
     r"|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred"
-    r"|thousand|million|billion|trillion|percent|half|double)\b",
+    r"|thousand|million|billion|trillion|percent)\b",
     re.IGNORECASE,
 )
+# The word check also skips words a transcript may write as digits or that
+# are rarely a count ("no one"); a placement check must not reject them.
+_NUMBER_SPAN = re.compile(_NUMBER.pattern + r"|\b(one|half|double)\b", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"[.!?][\"')\u201d\u2019]*$")
 
 
@@ -274,21 +277,36 @@ def placement_failures(plan: DeliveryPlan, sentences: list[str]) -> list[str]:
 def changed_words(expected: str, heard: list[str]) -> list[str]:
     """The script words a transcript of the voice replaced or dropped
     (REQ-CNT-197). Words the voice added (a laugh heard as "ha") don't
-    count, nor a span where either side holds a number: the transcript
-    writes numerals the script spells out.
+    count, nor a span where either side holds a number (the transcript
+    writes numerals the script spells out), nor the same letters split
+    differently ("Wi-Fi" heard as "WiFi").
     """
-    want = [w for w in _words(expected) if w]
-    got = [w for w in (_words(" ".join(heard))) if w]
+    want, got = _check_words(expected), _check_words(" ".join(heard))
     changed: list[str] = []
     matcher = difflib.SequenceMatcher(a=want, b=got, autojunk=False)
     for op, a0, a1, b0, b1 in matcher.get_opcodes():
         if op not in ("replace", "delete"):
             continue
         span = " ".join(want[a0:a1] + got[b0:b1])
-        if _NUMBER.search(span) or "$" in span or "%" in span:
+        if _NUMBER_SPAN.search(span):
+            continue
+        # The same letters split differently: "wi fi" heard as "wifi".
+        if "".join(want[a0:a1]) == "".join(got[b0:b1]):
             continue
         changed += want[a0:a1]
     return changed
+
+
+_CHECK_WORD = re.compile(r"[a-z0-9']+")
+
+
+def _check_words(text: str) -> list[str]:
+    """Words for the word check: split at hyphens, letters, digits and
+    apostrophes only ("U.S." is "us"), empty tokens dropped.
+    """
+    folded = text.translate(_CURLY).lower().replace("-", " ")
+    words = ("".join(_CHECK_WORD.findall(w)) for w in folded.split())
+    return [w for w in words if w]
 
 
 def segment_changes(
@@ -302,7 +320,8 @@ def segment_changes(
     in the joined audio; each goes to the segment its midpoint falls in,
     the gap after a segment included.
     """
-    if len(durations_sec) != len(segments):
+    # No words means no transcript (Whisper failed), not a silent take.
+    if len(durations_sec) != len(segments) or not words:
         return {}
     spans, start = [], 0.0
     for segment, duration in zip(segments, durations_sec, strict=True):
