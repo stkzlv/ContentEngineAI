@@ -30,7 +30,6 @@ from src.utils.script_sanitizer import sanitize_script
 from src.utils.script_signoff import place_signoff, signature_in_script
 from src.video.assembler import VideoAssembler
 from src.video.assembler.overlay_builder import drawable_upper_line
-from src.video.config.audio_models import PERFORMED_TTS_TAGS
 from src.video.config.identity_models import RunningBit, content_kind
 from src.video.config.structure_models import ScriptStructure
 from src.video.credit_line import CreditLine, claim_window
@@ -104,7 +103,7 @@ from src.video.series import (
 from src.video.speech_end import speech_end_sec
 from src.video.stock_media import StockMediaFetcher, StockMediaInfo
 from src.video.subtitle_utils import create_unified_subtitles
-from src.video.tts import TTSManager, spoken_script
+from src.video.tts import Transcriber, TTSManager, spoken_script
 from src.video.verdict_card import (
     VerdictCard,
     mention_start,
@@ -891,7 +890,12 @@ async def _write_delivery_plan(ctx: PipelineContext) -> DeliveryPlan | None:
     digest_file = path.with_name(PLAN_FILE + ".digest")
     path.unlink(missing_ok=True)
     digest_file.unlink(missing_ok=True)
-    prompt = plan_prompt(sentences, sorted(PERFORMED_TTS_TAGS), settings.max_events)
+    prompt = plan_prompt(
+        sentences,
+        sorted(settings.allowed_tags()),
+        settings.max_events,
+        settings.placement_rules,
+    )
     for attempt in range(settings.retry_on_invalid + 1):
         try:
             reply = await _call_llm_api_with_retry(
@@ -910,7 +914,12 @@ async def _write_delivery_plan(ctx: PipelineContext) -> DeliveryPlan | None:
         plan = parse_plan(reply, sentences)
         failures = (
             validate_plan(
-                plan, script, sentences, PERFORMED_TTS_TAGS, settings.max_events
+                plan,
+                script,
+                sentences,
+                settings.allowed_tags(),
+                settings.max_events,
+                settings.placement_rules,
             )
             if plan
             else ["the reply holds no plan"]
@@ -965,7 +974,12 @@ async def _delivery_plan_for_voice(ctx: PipelineContext) -> DeliveryPlan | None:
     try:
         plan = DeliveryPlan.model_validate_json(text)
         failures = validate_plan(
-            plan, script, sentences_of(script), PERFORMED_TTS_TAGS, settings.max_events
+            plan,
+            script,
+            sentences_of(script),
+            settings.allowed_tags(),
+            settings.max_events,
+            settings.placement_rules,
         )
     except ValueError as e:
         plan, failures = None, [f"the file is not a delivery plan ({e})"]
@@ -980,6 +994,22 @@ async def _delivery_plan_for_voice(ctx: PipelineContext) -> DeliveryPlan | None:
     )
     path.unlink(missing_ok=True)
     return await _write_delivery_plan(ctx)
+
+
+def _word_check_transcriber(ctx: PipelineContext) -> Transcriber | None:
+    """Whisper for the performed take's word check (REQ-CNT-197), or None."""
+    settings = ctx.config.tts_config.performed_delivery
+    if not (settings.enabled and settings.word_check):
+        return None
+    whisper_settings = ctx.config.whisper_settings
+
+    async def transcribe(path: Path) -> list[dict[str, Any]]:
+        # Local: the module pulls Whisper and torch (see the imports above).
+        from src.video.stt_functions import transcribe_words
+
+        return await transcribe_words(path, whisper_settings)
+
+    return transcribe
 
 
 async def step_generate_script(ctx: PipelineContext):
@@ -1804,6 +1834,7 @@ async def step_create_voiceover(ctx: PipelineContext):
                 ctx.script,
                 ctx.run_paths["voiceover_file"],
                 delivery_plan,
+                transcribe=_word_check_transcriber(ctx),
             )
         except (RuntimeError, OSError) as e:
             raise PipelineError(f"TTS generation failed: {e}") from e

@@ -433,6 +433,13 @@ tts_config:
     enabled: false
     max_events: 4
     retry_on_invalid: 1
+    # Placement rules in the plan prompt and its checks (REQ-CNT-196).
+    placement_rules: true
+    # Tags a plan may never use.
+    forbidden_tags: ["<cough>", "<throat-clearing>", "<gasp>"]
+    # Transcribe each take; re-voice a segment whose words changed, once
+    # (REQ-CNT-197).
+    word_check: true
 
   # Google Cloud Text-to-Speech Settings
   # Setup: Requires GOOGLE_APPLICATION_CREDENTIALS environment variable

@@ -2,7 +2,9 @@
 
 One request per segment to the Interactions endpoint: the text with its
 events as inline tags and a `speech_metadata` annotation holding its style.
-The WAV replies are joined with each segment's planned gap.
+The WAV replies are joined with each segment's planned gap. An optional word
+check re-voices, once, each segment whose words came out changed
+(REQ-CNT-197).
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import binascii
 import io
 import logging
 import wave
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +24,11 @@ import aiohttp
 from src.video.delivery_plan import DeliverySegment, text_with_tags
 
 logger = logging.getLogger(__name__)
+
+
+# The joined take and each segment's length -> per segment index, the script
+# words its voicing changed (REQ-CNT-197).
+WordCheck = Callable[[Path, list[float]], Awaitable[dict[int, list[str]]]]
 
 
 class GeminiApiTTSError(RuntimeError):
@@ -150,35 +157,55 @@ async def synthesize_segments(
     retry_delay_sec: float = 2,
     prepare: Callable[[str], str] | None = None,
     durations_out: list[float] | None = None,
+    check: WordCheck | None = None,
 ) -> Path:
     """Voice each segment and join them; raises GeminiApiTTSError on failure.
 
     `prepare` rewrites each segment's tagged text for the voice (the
     normalisation the other providers get) before it is sent. Each segment's
     length in seconds is appended to `durations_out` when one is given.
+    `check` maps the joined take and its segment lengths to the words each
+    segment changed; those segments are voiced once more, and what is still
+    changed after that is logged and kept.
     """
     if not segments:
         raise GeminiApiTTSError("no segments")
     parts: list[bytes] = []
+    gaps = [s.gap_after_ms for s in segments]
     timeout = aiohttp.ClientTimeout(total=timeout_sec)
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        for i, segment in enumerate(segments):
-            text = text_with_tags(segment)
+
+        async def voice_segment(i: int) -> bytes:
+            text = text_with_tags(segments[i])
             if prepare is not None:
                 text = prepare(text)
-            body = request_body(text, segment.style, voice, model)
-            parts.append(
-                await _voice_one(
-                    session,
-                    endpoint,
-                    api_key,
-                    body,
-                    retries,
-                    retry_delay_sec,
-                )
+            body = request_body(text, segments[i].style, voice, model)
+            return await _voice_one(
+                session, endpoint, api_key, body, retries, retry_delay_sec
             )
+
+        for i in range(len(segments)):
+            parts.append(await voice_segment(i))
             logger.debug("Voiced segment %d of %d", i + 1, len(segments))
-    durations = join_wavs(parts, [s.gap_after_ms for s in segments], output_path)
+        durations = join_wavs(parts, gaps, output_path)
+        changed = await check(output_path, durations) if check else {}
+        if check and not changed:
+            logger.info("Word check: every segment kept its words")
+        if check and changed:
+            for i, words in sorted(changed.items()):
+                logger.info(
+                    "Segment %d changed words (%s); voicing it again",
+                    i + 1,
+                    ", ".join(words),
+                )
+                parts[i] = await voice_segment(i)
+            durations = join_wavs(parts, gaps, output_path)
+            for i, words in sorted((await check(output_path, durations)).items()):
+                logger.warning(
+                    "Segment %d still changes words after a second voicing: %s",
+                    i + 1,
+                    ", ".join(words),
+                )
     if durations_out is not None:
         durations_out.extend(durations)
     return output_path

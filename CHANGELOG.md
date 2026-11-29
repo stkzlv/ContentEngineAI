@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.261.0] - 2026-11-29
+
+### Added
+
+- Delivery plans follow placement rules for vocal events: the plan prompt states them, and a plan that puts an event in the first sentence, a laugh or sigh next to a number, a breath inside a sentence or an event after the last line is rejected (`performed_delivery.placement_rules`, on).
+- `performed_delivery.forbidden_tags` keeps a cough, a throat-clear and a gasp out of every plan.
+- A performed take is transcribed after voicing, and a segment whose words changed is voiced once more (`performed_delivery.word_check`, on).
+
 ## [0.260.4] - 2026-11-27
 
 ### Documentation
