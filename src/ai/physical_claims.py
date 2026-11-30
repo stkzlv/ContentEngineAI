@@ -35,20 +35,23 @@ _I_SUBJECT = (
 )
 # Objects a narrator can read, reason about or use on a screen (#884).
 _NOT_OBJECT = (
-    r"manual|listings?|specs?|reviews?|data|numbers?|figures?|benchmarks?"
-    r"|reports?|stud(?:y|ies)|claims?|theory|sources?|docs|documentation"
-    r"|website|site|page|article|paper|charts?|results?|comments?|fine|label"
-    r"|terms?|math|research|survey|filing|patent|forum|thread|video|ads?"
-    r"|marketing|pitch|promise|hype|argument|story|line|idea|view|belief"
-    r"|approach|method|trick|tip|advice|word|chance|risk|apps?|software|tool"
-    r"|feature|settings?|update|demo|search|filter|calculator|chatbot|ai"
-    r"|prompt|api|service|browser|extension|limits?|format|phrase|example"
-    r"|quote|prices?|deal|discount|code|coupon|version|plan|subscription"
+    r"manual|listing|spec|review|data|number|figure|benchmark|report|study"
+    r"|studie|claim|theory|theorie|source|docs|documentation|website|site|page"
+    r"|article|paper|chart|result|comment|fine|label|term|math|research"
+    r"|survey|filing|patent|forum|thread|video|ad|marketing|pitch|promise|hype"
+    r"|argument|story|storie|line|idea|view|belief|approach|method|trick|tip"
+    r"|advice|word|chance|risk|app|software|tool|feature|setting|update|demo"
+    r"|search|filter|calculator|chatbot|ai|prompt|api|service|browser"
+    r"|extension|limit|format|phrase|example|quote|price|deal|discount|code"
+    r"|coupon|version|plan|subscription|water|record|habit|pace|skill"
+    r"|challenge|metaphor|analogy|narrative|logic|formula|template|shortcut"
+    r"|spreadsheet|trial|quiz|lesson|course|guide|tutorial|rule|test|game"
 )
-# A determiner and a noun, neither of the next two words a research object.
+# A determiner and a noun, none of the next three words a research object
+# (singular or plural).
 _NAMED = (
     r"(?:the|this|that|these|those|my|a|an)\s+"
-    r"(?!(?:[a-z-]+\s+)?(?:" + _NOT_OBJECT + r")\b)[a-z-]+\b"
+    r"(?!(?:[a-z-]+\s+){0,2}(?:" + _NOT_OBJECT + r")s?\b)[a-z-]+\b"
 )
 
 DEFAULT_PATTERNS: tuple[str, ...] = (
