@@ -47,11 +47,11 @@ _NOT_OBJECT = (
     r"|challenge|metaphor|analogy|narrative|logic|formula|template|shortcut"
     r"|spreadsheet|trial|quiz|lesson|course|guide|tutorial|rule|test|game"
 )
-# A determiner and a noun, none of the next three words a research object
+# A determiner and a noun, neither of the next two words a research object
 # (singular or plural).
 _NAMED = (
     r"(?:the|this|that|these|those|my|a|an)\s+"
-    r"(?!(?:[a-z-]+\s+){0,2}(?:" + _NOT_OBJECT + r")s?\b)[a-z-]+\b"
+    r"(?!(?:[a-z-]+\s+)?(?:" + _NOT_OBJECT + r")s?\b)[a-z-]+\b"
 )
 
 DEFAULT_PATTERNS: tuple[str, ...] = (
