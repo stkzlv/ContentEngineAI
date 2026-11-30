@@ -47,11 +47,18 @@ _NOT_OBJECT = (
     r"|challenge|metaphor|analogy|narrative|logic|formula|template|shortcut"
     r"|spreadsheet|trial|quiz|lesson|course|guide|tutorial|rule|test|game"
 )
-# A determiner and a noun, neither of the next two words a research object
-# (singular or plural).
+# A word that ends the noun phrase, so the check stops before the next one
+# ("bought this blender to test it").
+_PHRASE_END = (
+    r"(?:to|on|in|for|at|with|and|or|but|of|from|by|before|after|last|every"
+    r"|because|while|when|until|so)\b"
+)
+# A determiner and a noun, none of the next four words, up to a phrase end,
+# a research object (singular or plural).
 _NAMED = (
     r"(?:the|this|that|these|those|my|a|an)\s+"
-    r"(?!(?:[a-z-]+\s+)?(?:" + _NOT_OBJECT + r")s?\b)[a-z-]+\b"
+    r"(?!(?:(?!" + _PHRASE_END + r")[a-z-]+\s+){0,3}"
+    r"(?:" + _NOT_OBJECT + r")s?\b)[a-z-]+\b"
 )
 
 DEFAULT_PATTERNS: tuple[str, ...] = (

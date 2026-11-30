@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.263.0] - 2026-11-30
+
+### Changed
+
+- The virtual-narrator check also passes a research or on-screen object after up to three modifiers, such as trying a completely different approach or the brand new mobile app.
+
 ## [0.262.0] - 2026-11-30
 
 ### Changed

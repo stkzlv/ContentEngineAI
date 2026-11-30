@@ -57,6 +57,8 @@ PATTERNS = compile_patterns(DEFAULT_PATTERNS)
         "I bought the blender to review it.",
         "I used the camera to record my kids.",
         "I tried the headphones on video calls.",
+        "I bought the blender for a test drive.",
+        "I held the phone and the guide.",
     ],
 )
 def test_a_physical_claim_is_named(sentence: str) -> None:
@@ -95,6 +97,9 @@ def test_a_physical_claim_is_named(sentence: str) -> None:
         "I used the manual.",
         "I used the listing photos.",
         "I tried these tricks.",
+        "I tried a completely different approach.",
+        "I tried a much simpler method.",
+        "I tried the brand new mobile app.",
         "I picked up a few tips.",
         "I tested the waters before committing.",
         "I picked up the habit last year.",
