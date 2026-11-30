@@ -28,7 +28,33 @@ _NOT_RESEARCH = (
     r"|to compare|claim|theory|data|number|figure|stud|report|source))"
 )
 
+# "I" only for a named object: "we bought these phones" is usually everyone.
+_I_SUBJECT = (
+    r"(?<!\bif )\b(?:i|i've|i have|i'd|i'm|i am)\s+"
+    r"(?:just\s+|finally\s+|actually\s+|already\s+|recently\s+)?"
+)
+# Objects a narrator can read, reason about or use on a screen (#884).
+_NOT_OBJECT = (
+    r"manual|listings?|specs?|reviews?|data|numbers?|figures?|benchmarks?"
+    r"|reports?|stud(?:y|ies)|claims?|theory|sources?|docs|documentation"
+    r"|website|site|page|article|paper|charts?|results?|comments?|fine|label"
+    r"|terms?|math|research|survey|filing|patent|forum|thread|video|ads?"
+    r"|marketing|pitch|promise|hype|argument|story|line|idea|view|belief"
+    r"|approach|method|trick|tip|advice|word|chance|risk|apps?|software|tool"
+    r"|feature|settings?|update|demo|search|filter|calculator|chatbot|ai"
+    r"|prompt|api|service|browser|extension|limits?|format|phrase|example"
+    r"|quote|prices?|deal|discount|code|coupon|version|plan|subscription"
+)
+# A determiner and a noun, neither of the next two words a research object.
+_NAMED = (
+    r"(?:the|this|that|these|those|my|a|an)\s+"
+    r"(?!(?:[a-z-]+\s+)?(?:" + _NOT_OBJECT + r")\b)[a-z-]+\b"
+)
+
 DEFAULT_PATTERNS: tuple[str, ...] = (
+    _I_SUBJECT + r"(?:bought|ordered|purchased|picked up|unboxed|held|tested|tried on"
+    r"|tried|used)\s+" + _NAMED,
+    _I_SUBJECT + r"(?:been\s+)?(?:using|testing|wearing|trying)\s+" + _NAMED,
     _SUBJECT + r"(?:bought|ordered|purchased|picked up)\s+" + _PRODUCT,
     # "Got it" is also "understood", so `got` takes a counted product only.
     _SUBJECT + r"got\s+(?:(?:mine|a pair)\b|(?:one|two)" + _AFTER + ")",

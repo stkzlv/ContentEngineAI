@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.262.0] - 2026-11-30
+
+### Changed
+
+- A virtual narrator's script is also refused for a first-person physical claim about a named object, such as buying this blender or testing the battery, while reading a manual, checking a listing or trying an app still pass.
+
 ## [0.261.0] - 2026-11-30
 
 ### Added

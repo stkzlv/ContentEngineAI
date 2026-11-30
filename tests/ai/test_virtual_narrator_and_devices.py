@@ -46,6 +46,13 @@ PATTERNS = compile_patterns(DEFAULT_PATTERNS)
         "I own one.",
         "I've owned one since May.",
         "I got one last week.",
+        "I bought this blender last week.",
+        "I tested the battery for a week.",
+        "I tried on the jacket.",
+        "I ordered a new pair of boots.",
+        "I held the phone in one hand.",
+        "I've used my kettle every morning.",
+        "I just picked up the new model.",
     ],
 )
 def test_a_physical_claim_is_named(sentence: str) -> None:
@@ -81,6 +88,15 @@ def test_a_physical_claim_is_named(sentence: str) -> None:
         "We went with it because the reviews were better.",
         "I spent an hour reading up on it.",
         "I used it as an example of the trend.",
+        "I read the manual.",
+        "I checked the listing.",
+        "I tested the theory against the specs.",
+        "I tried the app for a week.",
+        "I used the numbers from the report.",
+        "I bought the argument at first.",
+        "I tried the trick from the forum.",
+        "We bought these phones by the millions.",
+        "We tested the limits of the format.",
     ],
 )
 def test_opinion_research_and_third_person_pass(sentence: str) -> None:
