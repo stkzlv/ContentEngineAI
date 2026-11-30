@@ -301,6 +301,35 @@ async def generate_subtitles_with_whisper(
         return None
 
 
+async def transcribe_words(
+    audio_path: Path, whisper_settings: WhisperSettings
+) -> list[dict[str, Any]]:
+    """A take's words with their times, for the word check (REQ-CNT-197).
+
+    No script prompt, so Whisper reports what the voice said rather than what
+    it was asked to say. Empty when Whisper is missing, fails or times out:
+    the check then finds nothing to re-voice.
+    """
+    if not WHISPER_AVAILABLE:
+        logger.warning("Word check skipped: Whisper is not available")
+        return []
+    options = _prepare_transcription_options(whisper_settings, None)
+    options["_model_size"] = whisper_settings.model_size
+    options["_model_device"] = whisper_settings.model_device
+    limit = _calculate_timeout(_get_audio_duration(audio_path), whisper_settings)
+    try:
+        result = await asyncio.wait_for(
+            _transcribe_with_monitoring(
+                None, str(audio_path), options, False, whisper_settings
+            ),
+            timeout=limit,
+        )
+    except (TimeoutError, RuntimeError, OSError, ValueError) as e:
+        logger.warning("Word check skipped: Whisper failed: %s", e)
+        return []
+    return _extract_word_timings(result)
+
+
 @google_stt_circuit_breaker
 async def transcribe_with_google_cloud_stt(
     audio_path: Path,

@@ -85,9 +85,26 @@ The REQ-CNT-052 cleaner runs on the script, before the plan exists. Tags are ins
 
 The Cloud TTS path sends a profile's `style_prompt` in `SynthesisInput.prompt` on models that accept it (`gemini-2.5-flash-tts`, `gemini-2.5-pro-tts`) and leaves the text unchanged, but only a prompt ending in a colon; any other is skipped with a warning. It sits behind its own switch, `tts_config.send_style_prompt`, which ships off. Every bundled profile's prompt is descriptive, so turning the switch on changes nothing until a profile gets an instruction-form prompt.
 
+### Placement rules
+
+Where people produce each sound in speech decides where a plan may put it (REQ-CNT-196). The prompt states the rules; the check rejects the ones a script can test:
+
+- **First sentence:** nothing before or inside it; a pause right after it is fine.
+- **Numbers:** a short pause may lead into a key number; a laugh or sigh in the number's sentence fails. A sigh over a fact reads as doubting it.
+- **Laughter:** at most one, at a phrase end right after the speaker's own remark, the place speakers laugh in conversation (Provine 1993). At most two laughs and sighs in a take.
+- **Sighs:** before a resigned or frustrated opinion; a sigh reads as giving up (Teigen 2008). Placement by meaning is left to the prompt.
+- **Breaths:** only between sentences, never two in a row. Breaths in read speech fall at grammatical boundaries (Wang et al. 2010).
+- **Pauses:** a long pause follows a turning line or the closing question. Comic timing puts no pause before a punchline (Attardo and Pickering 2011).
+- **Never:** `performed_delivery.forbidden_tags`, bundled `<cough>`, `<throat-clearing>` and `<gasp>`, which have no evidence of helping narration, and the generated plans that used them placed them badly. Fillers lower a speaker's perceived certainty and stay out of the script.
+- **Nothing after the last sentence.**
+
+### Word check
+
+A segment voiced with an event can change a word near it (REQ-CNT-197). The voice step transcribes the joined take with Whisper, with no script prompt so it reports what was said, assigns each word to the segment its midpoint falls in, and diffs it with the segment's text. Each segment with a replaced or dropped word is voiced once more and the take is joined and checked again; a word still changed is logged, not fixed. Inserted words (a laugh heard as "ha"), spans holding a number (the transcript writes numerals the script spells out) and the same letters split differently ("Wi-Fi" heard as "WiFi") are ignored. A failed transcription skips the check, and a second voicing that fails keeps the first take.
+
 ### Config
 
-- `tts_config.performed_delivery.enabled` (false), `.max_events` (4), `.retry_on_invalid` (1).
+- `tts_config.performed_delivery.enabled` (false), `.max_events` (4), `.retry_on_invalid` (1), `.placement_rules` (true), `.forbidden_tags` (cough, throat-clearing, gasp), `.word_check` (true).
 - `tts_config.send_style_prompt` (false).
 - A voice profile with `provider: gemini_api`.
 
@@ -97,11 +114,13 @@ The Cloud TTS path sends a profile's `style_prompt` in `SynthesisInput.prompt` o
 - A plan joined back reproduces the script.
 - The provider builds one request per segment with the annotation and inline tags (mocked HTTP), and joins the audio with the gaps.
 - The caption filter drops an "ugh" at an event and keeps one in the script.
+- Each placement rule rejects its case; the prompt carries the rules only with the switch.
+- A segment whose words changed is voiced once more, and a second change is logged and kept.
 - The Cloud TTS request carries `prompt` when the switch is on, and only then.
 
 ## As built
 
-- REQ-CNT-179, 180, 183 and 185 are `held`: the plan, its check and the caption filter run only with `performed_delivery.enabled`, and the prompt only with `send_style_prompt`, both off in the bundled config. The provider (REQ-CNT-181), the tag probe (REQ-CNT-182) and the tag isolation (REQ-CNT-184) are `shipped`, since they work without either switch.
+- REQ-CNT-179, 180, 183, 185, 196 and 197 are `held`: the plan, its check and the caption filter run only with `performed_delivery.enabled`, and the prompt only with `send_style_prompt`, both off in the bundled config. The provider (REQ-CNT-181), the tag probe (REQ-CNT-182) and the tag isolation (REQ-CNT-184) are `shipped`, since they work without either switch.
 - The caption filter's window is each event's segment span, gap included, shifted by what the trim's first stage cuts, measured by running that stage alone; a word goes only when the alignment leaves it unmatched and the transcript holds a surplus copy (REQ-CNT-183).
 - The recorded transcriptions include common words ("but"), so an event next to a repeated phrase can keep the event's copy at the event's time; the text still reads right.
 

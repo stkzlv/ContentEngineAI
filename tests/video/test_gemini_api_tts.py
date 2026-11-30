@@ -412,3 +412,104 @@ class TestTheRecordAndText:
         join_wavs([wav8(), wav8()], [10, 0], out)
         with wave.open(str(out)) as w:
             assert w.readframes(w.getnframes())[4:14] == b"\x80" * 10
+
+
+@pytest.mark.req("REQ-CNT-197")
+class TestTheWordCheck:
+    @staticmethod
+    async def _run(tmp_path, results):
+        calls = []
+
+        async def fake(session, endpoint, key, body, retries, delay):
+            calls.append(body["input"][0]["content"][0]["text"])
+            return _wav(10)
+
+        checks = iter(results)
+
+        async def check(path, durations):
+            return next(checks)
+
+        with patch.object(gemini_api_tts, "_voice_one", side_effect=fake):
+            await synthesize_segments(
+                _plan().segments,
+                tmp_path / "v.wav",
+                api_key="k",
+                model="m",
+                voice="Orus",
+                endpoint="https://example.invalid",
+                check=check,
+            )
+        return calls
+
+    @pytest.mark.asyncio
+    async def test_a_changed_segment_is_voiced_once_more(self, tmp_path):
+        calls = await self._run(tmp_path, [{0: ["on"]}, {}])
+        assert calls == [calls[0], calls[1], calls[0]]
+
+    @pytest.mark.asyncio
+    async def test_a_second_change_is_logged_and_kept(self, tmp_path, caplog):
+        calls = await self._run(tmp_path, [{1: ["twist"]}, {1: ["twist"]}])
+        assert len(calls) == 3
+        assert "still changes words" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_a_clean_take_is_not_voiced_again(self, tmp_path):
+        assert len(await self._run(tmp_path, [{}])) == 2
+
+    @pytest.mark.asyncio
+    async def test_the_manager_checks_only_with_a_transcriber(self, tmp_path):
+        out = tmp_path / "v.wav"
+        with patch("src.video.tts.synthesize_segments", new_callable=AsyncMock) as s:
+            s.return_value = out
+            await _manager(PROFILE).generate_speech(SCRIPT, out, _plan())
+            without = s.call_args.kwargs["check"]
+            assert without is None
+
+            async def transcribe(path):
+                return [{"word": "The", "start_time": 0.0, "end_time": 0.1}]
+
+            await _manager(PROFILE).generate_speech(SCRIPT, out, _plan(), transcribe)
+            word_check = s.call_args.kwargs["check"]
+        changes = await word_check(out, [1.0, 1.0])
+        assert changes[0][0] == "clocks" and 1 in changes
+
+
+@pytest.mark.req("REQ-CNT-197")
+@pytest.mark.asyncio
+async def test_a_failed_second_voicing_keeps_the_first_take(tmp_path):
+    calls = []
+
+    async def fake(session, endpoint, key, body, retries, delay):
+        calls.append(1)
+        if len(calls) == 3:
+            raise GeminiApiTTSError("HTTP 429")
+        return _wav(10)
+
+    checks = iter([{0: ["on"]}, {0: ["on"]}])
+
+    async def check(path, durations):
+        return next(checks)
+
+    out = tmp_path / "v.wav"
+    with patch.object(gemini_api_tts, "_voice_one", side_effect=fake):
+        assert (
+            await synthesize_segments(
+                _plan().segments,
+                out,
+                api_key="k",
+                model="m",
+                voice="Orus",
+                endpoint="https://example.invalid",
+                check=check,
+            )
+            == out
+        )
+    assert out.exists() and len(calls) == 3
+
+
+@pytest.mark.req("REQ-CNT-197")
+def test_the_word_check_is_not_behind_the_cloud_breaker():
+    from src.video import stt_functions
+
+    assert not hasattr(stt_functions.transcribe_words, "__wrapped__")
+    assert hasattr(stt_functions.transcribe_with_google_cloud_stt, "__wrapped__")

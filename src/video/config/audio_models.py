@@ -398,6 +398,27 @@ class PerformedDeliverySettings(BaseModel):
     enabled: bool = Field(False)
     max_events: int = Field(4, ge=0)
     retry_on_invalid: int = Field(1, ge=0)
+    # Placement rules in the plan prompt and its checks (REQ-CNT-196).
+    placement_rules: bool = Field(True)
+    # Tags a plan may never use, taken out of the allowed set (REQ-CNT-196).
+    forbidden_tags: list[str] = Field(
+        default_factory=lambda: ["<cough>", "<throat-clearing>", "<gasp>"]
+    )
+    # Transcribe each take and re-voice a segment whose words changed, once
+    # (REQ-CNT-197).
+    word_check: bool = Field(True)
+
+    @field_validator("forbidden_tags")
+    @classmethod
+    def _known_tags(cls, tags: list[str]) -> list[str]:
+        unknown = sorted(set(tags) - PERFORMED_TTS_TAGS)
+        if unknown:
+            raise ValueError(f"not performed-delivery tags: {unknown}")
+        return tags
+
+    def allowed_tags(self) -> frozenset[str]:
+        """The tags a plan may use: the voice's set less the forbidden ones."""
+        return PERFORMED_TTS_TAGS - frozenset(self.forbidden_tags)
 
 
 class TTSConfig(BaseModel):

@@ -362,7 +362,7 @@ class TestTheVoiceoverStep:
     async def _run(self, ctx, windows, run=None):
         from src.video.producer import steps
 
-        async def voice(self, text, path, plan):
+        async def voice(self, text, path, plan, transcribe=None):
             Path(path).parent.mkdir(parents=True, exist_ok=True)
             Path(path).write_bytes(_wav(48000, value=20000, lead=12000))
             self.vocal_event_windows = windows

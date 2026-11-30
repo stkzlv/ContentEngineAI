@@ -383,3 +383,220 @@ async def test_a_plan_whose_state_was_never_saved_is_still_known_as_generated(ct
     with _llm(new):
         plan = await steps._delivery_plan_for_voice(ctx)
     assert plan is not None and plan.segments[0].text == ctx.script
+
+
+# Placement rules (REQ-CNT-196): a hook, a number, a resigned take and a
+# question, one sentence each.
+P_SENTENCES = [
+    "Your phone keeps a list.",
+    "It holds forty thousand entries.",
+    "Nobody reads it, of course.",
+    "Should it exist at all?",
+]
+P_SCRIPT = " ".join(P_SENTENCES)
+
+
+def _placed(*events: tuple[int, DeliveryEvent]) -> DeliveryPlan:
+    segments = [DeliverySegment(text=s) for s in P_SENTENCES]
+    for index, event in events:
+        segments[index].events.append(event)
+    return DeliveryPlan(segments=segments)
+
+
+def _place(plan: DeliveryPlan) -> list[str]:
+    return validate_plan(
+        plan, P_SCRIPT, P_SENTENCES, PERFORMED_TTS_TAGS, 4, placement_rules=True
+    )
+
+
+@pytest.mark.req("REQ-CNT-196")
+class TestPlacement:
+    def test_a_plan_that_follows_the_rules_passes(self):
+        plan = _placed(
+            (0, DeliveryEvent(tag="<short pause>", after_last=True)),
+            (1, DeliveryEvent(tag="<short pause>", before_word=3)),
+            (2, DeliveryEvent(tag="<laugh>", after_last=True)),
+            (3, DeliveryEvent(tag="<breath>", before_word=0)),
+        )
+        assert _place(plan) == []
+
+    def test_an_event_inside_the_first_sentence(self):
+        plan = _placed((0, DeliveryEvent(tag="<short pause>", before_word=2)))
+        assert "an event before or inside the first sentence" in _place(plan)
+
+    def test_a_laugh_or_sigh_in_a_sentence_with_a_number(self):
+        for tag in ("<laugh>", "<sigh>"):
+            plan = _placed((1, DeliveryEvent(tag=tag, before_word=0)))
+            assert f"segment 2: {tag} in a sentence with a number" in _place(plan)
+
+    def test_more_than_one_laugh(self):
+        plan = _placed(
+            (2, DeliveryEvent(tag="<laugh>", after_last=True)),
+            (3, DeliveryEvent(tag="<laugh>", before_word=0)),
+        )
+        assert "2 laughs, more than one" in _place(plan)
+
+    def test_a_breath_inside_a_sentence_and_two_in_a_row(self):
+        inside = _placed((2, DeliveryEvent(tag="<breath>", before_word=2)))
+        assert "segment 3: a breath inside a sentence" in _place(inside)
+        twice = _placed(
+            (2, DeliveryEvent(tag="<breath>", before_word=0)),
+            (3, DeliveryEvent(tag="<breath>", before_word=0)),
+        )
+        assert "segment 4: two breaths in a row" in _place(twice)
+
+    def test_an_event_after_the_last_sentence(self):
+        plan = _placed((3, DeliveryEvent(tag="<long pause>", after_last=True)))
+        assert "an event after the last sentence" in _place(plan)
+
+    def test_the_rules_are_off_unless_asked_for(self):
+        plan = _placed((0, DeliveryEvent(tag="<laugh>", before_word=1)))
+        assert validate_plan(plan, P_SCRIPT, P_SENTENCES, PERFORMED_TTS_TAGS, 4) == []
+
+    def test_the_prompt_carries_the_rules_before_the_sentences(self):
+        from src.video.delivery_plan import PLACEMENT_RULES, plan_prompt
+
+        prompt = plan_prompt(P_SENTENCES, ["<sigh>"], 4, placement_rules=True)
+        assert PLACEMENT_RULES in prompt
+        assert prompt.index(PLACEMENT_RULES) < prompt.index("1. Your phone")
+        assert PLACEMENT_RULES not in plan_prompt(P_SENTENCES, ["<sigh>"], 4)
+
+    def test_forbidden_tags_leave_the_allowed_set(self):
+        from src.video.config.audio_models import PerformedDeliverySettings
+
+        allowed = PerformedDeliverySettings().allowed_tags()
+        assert "<cough>" not in allowed and "<sigh>" in allowed
+        plan = _placed((2, DeliveryEvent(tag="<cough>", before_word=0)))
+        failures = validate_plan(plan, P_SCRIPT, P_SENTENCES, allowed, 4)
+        assert "segment 3 uses '<cough>', not allowed" in failures
+
+    def test_an_unknown_forbidden_tag_is_a_config_error(self):
+        from pydantic import ValidationError
+
+        from src.video.config.audio_models import PerformedDeliverySettings
+
+        with pytest.raises(ValidationError):
+            PerformedDeliverySettings(forbidden_tags=["<yawn>"])
+
+
+@pytest.mark.req("REQ-CNT-197")
+class TestChangedWords:
+    def test_a_replaced_or_dropped_word_is_reported(self):
+        from src.video.delivery_plan import changed_words
+
+        heard = ["Most", "TVs", "asked", "during", "setup."]
+        assert changed_words("Most TVs ask during setup.", heard) == ["ask"]
+        assert changed_words("Most TVs ask during setup.", heard[:2]) == [
+            "ask",
+            "during",
+            "setup",
+        ]
+
+    def test_added_sounds_and_numbers_are_not_changes(self):
+        from src.video.delivery_plan import changed_words
+
+        heard = ["Ha,", "it", "holds", "40,000", "entries."]
+        assert changed_words("It holds forty thousand entries.", heard) == []
+
+    def test_words_go_to_the_segment_their_time_falls_in(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [
+            DeliverySegment(text="The clocks stop.", gap_after_ms=500),
+            DeliverySegment(text="Here is the twist."),
+        ]
+        words = [
+            {"word": w, "start_time": s, "end_time": s + 0.2}
+            for w, s in [
+                ("The", 0.0),
+                ("clocks", 0.3),
+                ("stop.", 0.6),
+                ("Here", 1.6),
+                ("was", 1.9),
+                ("the", 2.2),
+                ("twist.", 2.5),
+            ]
+        ]
+        assert segment_changes(segments, [1.0, 1.2], words) == {1: ["is"]}
+
+
+@pytest.mark.req("REQ-CNT-196")
+@pytest.mark.asyncio
+async def test_the_producer_prompt_carries_the_rules_and_no_forbidden_tag(ctx):
+    from src.video.delivery_plan import PLACEMENT_RULES
+    from src.video.producer import steps
+
+    with _llm(GOOD_REPLY) as call:
+        await steps._write_delivery_plan(ctx)
+    prompt = call.call_args.args[0]
+    assert PLACEMENT_RULES in prompt and "<cough>" not in prompt
+    ctx.config.tts_config.performed_delivery.placement_rules = False
+    _plan_path(ctx).unlink()
+    with _llm(GOOD_REPLY) as call:
+        await steps._write_delivery_plan(ctx)
+    assert PLACEMENT_RULES not in call.call_args.args[0]
+
+
+@pytest.mark.req("REQ-CNT-197")
+@pytest.mark.asyncio
+async def test_the_voice_step_passes_whisper_for_the_word_check(ctx):
+    from src.video.producer import steps
+
+    ctx.run_paths["script_file"].write_text(SCRIPT)
+    voice = AsyncMock(return_value=None)
+    for on in (True, False):
+        ctx.config.tts_config.performed_delivery.word_check = on
+        with (
+            _llm(GOOD_REPLY),
+            patch.object(steps.TTSManager, "generate_speech", voice),
+            pytest.raises(steps.PipelineError),
+        ):
+            await steps.step_create_voiceover(ctx)
+        assert (voice.call_args.kwargs["transcribe"] is not None) is on
+
+
+@pytest.mark.req("REQ-CNT-197")
+class TestWordCheckEdges:
+    def test_no_transcript_changes_nothing(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [DeliverySegment(text="Phones track you.")]
+        assert segment_changes(segments, [1.0], []) == {}
+
+    def test_spelling_variants_are_not_changes(self):
+        from src.video.delivery_plan import changed_words
+
+        assert changed_words("Turn on Wi-Fi now.", ["Turn", "on", "WiFi", "now."]) == []
+        assert changed_words("The U.S. bans it.", ["The", "US", "bans", "it."]) == []
+        assert changed_words("A smart-home hub.", ["A", "smart", "home", "hub."]) == []
+        assert changed_words("Wait… no.", ["Wait...", "no."]) == []
+        quoted = ["The", "smart", "TV."]
+        assert changed_words("The \u2018smart\u2019 TV.", quoted) == []
+        owned = ["Read", "the", "users", "terms."]
+        assert changed_words("Read the users\u2019 terms.", owned) == []
+        said = ["It", "said", "no", "twice."]
+        assert changed_words("It said 'no' twice.", said) == []
+
+
+@pytest.mark.req("REQ-CNT-196")
+def test_one_and_half_are_not_numbers_for_placement():
+    sentences = ["Your phone keeps a list.", "No one reads it, half asleep."]
+    plan = DeliveryPlan(
+        segments=[
+            DeliverySegment(text=sentences[0]),
+            DeliverySegment(
+                text=sentences[1], events=[DeliveryEvent(tag="<sigh>", before_word=0)]
+            ),
+        ]
+    )
+    assert (
+        validate_plan(
+            plan,
+            " ".join(sentences),
+            sentences,
+            PERFORMED_TTS_TAGS,
+            4,
+            placement_rules=True,
+        )
+        == []
+    )

@@ -7,6 +7,7 @@ and its tags exist only in the text sent to the Gemini API speech model
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 
@@ -81,11 +82,37 @@ PLAN_PROMPT = (
 )
 
 
-def plan_prompt(sentences: list[str], tags: list[str], max_events: int) -> str:
+# Where people produce each sound in speech (REQ-CNT-196, design 0040).
+PLACEMENT_RULES = (
+    "Place events the way a speaker would:\n"
+    "- Nothing before or inside the first sentence.\n"
+    "- A short pause may go just before a key number; never a laugh, sigh or "
+    "breath in a sentence that states a number.\n"
+    "- A long pause goes after a turning line or the closing question, never "
+    "before a punchline.\n"
+    "- At most one laugh, at the end of a phrase right after the speaker's own "
+    "ironic remark; at most two laughs and sighs in all.\n"
+    "- A sigh only before a resigned or frustrated opinion line.\n"
+    "- A breath only between sentences, before a long one; never two in a "
+    "row.\n"
+    "- Nothing after the last sentence.\n"
+)
+
+
+def plan_prompt(
+    sentences: list[str],
+    tags: list[str],
+    max_events: int,
+    placement_rules: bool = False,
+) -> str:
     numbered = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(sentences))
-    return PLAN_PROMPT.format(
+    prompt = PLAN_PROMPT.format(
         sentences=numbered, tags=", ".join(sorted(tags)), max_events=max_events
     )
+    if not placement_rules:
+        return prompt
+    head, _, body = prompt.rpartition("\n\n")
+    return f"{head}\n{PLACEMENT_RULES}\n{body}"
 
 
 def parse_plan(reply: str, sentences: list[str]) -> DeliveryPlan | None:
@@ -134,8 +161,11 @@ def validate_plan(
     sentences: list[str],
     allowed_tags: frozenset[str],
     max_events: int,
+    placement_rules: bool = False,
 ) -> list[str]:
-    """Each check the plan fails (REQ-CNT-180); empty when it passes."""
+    """Each check the plan fails (REQ-CNT-180, and REQ-CNT-196 with
+    `placement_rules`); empty when it passes.
+    """
     failures: list[str] = []
     if not plan.segments:
         return ["the plan has no segments"]
@@ -169,7 +199,151 @@ def validate_plan(
             failures.append(f"segment {i + 1}'s style quotes the script")
     if total > max_events:
         failures.append(f"{total} events, more than {max_events}")
+    if placement_rules:
+        failures += placement_failures(plan, sentences)
     return failures
+
+
+EXPRESSIVE_TAGS = frozenset({"<laugh>", "<sigh>"})
+MAX_EXPRESSIVE = 2
+_NUMBER = re.compile(
+    r"\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+    r"|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred"
+    r"|thousand|million|billion|trillion|percent)\b",
+    re.IGNORECASE,
+)
+# The word check also skips words a transcript may write as digits or that
+# are rarely a count ("no one"); a placement check must not reject them.
+_NUMBER_SPAN = re.compile(_NUMBER.pattern + r"|\b(one|half|double)\b", re.IGNORECASE)
+_SENTENCE_END = re.compile(r"[.!?][\"')\u201d\u2019]*$")
+
+
+def _sentence_at(words: list[str], index: int) -> str:
+    """The sentence holding word `index` of a segment's words."""
+    start = index
+    while start > 0 and not _SENTENCE_END.search(words[start - 1]):
+        start -= 1
+    end = index
+    while end < len(words) - 1 and not _SENTENCE_END.search(words[end]):
+        end += 1
+    return " ".join(words[start : end + 1])
+
+
+def placement_failures(plan: DeliveryPlan, sentences: list[str]) -> list[str]:
+    """The placement rules a plan breaks that a check can see (REQ-CNT-196).
+
+    An event before a word belongs to that word's sentence; one after the
+    last word, to the segment's last sentence.
+    """
+    failures: list[str] = []
+    hook_words = len(sentences[0].split()) if sentences else 0
+    expressive = laughs = 0
+    previous_breath = False
+    for i, segment in enumerate(plan.segments):
+        words = segment.text.split()
+        for event in segment.events:
+            at = len(words) - 1 if event.after_last else event.before_word or 0
+            if not words or at >= len(words):
+                continue  # validate_plan reports an event outside its words
+            # A pause right after the first sentence is fine; inside it is not.
+            if i == 0 and not event.after_last and at < hook_words:
+                failures.append("an event before or inside the first sentence")
+            if event.tag in EXPRESSIVE_TAGS:
+                expressive += 1
+                laughs += event.tag == "<laugh>"
+                if _NUMBER.search(_sentence_at(words, at)):
+                    failures.append(
+                        f"segment {i + 1}: {event.tag} in a sentence with a number"
+                    )
+            breath = event.tag == "<breath>"
+            inside = at > 0 and not _SENTENCE_END.search(words[at - 1])
+            if breath and not event.after_last and inside:
+                failures.append(f"segment {i + 1}: a breath inside a sentence")
+            if breath and previous_breath:
+                failures.append(f"segment {i + 1}: two breaths in a row")
+            previous_breath = breath
+        if not segment.events:
+            previous_breath = False
+    if laughs > 1:
+        failures.append(f"{laughs} laughs, more than one")
+    if expressive > MAX_EXPRESSIVE:
+        failures.append(f"{expressive} laughs and sighs, more than {MAX_EXPRESSIVE}")
+    last = plan.segments[-1] if plan.segments else None
+    if last and any(e.after_last for e in last.events):
+        failures.append("an event after the last sentence")
+    return failures
+
+
+def changed_words(expected: str, heard: list[str]) -> list[str]:
+    """The script words a transcript of the voice replaced or dropped
+    (REQ-CNT-197). Words the voice added (a laugh heard as "ha") don't
+    count, nor a span where either side holds a number (the transcript
+    writes numerals the script spells out), nor the same letters split
+    differently ("Wi-Fi" heard as "WiFi").
+    """
+    want, got = _check_words(expected), _check_words(" ".join(heard))
+    changed: list[str] = []
+    matcher = difflib.SequenceMatcher(a=want, b=got, autojunk=False)
+    for op, a0, a1, b0, b1 in matcher.get_opcodes():
+        if op not in ("replace", "delete"):
+            continue
+        span = " ".join(want[a0:a1] + got[b0:b1])
+        if _NUMBER_SPAN.search(span):
+            continue
+        # The same letters split differently: "wi fi" heard as "wifi".
+        if "".join(want[a0:a1]) == "".join(got[b0:b1]):
+            continue
+        changed += want[a0:a1]
+    return changed
+
+
+_CHECK_WORD = re.compile(r"[a-z0-9']+")
+
+
+def _check_words(text: str) -> list[str]:
+    """Words for the word check: split at hyphens, letters, digits and
+    apostrophes only ("U.S." is "us"), empty tokens dropped.
+    """
+    folded = text.translate(_CURLY).lower().replace("-", " ")
+    words = ("".join(_CHECK_WORD.findall(w)).strip("'") for w in folded.split())
+    return [w for w in words if w]
+
+
+def segment_changes(
+    segments: list[DeliverySegment],
+    durations_sec: list[float],
+    words: list[dict[str, object]],
+) -> dict[int, list[str]]:
+    """Per segment index, the words its voicing changed (REQ-CNT-197).
+
+    `words` are transcript words with `word`, `start_time` and `end_time`
+    in the joined audio; each goes to the segment its midpoint falls in,
+    the gap after a segment included.
+    """
+    # No words means no transcript (Whisper failed), not a silent take.
+    if len(durations_sec) != len(segments) or not words:
+        return {}
+    spans, start = [], 0.0
+    for segment, duration in zip(segments, durations_sec, strict=True):
+        end = start + duration + segment.gap_after_ms / 1000
+        spans.append((start, end))
+        start = end
+    heard: list[list[str]] = [[] for _ in segments]
+    for w in words:
+        try:
+            mid = (float(w["start_time"]) + float(w["end_time"])) / 2  # type: ignore[arg-type]
+        except (KeyError, TypeError, ValueError):
+            continue
+        for i, (s, e) in enumerate(spans):
+            if s <= mid < e or i == len(spans) - 1 and mid >= s:
+                heard[i].append(str(w.get("word", "")))
+                break
+    changes = {}
+    for i, segment in enumerate(segments):
+        lost = changed_words(segment.text, heard[i])
+        if lost:
+            changes[i] = lost
+    return changes
 
 
 QUOTE_RUN = 6

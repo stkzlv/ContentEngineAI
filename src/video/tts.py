@@ -28,6 +28,7 @@ import os
 import random
 import re
 import threading
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -45,11 +46,14 @@ from src.video.config import (
 )
 
 # Configure module logger
-from src.video.delivery_plan import DeliveryPlan, DeliverySegment
+from src.video.delivery_plan import DeliveryPlan, DeliverySegment, segment_changes
 from src.video.gemini_api_tts import GeminiApiTTSError, synthesize_segments
 from src.video.vocal_events import event_windows
 
 logger = logging.getLogger(__name__)
+
+# A take's words with `word`, `start_time` and `end_time` (REQ-CNT-197).
+Transcriber = Callable[[Path], Awaitable[list[dict[str, Any]]]]
 
 # Provider availability flags - set dynamically during import
 GOOGLE_CLOUD_AVAILABLE = False
@@ -874,6 +878,7 @@ class TTSManager:
         text: str,
         plan: DeliveryPlan | None,
         output_path: Path,
+        transcribe: Transcriber | None = None,
     ) -> Path | None:
         """Voice through the Gemini API speech model (REQ-CNT-181): the plan's
         segments, or the script as one segment with the profile's style.
@@ -893,6 +898,12 @@ class TTSManager:
         else:
             segments = [DeliverySegment(text=text, style=profile.style_prompt or "")]
         durations: list[float] = []
+        check = None
+        if transcribe is not None:
+
+            async def check(path: Path, lengths: list[float]) -> dict[int, list[str]]:
+                return segment_changes(segments, lengths, await transcribe(path))
+
         try:
             path = await synthesize_segments(
                 segments,
@@ -906,6 +917,7 @@ class TTSManager:
                 retry_delay_sec=settings.api_retry_delay_sec,
                 prepare=lambda t: normalise_for_tts(t, self.config.tts_normalisation),
                 durations_out=durations,
+                check=check,
             )
         except GeminiApiTTSError as e:
             logger.warning("Gemini API voice failed, falling back: %s", e)
@@ -919,10 +931,13 @@ class TTSManager:
         text: str,
         output_path: Path,
         delivery_plan: DeliveryPlan | None = None,
+        transcribe: Transcriber | None = None,
     ) -> Path | None:
         """Generate speech from text, selecting voice profile and provider.
 
-        A `delivery_plan` is used only by a `gemini_api` profile.
+        A `delivery_plan` and `transcribe` are used only by a `gemini_api`
+        profile: `transcribe` returns a take's words with their times, for the
+        word check that re-voices a changed segment (REQ-CNT-197).
         """
         self.vocal_event_windows = []
         if not text.strip():
@@ -984,7 +999,7 @@ class TTSManager:
             # and the pause plan's square tags are for the Cloud TTS model,
             # while this model reads text strictly.
             path = await self._generate_gemini_api(
-                profile, text, delivery_plan, output_path
+                profile, text, delivery_plan, output_path, transcribe
             )
             if path:
                 self.selected_voice_name = (
