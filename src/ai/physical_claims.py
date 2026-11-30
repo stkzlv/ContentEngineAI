@@ -51,13 +51,14 @@ _NOT_OBJECT = (
 # ("bought this blender to test it").
 _PHRASE_END = (
     r"(?:to|on|in|for|at|with|and|or|but|of|from|by|before|after|last|every"
-    r"|because|while|when|until|so)\b"
+    r"|because|while|when|until|so|as|like|without|since|through|versus|now"
+    r"|daily|out|around|outside|during|over|into|about|then|than|via)(?![\w-])"
 )
-# A determiner and a noun, none of the next four words, up to a phrase end,
-# a research object (singular or plural).
+# A determiner and a noun, none of the next four words a research object
+# (singular or plural); after the first, the look stops at a phrase end.
 _NAMED = (
     r"(?:the|this|that|these|those|my|a|an)\s+"
-    r"(?!(?:(?!" + _PHRASE_END + r")[a-z-]+\s+){0,3}"
+    r"(?!(?:[a-z-]+\s+)?(?:(?!" + _PHRASE_END + r")[a-z-]+\s+){0,2}"
     r"(?:" + _NOT_OBJECT + r")s?\b)[a-z-]+\b"
 )
 
