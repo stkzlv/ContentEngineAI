@@ -374,7 +374,10 @@ class ColdOpenLook(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     pre_motion: bool = Field(
-        description="Sets first_frame_pre_motion for the render, on every profile."
+        description=(
+            "True sets first_frame_pre_motion for the render, on every "
+            "profile; false holds the first image still, with no still move."
+        )
     )
     title_card: bool = Field(
         description=(
@@ -684,6 +687,13 @@ class VideoSettings(BaseModel):
     still_motion: StillMotionSettings = Field(
         default_factory=StillMotionSettings,  # type: ignore[arg-type]
         description="Slow motion on every still image; off by default.",
+    )
+    first_image_static: bool = Field(
+        False,
+        description=(
+            "Hold the first image still: no still-motion move. Set by a "
+            "cold-open look with pre_motion: false (REQ-VID-169)."
+        ),
     )
     beat_snap: BeatSnapSettings = Field(
         default_factory=BeatSnapSettings,  # type: ignore[arg-type]

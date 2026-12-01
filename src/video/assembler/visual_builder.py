@@ -1124,9 +1124,11 @@ class VisualFilterBuilder:
                     i == 0 or is_closer
                 ) and video_settings.first_frame_pre_motion
                 move: str | None = None
+                held = (i == 0 or is_closer) and video_settings.first_image_static
                 if (
                     still_motion.enabled
                     and not pre_motion
+                    and not held
                     and scaled_w > 0
                     and scaled_h > 0
                 ):

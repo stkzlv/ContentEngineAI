@@ -66,6 +66,7 @@ def test_each_variant_renders_its_look(variant: str) -> None:
 
     merged = record.get_profile_merged_settings(PRE_MOTION_PROFILE, {})
     assert merged.video_settings.first_frame_pre_motion is look.pre_motion
+    assert merged.video_settings.first_image_static is not look.pre_motion
     assert record.video_settings.hook_overlay.enabled is look.title_card
 
 

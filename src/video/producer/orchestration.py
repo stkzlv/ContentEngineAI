@@ -452,8 +452,9 @@ def _cold_open_look(config: Any, product: Any) -> Any:
 
 
 def _apply_cold_open_look(record: Any, look: Any) -> None:
-    """Set pre-motion everywhere a profile could override it; hide the card."""
+    """Set the first image's motion over every profile; hide the card."""
     record.video_settings.first_frame_pre_motion = look.pre_motion
+    record.video_settings.first_image_static = not look.pre_motion
     for profile in record.video_profiles.values():
         profile.first_frame_pre_motion = look.pre_motion
     if not look.title_card:

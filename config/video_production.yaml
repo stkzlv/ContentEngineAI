@@ -312,10 +312,11 @@ video_settings:
     - mid_zoom_title_card
     - static_title_card
     - pre_motion_only
-  # What each variant changes. Off: every variant renders alike. On, a look
-  # sets first_frame_pre_motion for the render (every profile, first image
-  # only) and title_card: false hides the hook title card; true keeps
-  # hook_overlay as configured. Each pool name needs a look.
+  # What each variant changes. Off: every variant renders alike. On, a
+  # look's pre_motion: true gives the first image its settle-zoom and false
+  # holds it still (no still-motion move), over every profile; title_card:
+  # false hides the hook title card, true keeps hook_overlay as configured.
+  # Each pool name needs a look.
   cold_open_looks:
     enabled: false
     looks:

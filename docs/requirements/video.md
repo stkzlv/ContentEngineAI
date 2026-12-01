@@ -165,7 +165,7 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-088** `shipped` When no headline is available, the overlay shows the first sentence of the spoken script.
 - **REQ-VID-089** `shipped` A re-render generates the headline when it is missing, skips generation when the overlay is off, and records the headline in the run state.
 - **REQ-VID-090** `shipped` Each render picks one named cold-open variant from a configurable pool, the same for a product on every run, and records the variant name in the run state.
-- **REQ-VID-169** `held` Where `video_settings.cold_open_looks.enabled` is on, the drawn variant's look sets pre-motion on the first image for the render, over any profile's setting, and a look with `title_card: false` renders without the hook title card; a look never shows a title card the config turned off, and a pool variant with no look fails the config load.
+- **REQ-VID-169** `held` Where `video_settings.cold_open_looks.enabled` is on, the drawn variant's look sets the first image's motion for the render, over any profile's setting: `pre_motion: true` gives it the settle-zoom and `false` holds it still, with no still-motion move; a look with `title_card: false` renders without the hook title card; a look never shows a title card the config turned off, and a pool variant with no look fails the config load.
   - On when: `cold_open_looks.enabled` is set after a retention A/B of the variants shows they differ.
   - Why: the variant name segments retention only once the variants look different.
 
