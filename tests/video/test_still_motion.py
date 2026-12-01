@@ -30,9 +30,11 @@ async def _chain(
     motion: StillMotionSettings,
     product_id="B0X",
     pre_motion: bool | None = None,
+    first_image_static: bool = False,
 ):
     """The filter graph for three stills, through the merged profile."""
     cfg = config.model_copy(deep=True)
+    cfg.video_settings.first_image_static = first_image_static
     cfg.video_profiles[PROFILE].still_motion = motion
     cfg.video_profiles[PROFILE].first_frame_pre_motion = pre_motion
     stills = []
@@ -116,6 +118,25 @@ async def test_the_first_image_keeps_its_settle_zoom(tmp_path: Path) -> None:
     (first,) = (p for p in parts if p.startswith("[0:v]"))
     assert "zoompan=" in first
     assert "[fg_0]scale=817:817,setsar=1" in first
+    assert "eval=frame" not in first and "exact=1" not in first
+    for i in (1, 2):
+        (part,) = (p for p in parts if p.startswith(f"[{i}:v]"))
+        assert ":exact=1" in part
+
+
+@pytest.mark.req("REQ-VID-169")
+@pytest.mark.asyncio
+async def test_a_static_first_image_holds_still(tmp_path: Path) -> None:
+    parts = await _chain(
+        tmp_path,
+        StillMotionSettings(enabled=True),
+        pre_motion=False,
+        first_image_static=True,
+    )
+
+    (first,) = (p for p in parts if p.startswith("[0:v]"))
+    assert "[fg_0]scale=817:817,setsar=1" in first
+    assert "zoompan=" not in first
     assert "eval=frame" not in first and "exact=1" not in first
     for i in (1, 2):
         (part,) = (p for p in parts if p.startswith(f"[{i}:v]"))

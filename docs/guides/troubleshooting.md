@@ -478,6 +478,8 @@ for voice in voices.voices[:5]:
      slideshow_short_20s:
        first_frame_pre_motion: false
        still_motion: {enabled: false}
+   video_settings:
+     cold_open_looks: {enabled: false}  # a look sets pre-motion over the profile
    ```
 
 3. **Resolution/Format Issues:**
@@ -613,6 +615,8 @@ make perf-report
      slideshow_short_20s:
        first_frame_pre_motion: false
        still_motion: {enabled: false}
+   video_settings:
+     cold_open_looks: {enabled: false}  # a look sets pre-motion over the profile
 
    subtitle_settings:
      enabled: false                # Skip subtitles temporarily

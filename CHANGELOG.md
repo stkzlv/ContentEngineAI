@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.264.0] - 2026-12-01
+
+### Added
+
+- Each cold-open variant can render its own look, a settle-zoom or a still first image, with or without the hook title card, behind `video_settings.cold_open_looks`, which ships off.
+
 ## [0.263.0] - 2026-11-30
 
 ### Changed

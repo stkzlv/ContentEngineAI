@@ -305,17 +305,24 @@ video_settings:
     # action sentence cut to fit.
     short_labels: true
 
-  # Phase 1.2e cold-open variant rotation. Three named opening styles are
-  # tracked per render so downstream analytics can segment retention by
-  # variant. Variant name is selected deterministically per product (salted
-  # md5 on the product_id) and persisted to pipeline_state.json. v1 ships
-  # the framework only — all three render identically; visual-differentiation
-  # configs land in a follow-up. Set to an empty list to disable rotation
-  # entirely (selector returns the default "mid_zoom_title_card").
+  # Cold-open variant rotation (REQ-VID-090). One name is drawn per product
+  # (salted md5 on the product id) and kept in pipeline_state.json and the
+  # render-choices row. An empty list turns rotation off.
   cold_open_variant_pool:
     - mid_zoom_title_card
     - static_title_card
     - pre_motion_only
+  # What each variant changes. Off: every variant renders alike. On, a
+  # look's pre_motion: true gives the first image its settle-zoom and false
+  # holds it still (no still-motion move), over every profile; title_card:
+  # false hides the hook title card, true keeps hook_overlay as configured.
+  # Each pool name needs a look.
+  cold_open_looks:
+    enabled: false
+    looks:
+      mid_zoom_title_card: {pre_motion: true, title_card: true}
+      static_title_card: {pre_motion: false, title_card: true}
+      pre_motion_only: {pre_motion: true, title_card: false}
 
 
 # ============================================================================

@@ -40,7 +40,7 @@ Evidence ([evidence grades](README.md#evidence-grades)):
 - Each still moves inside its own image box, not the whole frame: a per-frame `scale` grows the image by an even number of pixels and a `crop` cuts the box back out. The box, the band and the caption zone are the ones the assembler already computed.
 - The crop's centring offset is computed from the zoom expression, because the crop keeps the input size it was set up with. With `exact=1` the offset never snaps to the chroma grid, so the centre holds still on odd box sizes.
 - A draw that repeats the previous still's move takes the next move in the pool.
-- The first image keeps its settle-zoom where `first_frame_pre_motion` is on, and moves like the rest where it is off.
+- The first image keeps its settle-zoom where `first_frame_pre_motion` is on, and moves like the rest where it is off, unless `first_image_static` holds it still (a cold-open look, REQ-VID-169).
 - Each render records the move drawn for each still in `state/render_choices.jsonl` (`still_moves`), and the variety report counts each move (#659).
 
 ## Alternatives considered

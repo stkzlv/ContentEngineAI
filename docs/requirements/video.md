@@ -22,7 +22,7 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-013** `shipped` Where beat snapping is on, visual cuts move to the nearest music beat within a small window without changing caption timing.
 - **REQ-VID-014** `partial` Every render produces a cover image, a JPEG at the video's resolution (1080x1920 bundled) beside it, showing the video's opening visual with the hook headline inside the centred 3:4 area, and records the cover's time in the video.
   - Why: the publisher is to send it to Instagram and TikTok, and YouTube Shorts none (REQ-PUB-154 to REQ-PUB-159), and a profile grid crops a cover to its centred 3:4 area (Instagram's since January 2025).
-  - Gap: with the hook overlay off the cover is a plain frame with no headline. Accepted: every bundled profile has the hook overlay on, and a headline drawn only on the cover image would reach Instagram but not TikTok, which takes a frame time.
+  - Gap: with the hook overlay off the cover is a plain frame with no headline. Accepted: every bundled profile has the hook overlay on (only the held `pre_motion_only` cold-open look turns it off, REQ-VID-169), and a headline drawn only on the cover image would reach Instagram but not TikTok, which takes a frame time.
 - **REQ-VID-015** `shipped` Where image curation is on, a product render prefers clean product images over text-heavy seller infographics, using text-heavy ones only when too few clean images exist.
 - **REQ-VID-016** `shipped` Where `video_settings.lead_with_listing_video` is on, a product render with a scraped clip opens on the listing's own video: the first scraped clip, which is the listing's when the page lists one and `image_config.use_image_data` is on (REQ-SCR-086), moves to the start of the timeline the assembly mode built, with every segment's length kept. A timeline the assembly mode built without that clip is unchanged, and the render records whether the clip opened it.
 - **REQ-VID-127** `shipped` The final video is a 1080x1920 H.264 MP4 in yuv420p at 30 fps, with AAC audio at 192 kbps and 48 kHz.
@@ -164,8 +164,10 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-087** `shipped` If the generated headline reads as a conversational preamble or a refusal, the producer rejects it.
 - **REQ-VID-088** `shipped` When no headline is available, the overlay shows the first sentence of the spoken script.
 - **REQ-VID-089** `shipped` A re-render generates the headline when it is missing, skips generation when the overlay is off, and records the headline in the run state.
-- **REQ-VID-090** `partial` Each render picks one named cold-open variant from a configurable pool, the same for a product on every run, and records the variant name in the run state.
-  - Gap: every variant renders the same way; only the name differs.
+- **REQ-VID-090** `shipped` Each render picks one named cold-open variant from a configurable pool, the same for a product on every run, and records the variant name in the run state.
+- **REQ-VID-169** `held` Where `video_settings.cold_open_looks.enabled` is on, the drawn variant's look sets the first image's motion for the render, over any profile's setting: `pre_motion: true` gives it the settle-zoom and `false` holds it still, with no still-motion move; a look with `title_card: false` renders without the hook title card; a look never shows a title card the config turned off, and a pool variant with no look fails the config load.
+  - On when: `cold_open_looks.enabled` is set after a retention A/B of the variants shows they differ.
+  - Why: the variant name segments retention only once the variants look different.
 
 ## Profiles
 

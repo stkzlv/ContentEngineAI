@@ -384,7 +384,8 @@ def config_for_record(config: Any, product: Any) -> Any:
     identity = config.narrator_identity.for_kind(kind)
     _check_series(config, product)
     pins = identity.model_dump(exclude_defaults=True)
-    if kind != "commentary" and not pins:
+    look = _cold_open_look(config, product)
+    if kind != "commentary" and not pins and look is None:
         return config
     topic_kind = getattr(product, "topic_kind", None)
     correction = topic_kind == "correction"
@@ -428,7 +429,36 @@ def config_for_record(config: Any, product: Any) -> Any:
     if pins:
         _apply_identity(record, identity, is_topic=kind != "product")
         logger.info("Narrator identity for %s pins %s", kind, ", ".join(sorted(pins)))
+    if look is not None:
+        _apply_cold_open_look(record, look)
     return record
+
+
+def _record_id(product: Any) -> str:
+    """The id a render seeds its draws with, as the steps derive it."""
+    return product.asin or sanitize_filename(product.title[:30])
+
+
+def _cold_open_look(config: Any, product: Any) -> Any:
+    """The look of the record's cold-open variant, or None (REQ-VID-090)."""
+    from src.video.cold_open_selector import select_cold_open_variant
+
+    settings = config.video_settings
+    pool = settings.cold_open_variant_pool
+    if not settings.cold_open_looks.enabled or not pool:
+        return None
+    variant = select_cold_open_variant(_record_id(product), pool)
+    return settings.cold_open_looks.looks[variant]
+
+
+def _apply_cold_open_look(record: Any, look: Any) -> None:
+    """Set the first image's motion over every profile; hide the card."""
+    record.video_settings.first_frame_pre_motion = look.pre_motion
+    record.video_settings.first_image_static = not look.pre_motion
+    for profile in record.video_profiles.values():
+        profile.first_frame_pre_motion = look.pre_motion
+    if not look.title_card:
+        record.video_settings.hook_overlay.enabled = False
 
 
 def _check_series(config: Any, product: Any) -> None:
@@ -503,7 +533,7 @@ async def create_video_for_product(
     debug_step_target: str | None,
     cli_overrides: dict[str, Any] | None = None,
 ):
-    product_id = product.asin or sanitize_filename(product.title[:30])
+    product_id = _record_id(product)
     with log_context(product_id=product_id):
         logger.info(
             "--- Starting video for '%s' profile '%s' ---", product_id, profile_name

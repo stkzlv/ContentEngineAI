@@ -667,6 +667,20 @@ Fitting is automatic. Text wraps to at most `max_lines` lines, each kept within 
 
 **Bundled config differs from the model defaults** for the hook, the same pattern used by the subtitle engine. The Pydantic defaults (`enabled: false`, `size_factor: 1.35`, `max_width_fraction: 0.9`) apply when constructing settings programmatically without YAML; `config/video_production.yaml` ships the tuned values above.
 
+**Cold-open looks** — what each cold-open variant changes in the render (REQ-VID-169). Off by default.
+
+```yaml
+video_settings:
+  cold_open_looks:
+    enabled: false               # Off: every variant renders alike
+    looks:                       # One entry per name in cold_open_variant_pool
+      mid_zoom_title_card: {pre_motion: true, title_card: true}
+      static_title_card: {pre_motion: false, title_card: true}
+      pre_motion_only: {pre_motion: true, title_card: false}
+```
+
+`pre_motion: true` gives the first image its settle-zoom over every profile; `false` holds it still, with no still-motion move (it sets `first_image_static`). `title_card: false` hides the hook overlay; `true` leaves it as configured. With the switch on, a pool name with no look fails the config load.
+
 </details>
 
 <details>
