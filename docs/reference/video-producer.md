@@ -245,7 +245,7 @@ Highest first, as the code resolves it:
 
 ## Opening overlays and pre-motion
 
-Five visual-layer keys live on `video_settings`. `first_frame_pre_motion`, `pre_motion_peak_zoom`, `still_motion` and `upper_line` are also settable per profile. `VideoProfile` declares neither `hook_overlay` nor `cold_open_variant_pool`, so writing either under a profile aborts the config load. Canonical defaults and inline notes are in `config/video_production.yaml::video_settings`.
+Six visual-layer keys live on `video_settings`. `first_frame_pre_motion`, `pre_motion_peak_zoom`, `still_motion` and `upper_line` are also settable per profile. `VideoProfile` declares none of `hook_overlay`, `cold_open_variant_pool` and `cold_open_looks`, so writing one under a profile aborts the config load. Canonical defaults and inline notes are in `config/video_production.yaml::video_settings`.
 
 | Key | Effect |
 |---|---|
@@ -254,6 +254,7 @@ Five visual-layer keys live on `video_settings`. `first_frame_pre_motion`, `pre_
 | `hook_overlay` | Burns a short headline as centre-upper static text on the first `duration_sec` seconds (default 1.5), with no per-word reveal. The headline is stored in `pipeline_state.json::hook_headline`. Every field, the wrapping and the fallback are in [Configuration](configuration.md#31-overlay-settings). |
 | `upper_line` | A static line held above the visual for the whole clip: the affiliate link, the public link-in-bio page, or fixed text. Off by default; see [Configuration](configuration.md#31-overlay-settings). |
 | `cold_open_variant_pool` | Named cold-open variants (`mid_zoom_title_card`, `static_title_card`, `pre_motion_only`), one picked per product by salted MD5. The choice is stored in `pipeline_state.json::assemble_video.cold_open_variant`. An empty list turns rotation off. |
+| `cold_open_looks` | Off by default. When `enabled`, the drawn variant's entry in `cold_open_looks.looks` applies to the render: `pre_motion` sets `first_frame_pre_motion` for the base settings and every profile, and `title_card: false` turns `hook_overlay` off; `true` leaves it as configured. Bundled looks: `mid_zoom_title_card` zoom and card, `static_title_card` card only, `pre_motion_only` zoom only. A pool variant with no look aborts the config load. |
 
 ## Beat snapping
 

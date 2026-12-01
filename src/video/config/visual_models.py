@@ -368,6 +368,39 @@ class StillMotionSettings(BaseModel):
         return self
 
 
+class ColdOpenLook(BaseModel):
+    """How one cold-open variant renders (REQ-VID-090)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pre_motion: bool = Field(
+        description="Sets first_frame_pre_motion for the render, on every profile."
+    )
+    title_card: bool = Field(
+        description=(
+            "False hides the hook title card; true leaves hook_overlay as "
+            "configured, so it never shows a card the config turned off."
+        )
+    )
+
+
+def _default_cold_open_looks() -> dict[str, ColdOpenLook]:
+    return {
+        "mid_zoom_title_card": ColdOpenLook(pre_motion=True, title_card=True),
+        "static_title_card": ColdOpenLook(pre_motion=False, title_card=True),
+        "pre_motion_only": ColdOpenLook(pre_motion=True, title_card=False),
+    }
+
+
+class ColdOpenLooksSettings(BaseModel):
+    """Per-variant looks for the cold-open pool; ships off (decision 0002)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = Field(False, description="Render each variant with its look.")
+    looks: dict[str, ColdOpenLook] = Field(default_factory=_default_cold_open_looks)
+
+
 StepCardLayout = Literal["centred", "left", "inline"]
 
 
@@ -694,12 +727,8 @@ class VideoSettings(BaseModel):
             "0 disables the bound."
         ),
     )
-    # Phase 1.2e: cold-open variant rotation. Three named opening styles are
-    # tracked per render so downstream analytics can segment retention by
-    # variant. v1 ships the framework — variant name is persisted to
-    # pipeline_state.json and selected deterministically per product. Visual
-    # differentiation between variants follows once a baseline render exists
-    # to A/B against.
+    # Cold-open variant rotation (REQ-VID-090): one name per product, kept in
+    # pipeline_state.json for analytics; `cold_open_looks` gives each its look.
     cold_open_variant_pool: list[str] = Field(
         default_factory=lambda: [
             "mid_zoom_title_card",
@@ -711,6 +740,10 @@ class VideoSettings(BaseModel):
             "Empty list disables rotation; otherwise the selector picks one "
             "via salted MD5 hash on the product ID."
         ),
+    )
+    cold_open_looks: ColdOpenLooksSettings = Field(
+        default_factory=ColdOpenLooksSettings,  # type: ignore[arg-type]
+        description="What each cold-open variant changes in the render.",
     )
     transition_duration_sec: float = Field(0.5)
     video_duration_tolerance_sec: float = Field(1.0)
@@ -902,6 +935,17 @@ class VideoSettings(BaseModel):
         width, height = self.resolution
         if width <= 0 or height <= 0:
             raise ValueError("Resolution width and height must be positive")
+        if self.cold_open_looks.enabled:
+            missing = [
+                v
+                for v in self.cold_open_variant_pool
+                if v not in self.cold_open_looks.looks
+            ]
+            if missing:
+                raise ValueError(
+                    "cold_open_looks.looks has no look for variant(s): "
+                    + ", ".join(missing)
+                )
         return self
 
 

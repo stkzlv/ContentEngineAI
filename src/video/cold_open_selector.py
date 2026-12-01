@@ -4,12 +4,9 @@ Picks one named cold-open variant per product using a deterministic salted
 MD5 hash on the product ID — same pattern as script template, font, colour,
 voice profile, and pycaps template selection elsewhere in the project.
 
-v1 records the selected variant in ``pipeline_state.json`` so downstream
-analytics can segment retention by variant. Visual differentiation between
-variants (different pre-motion peaks, hook durations, title-card styles) is
-expected to follow once a baseline render exists to A/B against. Until then,
-all variants render identically — the framework lets analytics call out
-which variant the LLM and assembler produced.
+The variant name is recorded in ``pipeline_state.json`` so analytics can
+segment retention by variant. Where ``video_settings.cold_open_looks`` is on,
+``config_for_record`` applies the variant's look (REQ-VID-090, REQ-VID-169).
 """
 
 from __future__ import annotations
