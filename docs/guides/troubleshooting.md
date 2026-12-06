@@ -400,11 +400,11 @@ for voice in voices.voices[:5]:
 
 **Fix:** Set `silence_min_duration_sec: 0.1` in `config/ai_services.yaml` under `audio_processing` (the code default). Thresholds from -20 to -60 dB all preserve the final word at this value.
 
-**Error:** `TTS generation failed: pinned voice profile '<name>' failed: HTTP 429 ...`
+**Error:** `TTS generation failed: pinned voice profile '<name>' failed: <provider error>`, such as an HTTP 429 from the speech model
 
 **Cause:** the render's voice profile is pinned (`--voice-profile` or `default_voice_profile`) and its provider refused the request, here on a daily rate limit. With `tts_config.pinned_voice_fallback: false` (the default) the render stops rather than voice the script with another provider's voice.
 
-**Fix:** re-render once the limit resets (the error carries the provider's retry time), or set `pinned_voice_fallback: true` to accept a fallback voice.
+**Fix:** re-render once the limit resets (the provider's message, logged with the error, usually names when), or set `pinned_voice_fallback: true` to accept a fallback voice.
 
 ### Subtitle Generation Issues
 
