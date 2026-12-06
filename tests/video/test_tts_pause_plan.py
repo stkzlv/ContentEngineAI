@@ -180,7 +180,9 @@ class TestTheProfileWiring:
     @pytest.mark.asyncio
     async def test_the_fallback_gets_the_text_without_tags(self) -> None:
         profile = VoiceProfileConfig(provider="gemini", pause_plan=PausePlan(jitter=0))
-        manager = TTSManager(_config(profile), {}, product_id="B0X")
+        config = _config(profile)
+        config.pinned_voice_fallback = True
+        manager = TTSManager(config, {}, product_id="B0X")
         out = Path("/tmp/x.wav")  # noqa: S108
         with (
             patch(

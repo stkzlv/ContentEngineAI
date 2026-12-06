@@ -747,6 +747,10 @@ def apply_pause_plan(text: str, plan: PausePlan, seed_key: str | None) -> str:
     return "".join(out)
 
 
+class PinnedVoiceError(RuntimeError):
+    """A pinned voice profile failed and `pinned_voice_fallback` is off."""
+
+
 class TTSManager:
     """Manages text-to-speech generation across multiple providers.
 
@@ -782,6 +786,10 @@ class TTSManager:
         # The voiced plan's event windows, set by a gemini_api take only
         # (REQ-CNT-183).
         self.vocal_event_windows: list[dict[str, Any]] = []
+        # Set by _select_voice_profile: the profile came from the CLI flag or
+        # default_voice_profile rather than a pool or a random pick.
+        self.profile_pinned = False
+        self._voice_error: str | None = None
 
     def _select_voice_profile(self) -> tuple[str | None, VoiceProfileConfig | None]:
         """Select a voice profile, deterministic by product_id when available."""
@@ -795,6 +803,7 @@ class TTSManager:
                     "Using CLI voice profile override: '%s'",
                     self.voice_profile_override,
                 )
+                self.profile_pinned = True
                 return self.voice_profile_override, self.config.voice_profiles[
                     self.voice_profile_override
                 ]
@@ -816,6 +825,7 @@ class TTSManager:
             pinned = self.config.default_voice_profile
             if pinned in self.config.voice_profiles:
                 logger.info("Using default voice profile: '%s'", pinned)
+                self.profile_pinned = True
                 return pinned, self.config.voice_profiles[pinned]
             logger.warning(
                 "default_voice_profile '%s' not found in voice_profiles, "
@@ -889,9 +899,8 @@ class TTSManager:
         settings = self.config.gemini_api
         api_key = self.secrets.get(settings.api_key_env_var)
         if not api_key:
-            logger.warning(
-                "Gemini API voice skipped: %s is not set", settings.api_key_env_var
-            )
+            self._voice_error = f"{settings.api_key_env_var} is not set"
+            logger.warning("Gemini API voice skipped: %s", self._voice_error)
             return None
         if plan is not None and plan.segments:
             segments = plan.segments
@@ -920,7 +929,8 @@ class TTSManager:
                 check=check,
             )
         except GeminiApiTTSError as e:
-            logger.warning("Gemini API voice failed, falling back: %s", e)
+            self._voice_error = str(e)
+            logger.warning("Gemini API voice failed: %s", e)
             output_path.unlink(missing_ok=True)
             return None
         self.vocal_event_windows = event_windows(segments, durations)
@@ -940,6 +950,7 @@ class TTSManager:
         word check that re-voices a changed segment (REQ-CNT-197).
         """
         self.vocal_event_windows = []
+        self._voice_error = None
         if not text.strip():
             logger.warning("Empty text provided to TTS.")
             return None
@@ -992,7 +1003,9 @@ class TTSManager:
                     logger.info("Gemini TTS succeeded (profile: %s).", profile_name)
                     return path
             except Exception as e:
-                logger.warning("Gemini TTS failed, falling back: %s", e)
+                self._voice_error = str(e)
+                logger.warning("Gemini TTS failed: %s", e)
+            self._refuse_fallback(profile_name)
 
         if profile and profile.provider == "gemini_api":
             # The written script: the provider normalises each segment once,
@@ -1007,6 +1020,7 @@ class TTSManager:
                 )
                 logger.info("Gemini API TTS succeeded (profile: %s).", profile_name)
                 return path
+            self._refuse_fallback(profile_name)
 
         # Strip markup before falling back to non-Gemini providers
         # (SSML and Coqui would speak "[short pause]" literally)
@@ -1014,8 +1028,12 @@ class TTSManager:
             self._strip_markup(processed_text) if has_markup else processed_text
         )
 
-        # Standard provider fallback loop
-        for provider_name in self.config.provider_order:
+        # Standard provider fallback loop. A pinned profile on one of these
+        # providers keeps to its own provider when fallback is off.
+        providers = self.config.provider_order
+        if profile and self._fallback_refused():
+            providers = [p for p in providers if p == profile.provider]
+        for provider_name in providers:
             logger.info("Attempting TTS provider: %s", provider_name)
             try:
                 if provider_name == "google_cloud" and self.config.google_cloud:
@@ -1069,6 +1087,7 @@ class TTSManager:
                         logger.info("Coqui TTS succeeded.")
                         return output_path
             except Exception as e:
+                self._voice_error = str(e)
                 logger.exception("Error with provider '%s': %s", provider_name, e)
 
             logger.warning("Provider '%s' failed.", provider_name)
@@ -1076,4 +1095,24 @@ class TTSManager:
         logger.error("All configured TTS providers failed.")
         if output_path.exists():
             output_path.unlink(missing_ok=True)
+        if profile:
+            self._refuse_fallback(profile_name)
         return None
+
+    def _fallback_refused(self) -> bool:
+        return self.profile_pinned and not self.config.pinned_voice_fallback
+
+    def _refuse_fallback(self, profile_name: str | None) -> None:
+        """Raise when the pinned profile failed and may not be replaced."""
+        if not self._fallback_refused():
+            return
+        reason = self._voice_error or "no audio returned"
+        logger.error(
+            "Pinned voice profile '%s' failed and tts_config.pinned_voice_fallback "
+            "is off, so no other voice is used: %s",
+            profile_name,
+            reason,
+        )
+        raise PinnedVoiceError(
+            f"pinned voice profile '{profile_name}' failed: {reason}"
+        )

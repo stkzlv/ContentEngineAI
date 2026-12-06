@@ -304,6 +304,7 @@ class TestTheTake:
             provider_order=["google_cloud"],
             voice_profiles={"p": self.PROFILE},
             default_voice_profile="p",
+            pinned_voice_fallback=True,
         )
         return TTSManager(config, {"GEMINI_API_KEY": "k"})
 

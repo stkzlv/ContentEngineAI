@@ -1079,13 +1079,14 @@ tts_config:
 
 #### Voice profiles and further TTS keys
 
-A voice profile is a named preset under `tts_config.voice_profiles`. One is chosen per render in this order: `--voice-profile`, a pick from `voice_profile_pool` seeded by the product id, `default_voice_profile`, then a seeded pick from all profiles. A `gemini` profile is tried through Gemini TTS first and falls back through `provider_order` with its markup stripped; a `google_cloud` profile overrides the Google Cloud voice, rate and pitch.
+A voice profile is a named preset under `tts_config.voice_profiles`. One is chosen per render in this order: `--voice-profile`, a pick from `voice_profile_pool` seeded by the product id, `default_voice_profile`, then a seeded pick from all profiles. A `gemini` profile is tried through Gemini TTS first and falls back through `provider_order` with its markup stripped; a `google_cloud` profile overrides the Google Cloud voice, rate and pitch. A pinned profile (from `--voice-profile` or `default_voice_profile`) doesn't fall back unless `pinned_voice_fallback` is on: its failure fails the render.
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
 | `tts_config.voice_profiles_enabled` | bool | true | When false, no profile is used: the plain `google_cloud` voice criteria, rate and pitch apply, with no markup. |
 | `tts_config.default_voice_profile` | string | `charon_varied` | Profile used when no flag or pool picks one. An unknown name logs a warning and falls back to a pick from all profiles. |
 | `tts_config.voice_profile_pool` | list | empty | Profiles to pick from per product. Unknown names are dropped, and if none remain no profile is used; `default_voice_profile` is not consulted. |
+| `tts_config.pinned_voice_fallback` | bool | false | When false, a pinned profile that fails on its own provider, or lacks its provider key, fails the render with an error naming the profile and the cause; no other provider or voice is tried. When true, it falls back through `provider_order`. A pooled or random pick always falls back. |
 | `tts_config.send_style_prompt` | bool | false | Send a Gemini profile's `style_prompt` in the Cloud TTS request's `prompt` field on models that take one (`gemini-2.5-flash-tts`, `gemini-2.5-pro-tts`), only when it ends in a colon; the text stays the script alone. No bundled profile's prompt ends in one. |
 | `tts_config.performed_delivery.enabled` | bool | false | Write a delivery plan beside each script with one extra script-model call, check it before TTS, and voice it on a `gemini_api` profile (design 0040). |
 | `tts_config.performed_delivery.max_events` | int | 4 | Most vocal events a plan may carry; one per segment at most. |
@@ -1093,9 +1094,9 @@ A voice profile is a named preset under `tts_config.voice_profiles`. One is chos
 | `tts_config.performed_delivery.placement_rules` | bool | true | Put the placement rules for vocal events in the plan prompt and reject a plan that breaks the checkable ones (REQ-CNT-196). |
 | `tts_config.performed_delivery.forbidden_tags` | list | `<cough>`, `<throat-clearing>`, `<gasp>` | Tags left out of the plan prompt and refused in a plan. Each must be a performed-delivery tag. |
 | `tts_config.performed_delivery.word_check` | bool | true | Transcribe each performed take and voice a segment whose words changed once more (REQ-CNT-197). Costs one Whisper run, two when a segment is re-voiced. |
-| `tts_config.gemini_api.api_key_env_var` | string | `GEMINI_API_KEY` | Key for the Gemini API speech model a `gemini_api` profile uses; collected only when a profile sets that provider. Without it the profile is skipped and the provider order applies. |
+| `tts_config.gemini_api.api_key_env_var` | string | `GEMINI_API_KEY` | Key for the Gemini API speech model a `gemini_api` profile uses; collected only when a profile sets that provider. Without it the profile is skipped and the provider order applies, or a pinned profile fails the render (`pinned_voice_fallback`). |
 | `tts_config.gemini_api.endpoint` | string | the Gemini API Interactions URL | Endpoint the `gemini_api` profile posts to, one request per delivery segment. |
-| `tts_config.gemini_api.api_timeout_sec` / `api_max_retries` / `api_retry_delay_sec` | number | 120 / 1 / 2 | Per-request timeout, retries after the first attempt, and seconds between them; a client error other than 429 is not retried. A segment that still fails fails the whole voice, which then falls back. |
+| `tts_config.gemini_api.api_timeout_sec` / `api_max_retries` / `api_retry_delay_sec` | number | 120 / 1 / 2 | Per-request timeout, retries after the first attempt, and seconds between them; a client error other than 429 is not retried. A segment that still fails fails the whole voice, which then falls back unless `pinned_voice_fallback` refuses it. |
 | `tts_config.tts_normalisation.enabled` | bool | false (bundled true) | Rewrite the `units` and `lexicon` entries in the text sent to the voice only; the script file, state and captions keep the written form. |
 | `tts_config.tts_normalisation.units` | mapping | empty | Unit spelling to spoken form (`mAh: milliamp hours`), applied only straight after a digit, with an optional space or hyphen between, never inside a word. |
 | `tts_config.tts_normalisation.lexicon` | mapping | empty | Whole term to spoken form, for model names and codes. |

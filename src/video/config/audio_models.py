@@ -432,6 +432,10 @@ class TTSConfig(BaseModel):
     # Send a Gemini profile's style_prompt in the request's prompt field on
     # models that accept one (REQ-CNT-185). Off: the text is sent alone.
     send_style_prompt: bool = Field(False)
+    # When false, a pinned voice profile (`--voice-profile` or
+    # `default_voice_profile`) that fails raises instead of voicing the
+    # script with another provider or voice (REQ-CNT-198).
+    pinned_voice_fallback: bool = Field(False)
     performed_delivery: PerformedDeliverySettings = Field(
         default_factory=PerformedDeliverySettings  # type: ignore[arg-type]
     )

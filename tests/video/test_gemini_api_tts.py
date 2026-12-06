@@ -185,7 +185,9 @@ class TestTheManager:
             ) as cloud,
         ):
             cloud.return_value = (out, "en-US-x")
-            await _manager(PROFILE, secrets={}).generate_speech(SCRIPT, out)
+            await _manager(
+                PROFILE, secrets={}, pinned_voice_fallback=True
+            ).generate_speech(SCRIPT, out)
         s.assert_not_awaited()
         cloud.assert_awaited_once()
 
@@ -206,7 +208,9 @@ class TestTagsStayInTheRequests:
             ) as cloud,
         ):
             cloud.return_value = (out, "en-US-x")
-            await _manager(PROFILE).generate_speech(SCRIPT, out, _plan())
+            await _manager(PROFILE, pinned_voice_fallback=True).generate_speech(
+                SCRIPT, out, _plan()
+            )
         sent = cloud.call_args.args[0]
         assert "<" not in sent and sent == SCRIPT
 
