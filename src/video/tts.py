@@ -626,7 +626,8 @@ async def _generate_gemini_speech(
             DefaultCredentialsError,
         ) as e:
             if errors_out is not None:
-                errors_out.append(str(e))
+                # A timeout is an OSError with no message.
+                errors_out.append(str(e) or type(e).__name__)
             logger.error(
                 "Gemini TTS error (attempt %d): %s",
                 attempt + 1,

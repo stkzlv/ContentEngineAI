@@ -129,7 +129,13 @@ class TestPinnedVoice:
         cloud.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_a_pinned_gemini_profile_raises_with_the_cause(self, tmp_path):
+    @pytest.mark.parametrize(
+        ("error", "cause"),
+        [("quota", "Quota exceeded"), ("timeout", "TimeoutError")],
+    )
+    async def test_a_pinned_gemini_profile_raises_with_the_cause(
+        self, tmp_path, error, cause
+    ):
         from google.api_core.exceptions import ResourceExhausted
 
         from src.video import tts as tts_module
@@ -138,7 +144,9 @@ class TestPinnedVoice:
         assert mgr.config.google_cloud is not None
         mgr.config.google_cloud.api_max_retries = 0
         client = AsyncMock()
-        client.synthesize_speech.side_effect = ResourceExhausted("Quota exceeded")
+        client.synthesize_speech.side_effect = (
+            ResourceExhausted("Quota exceeded") if error == "quota" else TimeoutError()
+        )
         with (
             patch.object(tts_module, "_global_google_cloud_client", client),
             patch.object(
@@ -156,7 +164,7 @@ class TestPinnedVoice:
                 lambda voices, *a, **k: voices[0],
             ),
             _cloud() as cloud,
-            pytest.raises(PinnedVoiceError, match="Quota exceeded"),
+            pytest.raises(PinnedVoiceError, match=cause),
         ):
             await mgr.generate_speech(SCRIPT, tmp_path / "v.wav")
         cloud.assert_not_awaited()
