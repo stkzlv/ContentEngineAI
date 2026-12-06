@@ -507,8 +507,11 @@ async def _generate_gemini_speech(
     profile: VoiceProfileConfig,
     product_id: str | None = None,
     send_style_prompt: bool = False,
+    errors_out: list[str] | None = None,
 ) -> tuple[Path | None, str | None]:
     """Generate speech using Gemini TTS (same API, with prompt field for style).
+
+    Each failed attempt's error is appended to `errors_out` when given.
 
     Gemini voices use simple names (Kore, Charon, Aoede, Puck, etc.)
     and require model_name on VoiceSelectionParams. Also requires
@@ -622,6 +625,8 @@ async def _generate_gemini_speech(
             FailedPreconditionError,
             DefaultCredentialsError,
         ) as e:
+            if errors_out is not None:
+                errors_out.append(str(e))
             logger.error(
                 "Gemini TTS error (attempt %d): %s",
                 attempt + 1,
@@ -635,11 +640,15 @@ async def _generate_gemini_speech(
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
         except TimeoutError:
+            if errors_out is not None:
+                errors_out.append("timed out")
             logger.error("Gemini TTS call timed out (attempt %d).", attempt + 1)
             if attempt >= settings.api_max_retries:
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
         except Exception as e:
+            if errors_out is not None:
+                errors_out.append(str(e))
             logger.exception(
                 "Unexpected Gemini TTS error (attempt %d): %s",
                 attempt + 1,
@@ -989,6 +998,7 @@ class TTSManager:
 
         # Try Gemini provider first if profile requests it
         if profile and profile.provider == "gemini" and self.config.google_cloud:
+            gemini_errors: list[str] = []
             try:
                 path, voice_name = await _generate_gemini_speech(
                     processed_text,
@@ -997,11 +1007,14 @@ class TTSManager:
                     profile,
                     product_id=self.product_id,
                     send_style_prompt=self.config.send_style_prompt,
+                    errors_out=gemini_errors,
                 )
                 if path:
                     self.selected_voice_name = voice_name
                     logger.info("Gemini TTS succeeded (profile: %s).", profile_name)
                     return path
+                if gemini_errors:
+                    self._voice_error = gemini_errors[-1]
             except Exception as e:
                 self._voice_error = str(e)
                 logger.warning("Gemini TTS failed: %s", e)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -18,6 +19,7 @@ from src.video.tts import PinnedVoiceError, TTSManager
 
 SCRIPT = "The clocks stop on purpose."
 
+GEMINI_PROFILE = VoiceProfileConfig(provider="gemini", style_prompt="Calm.")
 API_PROFILE = VoiceProfileConfig(
     provider="gemini_api", gemini_model_name="gemini-3.8-flash-tts", voice_name="X"
 )
@@ -125,3 +127,36 @@ class TestPinnedVoice:
             with pytest.raises(PinnedVoiceError):
                 await mgr.generate_speech(SCRIPT, out)
         cloud.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_a_pinned_gemini_profile_raises_with_the_cause(self, tmp_path):
+        from google.api_core.exceptions import ResourceExhausted
+
+        from src.video import tts as tts_module
+
+        mgr = _manager(GEMINI_PROFILE)
+        assert mgr.config.google_cloud is not None
+        mgr.config.google_cloud.api_max_retries = 0
+        client = AsyncMock()
+        client.synthesize_speech.side_effect = ResourceExhausted("Quota exceeded")
+        with (
+            patch.object(tts_module, "_global_google_cloud_client", client),
+            patch.object(
+                tts_module,
+                "_fetch_available_voices",
+                AsyncMock(
+                    return_value=[
+                        SimpleNamespace(name="Voice", language_codes=["en-US"])
+                    ]
+                ),
+            ),
+            patch.object(
+                tts_module,
+                "_filter_and_select_voice",
+                lambda voices, *a, **k: voices[0],
+            ),
+            _cloud() as cloud,
+            pytest.raises(PinnedVoiceError, match="Quota exceeded"),
+        ):
+            await mgr.generate_speech(SCRIPT, tmp_path / "v.wav")
+        cloud.assert_not_awaited()

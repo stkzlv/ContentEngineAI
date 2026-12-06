@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A pinned voice profile that fails, for example on a rate limit, fails the render with the cause instead of voicing the script with another provider's voice; `tts_config.pinned_voice_fallback: true` restores the fallback.
+- **Breaking**: A pinned voice profile that fails, for example on a rate limit, fails the render with the cause instead of voicing the script with another provider's voice; `tts_config.pinned_voice_fallback: true` restores the fallback.
 
 ## [0.265.0] - 2026-12-06
 
