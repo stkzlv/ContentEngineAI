@@ -32,12 +32,12 @@ Ids use the prefix `REQ-CMP`. The format and the statuses are described in [the 
   - On when: `synthetic_media_disclosure` is set to true for output that meets YouTube's bar, such as AI-generated music or AI-generated footage of a real place.
 - **REQ-CMP-016** `shipped` TikTok posts carry the AI-generated-content label by default, and `tiktok_settings.video_made_with_ai: false` turns it off.
 - **REQ-CMP-021** `shipped` If the `tiktok_settings` section is invalid, every TikTok setting falls back to its default with a warning, so the AI-generated-content label stays on.
-- **REQ-CMP-025** `held` Instagram posts carry Instagram's AI-generated-media label, in every payload branch ([design 0027](../design/0027-instagram-ai-label.md)).
-  - On when: `instagram_ai_label` is set to true for an installation whose renders meet Meta's bar (photorealistic video or realistic-sounding audio that was digitally created) or that labels its posts voluntarily.
+- **REQ-CMP-025** `shipped` Instagram posts carry Instagram's AI-generated-media label by default, in every payload branch, and `instagram_ai_label: false` turns it off ([design 0027](../design/0027-instagram-ai-label.md)).
+  - Why: the label can only be set when a post is created, and a realistic-sounding synthetic voice can meet Meta's bar, so the default errs toward labelling, as the TikTok label does.
 - **REQ-CMP-026** `held` Where `instagram_paid_partnership` is on, every Instagram post carries Instagram's paid-partnership label, true for a render with a material connection and false for one without, and a post the provider refuses the label for (an account not connected through Facebook Login) is sent again without it, with a warning to set it by hand ([design 0039](../design/0039-instagram-paid-partnership.md)).
   - On when: `instagram_paid_partnership` is set to true for an installation that publishes renders with a material connection from an Instagram account connected through Facebook Login.
 - **REQ-CMP-017** `shipped` AI disclosure on each platform follows that platform's current rule, recorded with its source.
-- **REQ-CMP-018** `shipped` A label beyond what a platform's rule requires is a documented, voluntary choice (the bundled config keeps the TikTok label on; an installation whose renders meet TikTok's exemption turns it off in its overlay under [decision 0013](../decisions/0013-tiktok-ai-label-goes-off-after-the-readout.md)).
+- **REQ-CMP-018** `shipped` A label beyond what a platform's rule requires is a documented, voluntary choice (the bundled config keeps the TikTok and Instagram AI labels on; an installation whose renders meet TikTok's exemption turns it off in its overlay under [decision 0013](../decisions/0013-tiktok-ai-label-goes-off-after-the-readout.md)).
 
 ## Manual steps
 

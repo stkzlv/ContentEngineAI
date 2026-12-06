@@ -855,8 +855,8 @@ class PublisherConfig:
     # Instagram's AI-generated-media label, sent as `isAiGenerated` on every
     # Instagram post. Meta requires it for photorealistic video or
     # realistic-sounding audio that was digitally created, which can include
-    # AI narration. Off by default; only a YAML `true` turns it on.
-    instagram_ai_label: bool = False
+    # AI narration. On by default (REQ-CMP-025); a YAML `false` turns it off.
+    instagram_ai_label: bool = True
     # Instagram's "Paid partnership" label, sent as `isPaidPartnership` on
     # every Instagram post: true for a render with a material connection,
     # false for one without (REQ-CMP-026). Off by default; only a YAML `true`

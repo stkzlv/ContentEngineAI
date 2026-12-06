@@ -335,10 +335,11 @@ synthetic_media_disclosure: false
 # payload as `isAiGenerated`. It can only be set when a post is created; a
 # published post can't be labelled afterwards. Meta requires it for
 # photorealistic video or realistic-sounding audio that was digitally created
-# or altered, which can include AI narration. Off by default; turn it on in
-# the private overlay for an installation whose renders meet that bar or that
-# labels its posts voluntarily.
-instagram_ai_label: false
+# or altered, which can include AI narration. On by default, like the TikTok
+# label: a voluntary label costs nothing, and a missing one can't be added
+# later. Turn it off in the private overlay for an installation whose renders
+# don't meet that bar and that doesn't label voluntarily.
+instagram_ai_label: true
 
 # Instagram's "Paid partnership" label, sent as `isPaidPartnership` on every
 # Instagram post: true for a render with a material connection, false for one

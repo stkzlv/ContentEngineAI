@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.265.0] - 2026-12-06
+
+### Changed
+
+- Instagram posts carry Instagram's AI-generated-media label by default; `instagram_ai_label: false` turns it off.
+
 ## [0.264.0] - 2026-12-01
 
 ### Added

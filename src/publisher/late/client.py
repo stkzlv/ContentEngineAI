@@ -153,7 +153,7 @@ class LatePublisher(BasePublisher):
         tiktok_settings: TikTokContentSettings | None = None,
         first_comment_config: FirstCommentConfig | None = None,
         synthetic_media_disclosure: bool = False,
-        instagram_ai_label: bool = False,
+        instagram_ai_label: bool = True,
         instagram_paid_partnership: bool = False,
         youtube_profile_pointer: bool = False,
         covers_enabled: bool = False,
@@ -173,7 +173,7 @@ class LatePublisher(BasePublisher):
                 content flag. Off by default; the policy excludes AI narration,
                 AI scripts and stock footage (optional)
             instagram_ai_label: Send Instagram's AI-generated-media label
-                on every Instagram post (default off)
+                on every Instagram post (default on)
             instagram_paid_partnership: Send Instagram's paid-partnership
                 label from the render's material connection (default off)
             youtube_profile_pointer: End a product video's YouTube

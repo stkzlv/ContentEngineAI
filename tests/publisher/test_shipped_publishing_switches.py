@@ -47,10 +47,16 @@ def test_the_bundled_config_names_no_installation() -> None:
     assert templates.signature.enabled is False
 
 
-@pytest.mark.req("REQ-CMP-025", "REQ-CMP-015")
-def test_the_bundled_config_ships_the_instagram_and_youtube_labels_off() -> None:
-    """Both are held switches; an installation turns them on in its overlay."""
+@pytest.mark.req("REQ-CMP-025")
+def test_the_bundled_config_ships_the_instagram_ai_label_on() -> None:
     raw = yaml.safe_load((ROOT / "config" / "publisher.yaml").read_text())
 
-    assert raw["instagram_ai_label"] is False
+    assert raw["instagram_ai_label"] is True
+
+
+@pytest.mark.req("REQ-CMP-015")
+def test_the_bundled_config_ships_the_youtube_label_off() -> None:
+    """A held switch; an installation turns it on in its overlay."""
+    raw = yaml.safe_load((ROOT / "config" / "publisher.yaml").read_text())
+
     assert raw["synthetic_media_disclosure"] is False

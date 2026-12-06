@@ -24,9 +24,9 @@ def _payload(label: bool, platform_contents=None, cover=None):
 
 
 @pytest.mark.req("REQ-CMP-025")
-def test_it_is_off_by_default():
-    assert PublisherConfig.__dataclass_fields__["instagram_ai_label"].default is False
-    assert LatePublisher(api_key="k" * 40).instagram_ai_label is False
+def test_it_is_on_by_default():
+    assert PublisherConfig.__dataclass_fields__["instagram_ai_label"].default is True
+    assert LatePublisher(api_key="k" * 40).instagram_ai_label is True
 
 
 @pytest.mark.req("REQ-CMP-025")

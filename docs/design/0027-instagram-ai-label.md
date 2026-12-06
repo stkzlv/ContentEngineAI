@@ -1,6 +1,6 @@
 # 0027. Instagram AI label
 
-- **Status:** Held
+- **Status:** Implemented
 - **Issue:** #787
 - **Requirements:** REQ-CMP-025
 
@@ -26,7 +26,7 @@ Evidence ([evidence grades](README.md#evidence-grades)):
 
 ## Design
 
-A top-level boolean `instagram_ai_label` in `config/publisher.yaml`, default `false`, read into `PublisherConfig` and passed by `create_publisher_from_config` (the factory both the publisher CLI and the global batch use) to `LatePublisher`. `_build_sdk_platforms` sets `platformSpecificData.isAiGenerated` on every Instagram entry after the per-platform branch, so the shared-content path and the per-platform path both carry it, merged with any first comment, and the cover merges in after it. A value that isn't a boolean is refused at load, as every publisher switch is (REQ-PUB-160).
+A top-level boolean `instagram_ai_label` in `config/publisher.yaml`, default `true`, read into `PublisherConfig` and passed by `create_publisher_from_config` (the factory both the publisher CLI and the global batch use) to `LatePublisher`. `_build_sdk_platforms` sets `platformSpecificData.isAiGenerated` on every Instagram entry after the per-platform branch, so the shared-content path and the per-platform path both carry it, merged with any first comment, and the cover merges in after it. A value that isn't a boolean is refused at load, as every publisher switch is (REQ-PUB-160).
 
 Tests in `tests/publisher/test_instagram_ai_label.py` cover the default, both values in both branches, the merge with the first comment and the cover, that other platforms don't carry it, the factory wiring, and the refusal.
 
@@ -38,7 +38,7 @@ Tests in `tests/publisher/test_instagram_ai_label.py` cover the default, both va
 
 ## Rollout
 
-Ships off. An installation turns it on with `instagram_ai_label: true` in its private publisher overlay, when its renders meet Meta's bar (a realistic-sounding TTS voice can) or when it labels its posts voluntarily.
+Shipped off, then turned on by default, matching the TikTok label: the label can't be added after creation, and a realistic-sounding TTS voice can meet Meta's bar. An installation whose renders don't meet the bar and that doesn't label voluntarily sets `instagram_ai_label: false` in its private publisher overlay.
 
 Remove the switch when: never; whether a render needs the label depends on the installation's voice and footage, so the switch is a lasting option.
 
