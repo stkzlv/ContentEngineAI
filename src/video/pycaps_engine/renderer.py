@@ -329,6 +329,8 @@ _MIN_SEGMENT_SEC = 0.2
 # The shortest time a word or a segment is readable: what a cut leaves the
 # outgoing segment's last word and the incoming segment.
 _MIN_READABLE_SEC = 0.1
+# Two times this close are the same time: sums of timings carry float error.
+_TIME_TOLERANCE_SEC = 1e-6
 
 
 class _SegmentEndClamp:
@@ -339,10 +341,11 @@ class _SegmentEndClamp:
     end after the next one starts, and pycaps draws both until it does. The
     two are cut at one point: the next segment's start, but not before the
     outgoing segment has had `_MIN_SEGMENT_SEC` and its last word
-    `_MIN_READABLE_SEC`, and no later than the outgoing segment's end. A pair
-    whose cut would leave the incoming segment under `_MIN_READABLE_SEC` is
-    left alone. Words inside a segment keep the overlap that leads the
-    highlight.
+    `_MIN_READABLE_SEC`, and no later than the outgoing segment's end. Where
+    that would leave the incoming segment under `_MIN_READABLE_SEC`, the cut
+    moves earlier, as far as the last word's minimum allows; a pair that
+    cannot give both that much is left alone. Words inside a segment keep the
+    overlap that leads the highlight.
     """
 
     def split(self, document: Any) -> None:
@@ -368,11 +371,17 @@ class _SegmentEndClamp:
         """Where two overlapping segments are cut, or None to leave them."""
         words = segment.get_words()
         last_start = words[-1].time.start if words else segment.time.start
+        readable = _MIN_READABLE_SEC - _TIME_TOLERANCE_SEC
         floor = max(
             segment.time.start + _MIN_SEGMENT_SEC, last_start + _MIN_READABLE_SEC
         )
         cut = min(segment.time.end, max(following.time.start, floor))
-        if following.time.end - cut < _MIN_READABLE_SEC:
+        if following.time.end - cut >= readable:
+            return float(cut)
+        # The outgoing segment gives up part of its time, down to its last
+        # word's minimum, when that is what leaves the incoming one readable.
+        cut = max(following.time.start, following.time.end - _MIN_READABLE_SEC)
+        if following.time.end - cut < readable or cut - last_start < readable:
             return None
         return float(cut)
 

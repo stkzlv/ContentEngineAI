@@ -74,6 +74,11 @@ def _drawn(document) -> list[tuple[float, float]]:
     return spans
 
 
+def _flat(spans: list[tuple[float, float]]) -> list[float]:
+    """The spans' times in one list, for an approximate comparison."""
+    return [time for span in spans for time in span]
+
+
 class TestTheClamp:
     def test_a_base_lead_overlap_ends_the_segment_at_the_next_start(self) -> None:
         document = _document(
@@ -177,22 +182,63 @@ class TestTheClamp:
         assert _drawn(document) == [(0.0, 0.40), (0.40, 0.90)]
 
     def test_an_incoming_segment_is_not_cut_below_a_readable_length(self) -> None:
-        # Cutting "go" and "on" at 1.20 would draw "on" for 0.02 s, so that
-        # pair is left alone and "go" is cut against the segment after it.
+        # Cutting "go" and "on" at 1.20 would draw "on" for 0.02 s, so "go"
+        # gives up part of its 0.2 s.
         document = _document(
             [("go", 1.00, 1.30)], [("on", 1.10, 1.22)], [("then", 1.18, 1.60)]
         )
 
         _clamp(document)
 
-        assert _drawn(document) == [(1.00, 1.20), (1.10, 1.22), (1.22, 1.60)]
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(1.00, 1.12), (1.12, 1.22), (1.22, 1.60)])
+        )
 
-    def test_an_incoming_segment_left_a_readable_length_is_cut(self) -> None:
-        document = _document([("go", 1.00, 1.30)], [("on", 1.10, 1.32)])
+    def test_an_earlier_cut_does_not_leave_a_segment_over_its_neighbours(
+        self,
+    ) -> None:
+        # "Wait." starts at 0.2 after its own cut, and its 0.2 s would leave
+        # "Look" 0.07 s.
+        document = _document(
+            [("No.", 0.0, 0.35)],
+            [("Wait.", 0.0, 0.55)],
+            [("Look", 0.11, 0.47)],
+            [("at", 0.48, 0.84), ("this", 0.90, 1.26)],
+        )
 
         _clamp(document)
 
-        assert _drawn(document) == [(1.00, 1.20), (1.20, 1.32)]
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(0.0, 0.2), (0.2, 0.37), (0.37, 0.47), (0.48, 1.26)])
+        )
+
+    @pytest.mark.parametrize("offset", [0.0, 0.2, 1.0])
+    def test_an_incoming_segment_left_exactly_the_minimum_is_cut(
+        self, offset: float
+    ) -> None:
+        # 0.5 - 0.4 is a hair under 0.1 in floating point.
+        document = _document(
+            [("go", offset, offset + 0.30)], [("on", offset + 0.10, offset + 0.30)]
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(offset, offset + 0.20), (offset + 0.20, offset + 0.30)])
+        )
+
+    def test_a_pair_that_cannot_both_be_readable_is_left_alone(self) -> None:
+        # "on" would need a cut at 1.03, and "go" has had 0.03 s by then. The
+        # segment after it is still kept apart from "go".
+        document = _document(
+            [("go", 1.00, 1.30)], [("on", 1.01, 1.13)], [("then", 1.12, 1.60)]
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(1.00, 1.20), (1.01, 1.13), (1.20, 1.60)])
+        )
 
     def test_the_log_counts_the_breaks_moved(
         self, caplog: pytest.LogCaptureFixture

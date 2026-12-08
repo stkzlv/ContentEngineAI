@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- With `subtitle_settings.pycaps.separate_segments` on, a caption after a tight sentence boundary no longer waits 0.2 s on the previous segment's last word (the previous segment keeps 0.2 s on screen and its last word 0.1 s), and a short caption segment is no longer cut to under 0.1 s.
+- With `subtitle_settings.pycaps.separate_segments` on, a caption after a tight sentence boundary no longer waits 0.2 s on the previous segment's last word (the previous segment keeps 0.2 s on screen and its last word 0.1 s), and a short caption segment is no longer cut to under 0.1 s: the previous segment gives up part of its time instead.
 
 ## [0.276.1] - 2026-12-08
 
