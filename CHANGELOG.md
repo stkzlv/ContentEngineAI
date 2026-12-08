@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `analytics --by-arm` no longer stops on a `publish_history.json` whose top level is not a mapping, or on a row whose post id or product id is not text: a history of the wrong shape reads as empty, and a bad row is skipped without dropping the rows after it.
+- `analytics --by-arm` no longer stops on a `publish_history.json` whose top level is not a mapping, or on a row whose post id or product id is not text: a history of the wrong shape reads as empty, a row with a bad post id is skipped without dropping the rows after it, and a product id that is not text reads as missing.
 
 ## [0.273.0] - 2026-12-08
 
