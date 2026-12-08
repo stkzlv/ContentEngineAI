@@ -26,6 +26,7 @@ from src.publisher.models import (
     CoversConfig,
     DeliverySweepConfig,
     FirstCommentConfig,
+    InstagramTrialReelConfig,
     LinkInBioConfig,
     Platform,
     PublisherConfig,
@@ -199,6 +200,7 @@ def _raw_sections() -> dict[str, set[str]]:
         "link_in_bio": _bool_fields(LinkInBioConfig),
         "tiktok_settings": _bool_fields(TikTokContentSettings),
         "first_comment": _bool_fields(FirstCommentConfig),
+        "instagram_trial_reel": _bool_fields(InstagramTrialReelConfig),
         "blob_retention": _bool_fields(BlobRetentionConfig),
         "delivery_sweep": _bool_fields(DeliverySweepConfig),
         "covers": _bool_fields(CoversConfig),
@@ -527,6 +529,18 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
             result["first_comment_config"] = FirstCommentConfig()
     else:
         result["first_comment_config"] = FirstCommentConfig()
+
+    # Parse instagram_trial_reel config; a bare key reads as the defaults.
+    trial_section = result.get("instagram_trial_reel") or {}
+    try:
+        result["instagram_trial_reel_config"] = InstagramTrialReelConfig(
+            **trial_section
+        )
+    except (ValueError, TypeError) as e:
+        logger.warning(
+            "Failed to parse instagram_trial_reel config: %s, using defaults", e
+        )
+        result["instagram_trial_reel_config"] = InstagramTrialReelConfig()
 
     # Parse blob_retention config
     blob_retention_section = result.get("blob_retention", {})
@@ -966,6 +980,7 @@ def _apply_defaults(config: dict[str, Any]) -> dict[str, Any]:
         "link_in_bio_config": LinkInBioConfig(),
         "tiktok_settings": TikTokContentSettings(),
         "first_comment_config": FirstCommentConfig(),
+        "instagram_trial_reel_config": InstagramTrialReelConfig(),
     }
 
     for key, default_value in defaults.items():

@@ -36,8 +36,13 @@ from src.publisher.constants import (
     LATE_MAX_UPLOAD_SIZE_BYTES,
     SDK_LIST_PAGE_SIZE,
 )
-from src.publisher.models import FirstCommentConfig, TikTokContentSettings
+from src.publisher.models import (
+    FirstCommentConfig,
+    InstagramTrialReelConfig,
+    TikTokContentSettings,
+)
 from src.publisher.registry import register_publisher
+from src.publisher.trial_reel import TRIAL_KEY
 from src.utils.cover_record import CoverRecord, read_cover
 
 logger = logging.getLogger(__name__)
@@ -157,6 +162,7 @@ class LatePublisher(BasePublisher):
         instagram_paid_partnership: bool = False,
         youtube_profile_pointer: bool = False,
         covers_enabled: bool = False,
+        instagram_trial_reel: InstagramTrialReelConfig | None = None,
     ):
         """Initialize Late.dev publisher client.
 
@@ -181,6 +187,8 @@ class LatePublisher(BasePublisher):
                 (default off)
             covers_enabled: Send each uploaded video's render cover with
                 its post (default off)
+            instagram_trial_reel: The trial-reel switch and its graduation
+                strategy, read by the callers per post (default off)
 
         Raises:
         ------
@@ -216,6 +224,7 @@ class LatePublisher(BasePublisher):
         self.synthetic_media_disclosure = synthetic_media_disclosure
         self.instagram_ai_label = instagram_ai_label
         self.instagram_paid_partnership = instagram_paid_partnership
+        self.instagram_trial_reel = instagram_trial_reel or InstagramTrialReelConfig()
         self.youtube_profile_pointer = youtube_profile_pointer
         self.covers_enabled = covers_enabled
         # Which video each upload came from, so a post finds its cover
@@ -1376,6 +1385,13 @@ class LatePublisher(BasePublisher):
                 psd["isAiGenerated"] = self.instagram_ai_label
                 if self.instagram_paid_partnership:
                     psd["isPaidPartnership"] = carries_affiliate_content
+                # The callers decide per post (REQ-PUB-174) and name the
+                # strategy in the Instagram entry.
+                trial = ((platform_contents or {}).get("instagram") or {}).get(
+                    TRIAL_KEY
+                )
+                if trial:
+                    psd["trialParams"] = {"graduationStrategy": trial}
 
             # The cover merges into whatever platform data the entry already
             # carries (Instagram's first comment, TikTok's settings).

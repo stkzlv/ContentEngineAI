@@ -129,6 +129,14 @@ The provider reports a post published without confirming that its comment posted
 
 What a first comment or a reply does for reach is not established. Posts whose author replied to comments had about 21% higher engagement across 700,000 Instagram posts, which the authors call "correlation, not causation" [B, [Buffer](https://buffer.com/resources/instagram-comments-engagement/)]; no platform page says that a reply in the first hour widens distribution, and lifts claimed for a pinned question come with no method [C]. That is why a platform can list named first-comment variants (`REQ-PUB-172`): the recorded names let an installation compare them on its own posts. `analytics --by-arm` prints each variant's comments per 1,000 views per platform (`REQ-PUB-173`).
 
+## Trial reels
+
+Instagram shows a trial reel to people who don't follow the account, and reports how it did after about a day; the owner then shares it with followers, or Instagram does when it performs well [A, [Instagram for Creators](https://creators.instagram.com/blog/instagram-trial-reels)]. That makes it a way to test a video on strangers without spending the followers' feed on it. Where `instagram_trial_reel.enabled` is on, the publisher sends the Instagram leg of each post with the provider's `trialParams` field and the configured `graduation_strategy` (`REQ-PUB-174`); the other platforms' legs are untouched.
+
+The choice is per post as well as per installation: `instagram_trial_reel` in a post's `metadata.json` turns the trial on for one post while the switch is off, or keeps one post out while it is on. The publish history records the strategy on the Instagram row as `trial_reel`.
+
+Two limits follow from what the provider exposes. It has no call to share a trial reel with followers, so under `MANUAL` that step happens in the Instagram app. And its post record states only what the post was created with, so the history can't tell a trial that has been shared from one that hasn't. A trial leg's views come from a different audience than an ordinary leg's, and the analytics readouts don't yet separate the two.
+
 ## Blob retention
 
 The Vercel Blob store is a staging area. Zernio fetches a video from its blob URL when a scheduled post goes live, after which the blob is dead weight; without retention the store fills the free tier (1 GB) and Vercel pauses access, which breaks every upload over 4 MB.

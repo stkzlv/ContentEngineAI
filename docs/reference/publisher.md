@@ -337,6 +337,13 @@ If the section is invalid, the loader falls back to the defaults but keeps `enab
 
 The Lnk.Bio protocol is described in [the Lnk.Bio API notes](lnkbio-api.md).
 
+### `instagram_trial_reel`
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool | `false` | Send each post's Instagram leg as a trial reel, which Instagram shows to people who don't follow the account first. A post's `metadata.json` can set `instagram_trial_reel` to turn it on or off for that post. |
+| `graduation_strategy` | str | `MANUAL` | `MANUAL` leaves sharing the reel with followers to the account owner, in the Instagram app; `SS_PERFORMANCE` lets Instagram share it when it performs well. Any other value is reported at load, and the section then reads as its defaults: the switch off and `MANUAL`, which a post that asks for a trial itself still gets. |
+
 ### `first_comment`
 
 | Key | Type | Default | Bundled | Description |
@@ -460,6 +467,7 @@ The JSON fields the publisher reads:
 | `hashtags` | list | Hashtags, with or without the leading `#`. |
 | `keywords` | list | Keywords. |
 | `carries_affiliate_content` | bool | Whether the render has a material connection to disclose. Absent means `true`. |
+| `instagram_trial_reel` | bool | Read from `metadata.json` only: `true` sends this post's Instagram leg as a trial reel and `false` sends it as an ordinary reel, whatever `instagram_trial_reel.enabled` says. Any other value is ignored with a warning. |
 | `first_comment` | object | This post's own first comment per platform, read from `metadata.json` only: `{"instagram": null, "youtube": "Which one would you keep?"}`. A string replaces the template, `null` or `""` posts none, and a platform it doesn't name keeps the template. Applies only where first comments are on, and never on TikTok. A value that isn't a map of text or null is ignored with a warning. |
 
 ```json
@@ -480,7 +488,7 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 
 | File | Contents |
 |---|---|
-| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, `time_arm` where the slot took a posting-time arm, and `first_comment_variant` where the platform's comment used a variant), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
+| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, `time_arm` where the slot took a posting-time arm, `first_comment_variant` where the platform's comment used a variant, and `trial_reel`, the graduation strategy, on an Instagram leg sent as a trial reel), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
 | `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
 | `post_metrics.json` | Figures captured by `analytics`, merged per field. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |
