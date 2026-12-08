@@ -607,6 +607,8 @@ class SubtitleSettings(BaseModel):
     # Kept as a free-form dict because the smoother reads these as kwargs;
     # the project's smoother module owns the schema, not this model.
     timing_smoothing: dict[str, Any] = Field(default_factory=dict)
+    # Whisper text repairs (see transcript_repair.py)
+    repair_transcript: bool = True
 
     # ---- Nested ----
     pycaps: PycapsSettings | None = None
@@ -686,6 +688,7 @@ class PartialSubtitleSettings(BaseModel):
     save_srt_with_video: bool | None = None
     subtitle_similarity_threshold: float | None = None
     timing_smoothing: dict[str, Any] | None = None
+    repair_transcript: bool | None = None
     pycaps: dict[str, Any] | None = None
     two_part_subtitles: dict[str, Any] | None = None
 

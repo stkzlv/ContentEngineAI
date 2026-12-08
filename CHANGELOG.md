@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.267.0] - 2026-12-08
+
+### Fixed
+
+- Captions join a percent sign to its number, drop a spoken currency unit after an amount that already carries its sign, and keep the script's punctuation where the transcription put a question mark on a word the script ends otherwise; `subtitle_settings.repair_transcript: false` turns the repairs off.
+
 ## [0.266.1] - 2026-12-08
 
 ### Documentation

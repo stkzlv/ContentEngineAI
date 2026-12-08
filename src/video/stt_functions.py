@@ -64,6 +64,7 @@ async def generate_subtitles_with_whisper(
     transcript_out_path: Path | None = None,
     timing_smoothing_config: dict[str, Any] | None = None,
     vocal_events: list[dict[str, Any]] | None = None,
+    repair_transcript: bool = True,
 ) -> list[dict[str, Any]] | None:
     """Generate subtitle timing data using Whisper STT.
 
@@ -85,6 +86,9 @@ async def generate_subtitles_with_whisper(
             best-practice defaults.
         vocal_events: A performed take's event windows; words heard from
             them are dropped (REQ-CNT-183).
+        repair_transcript: Join a lone percent sign, drop a doubled currency
+            unit and restore script punctuation over a heard "?"
+            (REQ-VID-170).
 
     Returns:
     -------
@@ -232,6 +236,13 @@ async def generate_subtitles_with_whisper(
             from src.video.vocal_events import filter_result
 
             result_w = filter_result(result_w, vocal_events, script)
+
+        # Text repairs both engines need (REQ-VID-170); after the join, so a
+        # number is whole before its percent sign or unit is looked at.
+        if repair_transcript:
+            from src.video.transcript_repair import repair_result
+
+            result_w = repair_result(result_w, script)
 
         # Extract word timing data from transcription result
         word_list_whisper = _extract_word_timings(result_w)

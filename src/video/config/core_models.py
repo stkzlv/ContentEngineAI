@@ -1044,6 +1044,7 @@ class VideoConfig(BaseModel):
             # default, which is why nothing looked wrong; `hook_lead_sec` and
             # `hook_lead_word_count` did not, so that feature had never run.
             "timing_smoothing": ss.get("timing_smoothing", {}),
+            "repair_transcript": ss.get("repair_transcript", True),
             # Two-part subtitles nested block (passed through as YAML dict;
             # Pydantic validates the shape when building TwoPartSubtitleSettings).
             "two_part_subtitles": ss.get("two_part_subtitles", {}),
