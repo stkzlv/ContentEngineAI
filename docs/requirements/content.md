@@ -120,6 +120,8 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-190** `shipped` When a render with script-shape targets finishes, the producer measures the named turn and first-payoff starts and the length of the sign-off before the closing call to action from the voiceover's word timings and records them, with the estimate, the targets and each miss, in the render-choices row; when the script changed after it was labelled, the record is marked stale and nothing is measured.
 - **REQ-CNT-191** `shipped` Where `script_structure.<kind>.variants` names alternatives, the producer draws one per product, the same on every run, applies its targets, and records its name as the `structure_variant` render-choices dimension that the variety report shows.
   - Why: no study tests a second-by-second shape for short video, so the targets are judged on the channel's own retention, variant against variant.
+- **REQ-CNT-199** `planned #894` Where `script_structure.<kind>.turn_by_sentence` is set, the producer compares the position of the labelled turn sentence, counted from the opening line, with that target, logs a miss, and records the position, the target and the miss in the render-choices row beside the seconds targets; a variant may set its own position.
+  - Why: a seconds target moves with the speaking rate; the sentence position is what a script controls.
 
 ## Voice profiles
 
