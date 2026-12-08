@@ -27,7 +27,7 @@ from src.publisher.first_comment import (
     sent_variants,
 )
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
-from src.publisher.metadata import METADATA_PLATFORM_ORDER
+from src.publisher.metadata import METADATA_PLATFORM_ORDER, described
 from src.publisher.models import (
     CleanupConfig,
     ConflictResolution,
@@ -1050,7 +1050,13 @@ class ScheduleManager:
         unified_meta = None
         if unified_meta_path.exists():
             unified_meta = json.loads(unified_meta_path.read_text())
-            logger.debug("Using unified metadata: %s", unified_meta_path)
+            if described(unified_meta):
+                logger.debug("Using unified metadata: %s", unified_meta_path)
+            else:
+                # As `load_platform_metadata` reads it: a file holding only
+                # per-post fields leaves the captions to the other files.
+                logger.warning("Missing description in %s", unified_meta_path)
+                unified_meta = None
 
         for p in platforms:
             meta = unified_meta

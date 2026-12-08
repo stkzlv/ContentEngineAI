@@ -175,7 +175,7 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-149** `shipped` The analytics sweep stores each platform's own day-2 and day-7 views beside the summed figures, records a platform with no row by a cutoff as unknown, and never replaces a stored per-platform figure with an unknown one.
 - **REQ-PUB-150** `shipped` When `--by-arm` is passed, the `analytics` command reports median day-2 and day-7 views per format arm over the platforms in `analytics.readout_platforms` (default YouTube and TikTok), the topic-over-product ratio, the reach-test verdict for the day-7 ratio rounded to two places (at least 0.7 proceed, 0.4 to 0.7 re-forecast, below 0.4 the premise fails), the median durability ratio per arm, and how many posts it could not place, by id. `--since DATE` limits it to posts published on or after that date, and `--until DATE` to posts published on or before it, counting the posts each leaves out.
   - Why: the reach-test protocol reads medians over YouTube and TikTok only; a sum over every platform gives a different ratio.
-- **REQ-PUB-151** `shipped` The readout maps a post to its product through the publish history and, for a post the history no longer names, through the local schedule.
+- **REQ-PUB-151** `shipped` The readout maps a post to its product through the publish history and, for a post the history no longer names or names without a product, through the local schedule.
   - Why: a `--force` republish overwrites the product's history row with the new post, which left the earlier post with no arm.
 - **REQ-PUB-152** `shipped` The `--by-arm` readout adds per-platform day-7 medians per arm and, per arm, how many posts reached `analytics.breakout_multiple` (default 2) times the pooled median day-7 views, as secondary lines that do not change the verdict.
 - **REQ-PUB-171** `partial` Where a slot lists posting-time arms or a post carries one, the `--by-arm` readout adds, per arm, the post count and, for each platform in `analytics.readout_platforms`, the median day-2 and day-7 views, using engaged views where the platform exposes them; a day's line prints the counts with no medians while any arm has fewer than `analytics.min_posts_per_arm` posts (default 10) with that day's figure on that platform. A configured arm with no post counts as an arm, and `--since` and `--until` bound the posts.
@@ -212,6 +212,8 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 ## Captions and platform limits
 
 - **REQ-PUB-099** `shipped` In unified mode (the default), the publisher sends one post with one metadata set to every target platform.
+- **REQ-PUB-179** `shipped` A `metadata.json` with no description is not a post's metadata on any publish path (`single`, `schedule` and the batches): the publisher reads `metadata_<platform>.json` in its place, and still reads the file's per-post fields.
+  - Why: a file that held only a per-post field replaced every caption with a placeholder on the scheduler path.
 - **REQ-PUB-100** `shipped` In platform-specific mode (`--platform-specific` or `use_platform_specific_content: true`), the publisher sends one post per platform, each with that platform's title, description and hashtags.
 - **REQ-PUB-101** `shipped` The publisher checks each caption against the platform's character limits.
 - **REQ-PUB-102** `shipped` If a title or description exceeds a platform's hard cap, the publisher trims it on a word boundary and adds an ellipsis.

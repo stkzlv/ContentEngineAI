@@ -352,7 +352,7 @@ instagram_trial_reel:
 
 With `MANUAL` you share the reel with followers yourself, in the Instagram app; with `SS_PERFORMANCE` Instagram shares it when it performs well. The publish history records the strategy in the Instagram row as `trial_reel`. The post's other platforms are not affected.
 
-The field is read from `metadata.json` only, the file that also holds the post's title and description. A product with a metadata file per platform and no `metadata.json` takes the switch's setting.
+The field is read from `metadata.json` only, the file that also holds the post's title and description. A product with a metadata file per platform and no `metadata.json` takes the switch's setting; to set the field for one, add a `metadata.json` that holds only the field, and the per-platform files still supply the captions.
 
 ## Check delivery and first comments
 
