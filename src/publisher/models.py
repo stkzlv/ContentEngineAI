@@ -235,6 +235,9 @@ class AnalyticsConfig:
     # (REQ-PUB-150, REQ-PUB-152).
     readout_platforms: list[str] = field(default_factory=lambda: ["youtube", "tiktok"])
     breakout_multiple: float = 2.0
+    # The posts with a day-N figure each posting-time arm needs before the
+    # `--by-arm` readout prints that day's medians (REQ-PUB-171).
+    min_posts_per_arm: int = 10
     # The YouTube early-retention read (REQ-PUB-084): once a video is this
     # many days old the sweep reads its retention curve once and stores the
     # share still watching at `early_retention_sec`.
@@ -286,6 +289,12 @@ class AnalyticsConfig:
         ):
             raise ValueError(
                 f"analytics.breakout_multiple must be above 1, got {multiple!r}"
+            )
+        minimum = self.min_posts_per_arm
+        if isinstance(minimum, bool) or not isinstance(minimum, int) or minimum < 1:
+            raise ValueError(
+                "analytics.min_posts_per_arm must be a whole number, at least "
+                f"1, got {minimum!r}"
             )
         age = self.retention_curve_min_age_days
         if isinstance(age, bool) or not isinstance(age, int) or age < 1:

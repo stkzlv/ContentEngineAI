@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.271.0] - 2026-12-08
+
+### Added
+
+- `analytics --by-arm` adds a posting-time section where a slot lists `time_arms` or a post carries an arm: the post count per arm and, per platform, the median day-2 and day-7 views per arm, with counts and no medians until every arm has `analytics.min_posts_per_arm` posts (default 10) holding that day's figure.
+
 ## [0.270.0] - 2026-12-08
 
 ### Added

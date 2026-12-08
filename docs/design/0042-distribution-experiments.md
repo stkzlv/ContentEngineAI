@@ -49,7 +49,7 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 
 ## As built
 
-**Posting-time arms (REQ-PUB-170)** are built; the other parts are not.
+**Posting-time arms (REQ-PUB-170)** and their readout (REQ-PUB-171) are built; the other parts are not.
 
 - The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
 - Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
@@ -57,6 +57,9 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - Arm names differ and arm times differ to the minute within a slot; an arm may repeat the slot's `time`. Loading warns when an arm sits at a time of another slot on the same weekday and timezone: a post there fills both slots' dates, and the recorded arm is the first matching slot's.
 - A date is held by a post at the plain `time` or at a listed arm's time. A post queued at a time that later leaves the list no longer holds its date, so arms are removed or retimed after their queued posts have gone out. A slot whose arms are refused is skipped with a warning, like any unreadable slot.
 - Changing the number of arms changes which arm the dates still ahead take. Posts already recorded keep the arm they went out under.
+- The readout groups posts by the recorded arm name, read from the publish history and then the local schedule. Arms are listed in configured order, then any name only the records carry, so an arm that has left the config still counts until `--since` leaves its posts out. Two slots that use one arm name are read as one arm.
+- The minimum is counted per platform and per day, on the posts that hold that day's figure: day 2 prints its medians as soon as every arm has the count, without waiting for day 7. One arm alone prints its counts and no median.
+- Every platform is compared on views, labelled as views. The provider exposes engaged views on none, so the comparison follows impressions more than the choice to watch.
 
 ## Alternatives considered
 
@@ -74,7 +77,5 @@ Remove the switch when: never. Each is a lasting option, since the answer differ
 ## Open questions
 
 - Does the provider return whether a trial reel graduated, so the publish history can follow it?
-- Should the posting-time readout wait for day-7 data on every post in an arm, or report day 2 as soon as it has the count?
-- Where a platform exposes no engaged views, the posting-time readout compares raw views, which follow impressions more than the choice to watch. Is that comparison worth printing, or should the section wait for engaged views?
 - Which platforms does the first-comment section cover: the readout list, whose default leaves out Instagram, or every platform with a recorded variant?
 - Is 10 posts per arm the right default, given how wide the spread between posts on a small account is?

@@ -155,7 +155,7 @@ python -m src.publisher.late analytics [options]
 |---|---|---|
 | `--limit N` | `analytics.limit` (50) | How many recent published posts to measure. |
 | `--rank-only` | off | Rank stored figures without contacting the provider. Publisher config still loads first, so an API key must be configured. |
-| `--by-arm` | off | Also print the reach readout: median day-2 and day-7 views per format arm over `analytics.readout_platforms`, the topic-over-product ratio with its verdict, the median durability ratio per arm, the posts with no arm, and secondary per-platform and breakout lines. |
+| `--by-arm` | off | Also print the reach readout: median day-2 and day-7 views per format arm over `analytics.readout_platforms`, the topic-over-product ratio with its verdict, the median durability ratio per arm, the posts with no arm, and secondary per-platform and breakout lines. Where a slot lists `time_arms` or a post carries one, it then prints the posting-time section: the post count per arm and, per platform in `analytics.readout_platforms`, the median day-2 and day-7 views per arm, or the counts alone while any arm is below `analytics.min_posts_per_arm`. |
 | `--since DATE` | none | With `--by-arm`, only posts published on or after `DATE` (`YYYY-MM-DD`). |
 | `--until DATE` | none | With `--by-arm`, only posts published on or before `DATE` (`YYYY-MM-DD`), any time that day. |
 | `--outputs-dir PATH` | the outputs root | Outputs root; `post_metrics.json` lives under its `state/` directory. |
@@ -412,6 +412,7 @@ Shipped commented out. A section with an unknown key falls back to all defaults 
 | `duration_bands_sec` | list of numbers | `[20, 30, 45, 60]` | Upper edges, in seconds, of the duration bands the quality report groups posts by: under 20, 20-30, 30-45, 45-60 and over 60. Increasing and positive, or the section falls back to its defaults with a warning. A post whose render recorded no length is in an `unknown` band. |
 | `readout_platforms` | list of strings | `[youtube, tiktok]` | The platforms the `--by-arm` readout's medians and verdict count. A post missing any of them is left out of the medians. A non-empty list, or the section falls back to its defaults with a warning. |
 | `breakout_multiple` | number | `2.0` | In the `--by-arm` readout, a post at this multiple of the pooled median day-7 views or more counts as a breakout. Above 1, or the section falls back to its defaults with a warning. |
+| `min_posts_per_arm` | int | `10` | In the `--by-arm` readout's posting-time section, the posts with a day's figure on a platform that every arm needs before that line prints medians. A whole number of at least 1, or the section falls back to its defaults with a warning. |
 | `retention_curve_min_age_days` | int | `7` | Days after publication before the sweep reads a YouTube video's retention curve, once per video. A whole number of at least 1, or the section falls back to its defaults with a warning. |
 | `early_retention_sec` | number | `3.0` | The second of the video at which the retention curve's reading is taken (`earlyWatchingPct`, `earlyRelativeRetention`). Above 0, or the section falls back to its defaults with a warning. |
 
