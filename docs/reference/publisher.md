@@ -44,7 +44,7 @@ python -m src.publisher.late single <product_id> [options]
 | `--no-link-in-bio` | from config | Skip the link-in-bio update. Wins over `--link-in-bio`. |
 | `--platform-specific` | off | Create one post per platform with that platform's metadata. Same as `use_platform_specific_content: true`. |
 
-With neither `--schedule` nor `--immediate`, the command schedules the post into the next free slot from `recurring_schedule.slots`, and fails if no slot is configured. Where slots list `kinds`, it takes the next free slot that accepts the post's kind, and fails if none does (`REQ-PUB-176`).
+With neither `--schedule` nor `--immediate`, the command schedules the post into the next free slot from `recurring_schedule.slots`, and fails if no slot is configured. Where slots list `kinds`, it takes the next free slot that accepts the post's kind, and fails if none does (`REQ-PUB-176`). Where the slot lists `time_arms`, the post goes out at the arm of that date and the arm's name is logged and recorded; a `--schedule` time records no arm (`REQ-PUB-170`).
 
 When every requested platform is already published and `--force` is not passed, the command refreshes the product's link-in-bio entry (unless link-in-bio is off) and exits without uploading.
 
@@ -77,7 +77,7 @@ The command exits with status 1 when any product fails. `recurring_schedule.enab
 
 ### `calendar`
 
-Lists the posts in the local schedule (`outputs/state/schedule.json`). `calendar` and `calendar list` are the same command. Where any recurring slot lists `kinds`, it first lists each slot with its kinds.
+Lists the posts in the local schedule (`outputs/state/schedule.json`). `calendar` and `calendar list` are the same command. Where any recurring slot lists `kinds` or `time_arms`, it first lists each slot with its kinds and its arms.
 
 ```bash
 python -m src.publisher.late calendar [list] [options]
@@ -298,7 +298,7 @@ default_account: production
 |---|---|---|---|---|
 | `enabled` | bool | `false` | `true` | `schedule` refuses to run in scheduled mode when off. `single` reads the slots either way. |
 | `timezone` | string | `UTC` | `UTC` | IANA timezone for the slots. |
-| `slots` | list | `[]` | one example slot, Wednesday at `17:00:00`; an installation lists its own in its overlay | Each slot has `day_of_week` (`monday` to `sunday`), `time` (`HH:MM:SS`, 24-hour), an optional `timezone` that defaults to the section's, and an optional `kinds` list: the content kinds the slot accepts (`product`, `tutorial`, or a topic's own kind: `commentary`, `correction`, `reply`). A slot without `kinds` accepts every kind, and a name outside those five loads with a warning. An invalid slot is skipped with a warning (`REQ-PUB-013`). When the slots times five weeks exceed `analytics.limit`, loading warns (`REQ-PUB-178`). |
+| `slots` | list | `[]` | one example slot, Wednesday at `17:00:00`; an installation lists its own in its overlay | Each slot has `day_of_week` (`monday` to `sunday`), `time` (`HH:MM:SS`, 24-hour), an optional `timezone` that defaults to the section's, and an optional `kinds` list: the content kinds the slot accepts (`product`, `tutorial`, or a topic's own kind: `commentary`, `correction`, `reply`). A slot without `kinds` accepts every kind, and a name outside those five loads with a warning. A slot can also list `time_arms`, two to six entries of `name` and `time` with distinct names and times: the slot then posts at the arm whose index is the date's day count modulo the number of arms, and `time` is the time without arms (`REQ-PUB-170`). Loading warns when an arm sits at a time of another slot on the same weekday and timezone. An invalid slot is skipped with a warning (`REQ-PUB-013`). When the slots times five weeks exceed `analytics.limit`, loading warns (`REQ-PUB-178`). |
 
 The number of alternatives suggested on a conflict is fixed at 5 and is not read from the file.
 
@@ -478,8 +478,8 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 
 | File | Contents |
 |---|---|
-| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
-| `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. |
+| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, and `time_arm` where the slot took a posting-time arm), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
+| `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
 | `post_metrics.json` | Figures captured by `analytics`, merged per field. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |
 | `published_products.json`, `published_products.csv` | The published-products registry. Each write keeps the previous file as `<name>.bak`. |

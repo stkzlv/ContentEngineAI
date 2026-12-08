@@ -18,6 +18,13 @@ recurring_schedule:
     # - day_of_week: friday
     #   time: "12:00:00"
     #   kinds: [commentary]
+    # Optional `time_arms`: two to six named times the slot takes in turn,
+    # week by week, with the arm recorded per post.
+    # - day_of_week: saturday
+    #   time: "12:00:00"
+    #   time_arms:
+    #     - {name: noon, time: "12:00:00"}
+    #     - {name: evening, time: "18:00:00"}
 
 link_in_bio:
   enabled: false

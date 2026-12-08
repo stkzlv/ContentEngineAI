@@ -140,6 +140,15 @@ recurring_schedule:
   #   - day_of_week: wednesday
   #     time: "10:00:00"
   #     kinds: [commentary]
+  # Optional per slot: `time_arms`, two to six named times the slot takes in
+  # turn, to compare posting hours. The arm of a date is its day count modulo
+  # the number of arms, and its name is recorded with the post. `time` stays
+  # required: it is the time without arms.
+  #   - day_of_week: friday
+  #     time: "12:00:00"
+  #     time_arms:
+  #       - {name: noon, time: "12:00:00"}
+  #       - {name: evening, time: "18:00:00"}
   # One example slot. An installation lists its own in
   # config/publisher.private.yaml (see publisher.private.yaml.example).
   slots:

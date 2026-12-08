@@ -217,6 +217,12 @@ def record_scheduled_posts(
             status="scheduled",
             created_at=datetime.now(UTC),
             slot_index=slot_index,
+            # An explicit time has no slot index and records no arm.
+            time_arm=(
+                schedule_mgr.arm_name_at(schedule_time)
+                if slot_index is not None
+                else None
+            ),
         )
         try:
             schedule_mgr.record_entry(entry)
@@ -337,6 +343,7 @@ class ScheduleManager:
                         status=entry_dict.get("status", "pending"),
                         created_at=created_at,
                         slot_index=entry_dict.get("slot_index"),
+                        time_arm=entry_dict.get("time_arm"),
                     )
                     entries.append(entry)
                 except (ValueError, TypeError, KeyError) as e:
@@ -563,11 +570,8 @@ class ScheduleManager:
                     kind=kind,
                 )
 
-                # Normalize for comparison
-                normalized = next_time.replace(second=0, microsecond=0)
-
                 # Skip if occupied
-                if normalized in occupied_slots:
+                if self.slot_taken(next_idx, next_time, occupied_slots):
                     search_time = next_time
                     current_slot = (next_idx + 1) % len(self.config.slots)
                     attempts += 1
@@ -829,6 +833,37 @@ class ScheduleManager:
 
         return occupied_slot_times
 
+    def slot_taken(
+        self, slot_index: int, when: datetime, occupied: set[datetime]
+    ) -> bool:
+        """Whether a post already holds the slot's date.
+
+        A slot with posting-time arms is taken by a post at its plain time
+        or at any arm's time that day (REQ-PUB-170).
+        """
+        slot = self.config.slots[slot_index]
+        day = when.astimezone(ZoneInfo(slot.timezone)).date()
+        return any(
+            time.replace(second=0, microsecond=0) in occupied
+            for time in slot.times_on(day)
+        )
+
+    def arm_name_at(self, when: datetime) -> str | None:
+        """The posting-time arm a slot takes at `when`, or None.
+
+        Read from the time, so a conflict resolved to another slot records
+        that slot's arm.
+        """
+        for slot in self.config.slots:
+            if not slot.time_arms:
+                continue
+            day = when.astimezone(ZoneInfo(slot.timezone)).date()
+            arm = slot.arm_for(day)
+            on_slot_day = day.weekday() == slot.weekday
+            if arm is not None and on_slot_day and slot.at(day) == when:
+                return arm.name
+        return None
+
     def kind_of(self, product_id: str, outputs_dir: Path | None) -> str | None:
         """The post's content kind, read only when a slot names kinds.
 
@@ -875,7 +910,7 @@ class ScheduleManager:
                 kind=kind,
             )
 
-            if next_time.replace(second=0, microsecond=0) not in occupied_slot_times:
+            if not self.slot_taken(next_idx, next_time, occupied_slot_times):
                 logger.debug(
                     "Next slot for %s: %s (slot %d)", product_id, next_time, next_idx
                 )
@@ -1191,6 +1226,7 @@ class ScheduleManager:
                 status="scheduled",
                 created_at=datetime.now(UTC),
                 slot_index=next_idx,
+                time_arm=self.arm_name_at(next_time),
             )
 
             self.entries.append(platform_entry)
@@ -1285,6 +1321,7 @@ class ScheduleManager:
             status="scheduled",
             created_at=datetime.now(UTC),
             slot_index=next_idx,
+            time_arm=self.arm_name_at(next_time),
         )
 
         self.entries.append(unified_entry)
@@ -1305,6 +1342,7 @@ class ScheduleManager:
         scheduled_legs: list[tuple[str, str]],
         outputs_dir: Path,
         link_in_bio_config: LinkInBioConfig | None,
+        time_arm: str | None = None,
     ) -> None:
         """Local tracking, registry and the bio link, before cleanup.
 
@@ -1315,7 +1353,13 @@ class ScheduleManager:
         """
         for leg_platform, leg_post_id in scheduled_legs:
             try:
-                record_publish(product_id, leg_platform, leg_post_id, outputs_dir)
+                record_publish(
+                    product_id,
+                    leg_platform,
+                    leg_post_id,
+                    outputs_dir,
+                    time_arm=time_arm,
+                )
             except OSError as track_error:
                 logger.error(
                     "Failed to record publish %s:%s: %s",
@@ -1429,7 +1473,11 @@ class ScheduleManager:
 
             if outputs_dir:
                 await self._record_scheduled_legs(
-                    product_id, scheduled_legs, outputs_dir, link_in_bio_config
+                    product_id,
+                    scheduled_legs,
+                    outputs_dir,
+                    link_in_bio_config,
+                    time_arm=self.arm_name_at(next_time),
                 )
 
             if cleanup_manager:
@@ -1517,6 +1565,9 @@ class ScheduleManager:
         if settled is None:
             return _VideoOutcome("failed")
         next_time, was_resolved = settled
+        arm_name = self.arm_name_at(next_time)
+        if arm_name:
+            logger.info("Posting-time arm for %s: %s", product_id, arm_name)
 
         if dry_run:
             logger.info(

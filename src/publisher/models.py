@@ -9,7 +9,7 @@ import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -1084,6 +1084,56 @@ class BatchPublishSummary:
         }
 
 
+def _parse_slot_time(value: object) -> tuple[int, int, int]:
+    """Hours, minutes and seconds of an `HH:MM:SS` time, or ValueError."""
+    if not isinstance(value, str) or len(value.split(":")) != 3:
+        raise ValueError(f"time must be in HH:MM:SS format, got '{value}'")
+    try:
+        hours, minutes, seconds = map(int, value.split(":"))
+        if not (0 <= hours <= 23 and 0 <= minutes <= 59 and 0 <= seconds <= 59):
+            raise ValueError
+    except (ValueError, TypeError) as err:
+        raise ValueError(
+            f"time must have valid HH:MM:SS values, got '{value}'"
+        ) from err
+    return hours, minutes, seconds
+
+
+def _arm_field(arm: object, key: str) -> Any:
+    """One field of a time arm written as a mapping, or ValueError."""
+    if not isinstance(arm, dict):
+        raise ValueError(f"a time arm is a name and a time, got {arm!r}")
+    return arm.get(key)
+
+
+_WEEKDAYS = (
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+)
+TIME_ARMS_MIN = 2
+TIME_ARMS_MAX = 6
+
+
+@dataclass(frozen=True)
+class TimeArm:
+    """One posting time a recurring slot takes in turn (REQ-PUB-170)."""
+
+    name: str
+    time: str
+
+    def __post_init__(self):
+        """Refuse an empty name or an unreadable time."""
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError(f"a time arm needs a name, got {self.name!r}")
+        object.__setattr__(self, "name", self.name.strip())
+        _parse_slot_time(self.time)
+
+
 @dataclass(frozen=True)
 class RecurringSlot:
     """Recurring time slot for automated scheduling.
@@ -1097,6 +1147,8 @@ class RecurringSlot:
         time: Time in HH:MM:SS format (24-hour)
         timezone: IANA timezone name (e.g., "UTC", "America/New_York")
         kinds: Content kinds the slot accepts; empty accepts every kind
+        time_arms: Two to six named times taken in turn by date; empty keeps
+            the one `time`
 
     """
 
@@ -1104,6 +1156,7 @@ class RecurringSlot:
     time: str
     timezone: str
     kinds: tuple[str, ...] | list[str] | str = ()
+    time_arms: tuple[TimeArm, ...] = ()
 
     def accepts(self, kind: str | None) -> bool:
         """Whether a post of `kind` may take this slot; None is any kind."""
@@ -1144,18 +1197,31 @@ class RecurringSlot:
                 f"day_of_week must be one of {valid_days}, got '{self.day_of_week}'"
             )
 
-        # Validate time format (HH:MM:SS)
-        if not isinstance(self.time, str) or len(self.time.split(":")) != 3:
-            raise ValueError(f"time must be in HH:MM:SS format, got '{self.time}'")
+        _parse_slot_time(self.time)
 
-        try:
-            hours, minutes, seconds = map(int, self.time.split(":"))
-            if not (0 <= hours <= 23 and 0 <= minutes <= 59 and 0 <= seconds <= 59):
-                raise ValueError
-        except (ValueError, TypeError) as err:
+        # The loader hands over the YAML value as written.
+        raw_arms: Any = self.time_arms
+        if not isinstance(raw_arms, list | tuple):
             raise ValueError(
-                f"time must have valid HH:MM:SS values, got '{self.time}'"
-            ) from err
+                f"time_arms must be a list of name and time, got {raw_arms!r}"
+            )
+        arms = tuple(
+            arm
+            if isinstance(arm, TimeArm)
+            else TimeArm(name=_arm_field(arm, "name"), time=_arm_field(arm, "time"))
+            for arm in raw_arms
+        )
+        if arms and not TIME_ARMS_MIN <= len(arms) <= TIME_ARMS_MAX:
+            raise ValueError(
+                f"time_arms takes {TIME_ARMS_MIN} to {TIME_ARMS_MAX} arms, "
+                f"got {len(arms)}"
+            )
+        if len({arm.name for arm in arms}) != len(arms):
+            raise ValueError("time_arms names must differ")
+        # To the minute, as occupancy is: "9:00:00" and "09:00:59" are one time.
+        object.__setattr__(self, "time_arms", arms)
+        if len(self.clock_times(arms_only=True)) != len(arms):
+            raise ValueError("time_arms times must differ")
 
         # Validate timezone is not empty
         if not self.timezone or not self.timezone.strip():
@@ -1189,9 +1255,6 @@ class RecurringSlot:
         if after.tzinfo is None:
             raise ValueError("after datetime must be timezone-aware")
 
-        # Parse slot time
-        hour, minute, second = map(int, self.time.split(":"))
-
         # Get timezone
         try:
             tz = ZoneInfo(self.timezone)
@@ -1201,47 +1264,63 @@ class RecurringSlot:
         # Convert after to slot timezone
         after_local = after.astimezone(tz)
 
-        # Map day names to weekday numbers (0=Monday, 6=Sunday)
-        day_map = {
-            "monday": 0,
-            "tuesday": 1,
-            "wednesday": 2,
-            "thursday": 3,
-            "friday": 4,
-            "saturday": 5,
-            "sunday": 6,
-        }
-        target_weekday = day_map[self.day_of_week.lower()]
+        days_ahead = (self.weekday - after_local.weekday()) % 7
 
-        # Calculate days until target weekday
-        current_weekday = after_local.weekday()
-        days_ahead = target_weekday - current_weekday
+        # Today's date counts while its time is still ahead. With arms that
+        # is the arm of that date, the time a post would go out at.
+        candidate = self.at(after_local.date() + timedelta(days=days_ahead))
+        if candidate <= after_local:
+            candidate = self.at(after_local.date() + timedelta(days=days_ahead + 7))
+        return candidate
 
-        # If target day is today, check if time has passed
-        if days_ahead == 0:
-            slot_time_today = after_local.replace(
-                hour=hour, minute=minute, second=second, microsecond=0
-            )
-            if after_local >= slot_time_today:
-                # Time has passed today, go to next week
-                days_ahead = 7
-        elif days_ahead < 0:
-            # Target day is earlier in week, go to next week
-            days_ahead += 7
+    @property
+    def weekday(self) -> int:
+        """The slot's day as a weekday number, Monday 0 to Sunday 6."""
+        return _WEEKDAYS.index(self.day_of_week.lower())
 
-        # Calculate next occurrence
-        next_date = after_local.date() + timedelta(days=days_ahead)
-        next_datetime = datetime(
-            next_date.year,
-            next_date.month,
-            next_date.day,
+    def arm_for(self, day: date) -> TimeArm | None:
+        """The arm a post on `day` takes, or None for a slot without arms.
+
+        The day count (proleptic ordinal) modulo the number of arms, in the
+        listed order (REQ-PUB-170).
+        """
+        if not self.time_arms:
+            return None
+        return self.time_arms[day.toordinal() % len(self.time_arms)]
+
+    def at(self, day: date) -> datetime:
+        """The slot's posting time on `day`, in the slot's timezone."""
+        arm = self.arm_for(day)
+        return self._on(day, arm.time if arm else self.time)
+
+    def times_on(self, day: date) -> list[datetime]:
+        """Every time a post in this slot on `day` could sit at.
+
+        The plain `time` and each listed arm's: a post queued before the
+        arms were set still fills its date. A post at a time no longer listed
+        does not.
+        """
+        times = [self.time, *(arm.time for arm in self.time_arms)]
+        return [self._on(day, value) for value in dict.fromkeys(times)]
+
+    def clock_times(self, arms_only: bool = False) -> set[tuple[int, int]]:
+        """The hour and minute of each arm, and of `time` unless `arms_only`."""
+        texts = [arm.time for arm in self.time_arms]
+        if not arms_only:
+            texts.append(self.time)
+        return {_parse_slot_time(text)[:2] for text in texts}
+
+    def _on(self, day: date, time_text: str) -> datetime:
+        hour, minute, second = _parse_slot_time(time_text)
+        return datetime(
+            day.year,
+            day.month,
+            day.day,
             hour,
             minute,
             second,
-            tzinfo=tz,
+            tzinfo=ZoneInfo(self.timezone),
         )
-
-        return next_datetime
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization.
@@ -1284,6 +1363,8 @@ class ScheduleEntry:
     status: str = "pending"
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     slot_index: int | None = None
+    # The posting-time arm the slot took on that date (REQ-PUB-170).
+    time_arm: str | None = None
 
     def __post_init__(self):
         """Post-initialization validation."""
@@ -1326,6 +1407,7 @@ class ScheduleEntry:
             "status": self.status,
             "created_at": self.created_at.isoformat(),
             "slot_index": self.slot_index,
+            "time_arm": self.time_arm,
         }
 
 
@@ -1431,6 +1513,9 @@ class ScheduleConfig:
                     "time": slot.time,
                     "timezone": slot.timezone,
                     "kinds": list(slot.kinds),
+                    "time_arms": [
+                        {"name": arm.name, "time": arm.time} for arm in slot.time_arms
+                    ],
                 }
                 for slot in self.slots
             ],

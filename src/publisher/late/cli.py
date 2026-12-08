@@ -998,6 +998,9 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
                     logger.error("Could not find available slot within search range")
                     sys.exit(1)
                 logger.info("Found available slot: %s", schedule_time.isoformat())
+                arm_name = schedule_mgr.arm_name_at(schedule_time)
+                if arm_name:
+                    logger.info("Posting-time arm: %s", arm_name)
 
             if schedule_time:
                 logger.info("Scheduled time: %s", schedule_time)
@@ -1067,7 +1070,18 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
 
             # Record successful publish for each result
             _record_publish_results(
-                product_id, publish_results, platforms_to_publish, outputs_dir
+                product_id,
+                publish_results,
+                platforms_to_publish,
+                outputs_dir,
+                # Only a slot the command found carries an arm.
+                time_arm=(
+                    schedule_mgr.arm_name_at(schedule_time)
+                    if schedule_mgr is not None
+                    and schedule_time is not None
+                    and slot_index is not None
+                    else None
+                ),
             )
 
             # A scheduled post also goes into the local schedule, so `calendar`
@@ -1154,8 +1168,11 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
 
 
 def _log_slot_kinds(slots) -> None:
-    """List each recurring slot with its kinds, when any slot names one."""
-    if not any(slot.kinds for slot in slots):
+    """List each recurring slot with its kinds and posting-time arms.
+
+    Nothing is listed while no slot names a kind or an arm.
+    """
+    if not any(slot.kinds or slot.time_arms for slot in slots):
         return
     for index, slot in enumerate(slots):
         logger.info(
@@ -1166,6 +1183,12 @@ def _log_slot_kinds(slots) -> None:
             slot.timezone,
             ", ".join(slot.kinds) or "any",
         )
+        if slot.time_arms:
+            logger.info(
+                "Slot %d time arms: %s",
+                index,
+                ", ".join(f"{arm.name} {arm.time}" for arm in slot.time_arms),
+            )
 
 
 async def cmd_calendar(

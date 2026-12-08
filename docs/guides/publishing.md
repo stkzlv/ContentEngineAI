@@ -160,6 +160,18 @@ The same command runs through make: `make publish ARGS="single B0CTTZJRL6 --debu
 
    A slot with `kinds` takes only posts of those kinds: `product`, `tutorial`, or a topic's own kind (`commentary`, `correction`, `reply`). A slot without `kinds` takes any post. If you list `kinds` on every slot, a kind that no slot names is not scheduled; give it a slot or pass `--schedule` to `single`.
 
+   To compare posting hours, give a slot two to six `time_arms`:
+
+   ```yaml
+       - day_of_week: friday
+         time: "12:00:00"
+         time_arms:
+           - {name: noon, time: "12:00:00"}
+           - {name: evening, time: "18:00:00"}
+   ```
+
+   The slot takes the arms in turn by date: with two arms it alternates week by week. Each post's arm is recorded in `publish_history.json` and `schedule.json`, and `calendar` lists each slot's arms. A date already holding a post at `time` or at any arm's time counts as taken. Keep the arms in place for as many weeks as the comparison needs: the arm of a date depends on how many arms the slot lists, so changing the list changes which arm the dates still ahead take. Remove or retime arms only after the posts queued at their times have gone out: a queued post at a time no longer listed stops holding its date, and the next post can land on the same day. Keep an arm's time off the times of other slots on the same weekday; loading the config warns when two slots with the same `timezone` share one.
+
 2. Preview the slots each product would take:
 
    ```bash

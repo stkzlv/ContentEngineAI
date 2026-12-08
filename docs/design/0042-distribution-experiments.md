@@ -1,6 +1,6 @@
 # 0042. Distribution experiments
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Issue:** #894
 - **Requirements:** REQ-PUB-170 to REQ-PUB-174, REQ-CNT-199
 
@@ -47,6 +47,17 @@ So each choice is an experiment, off by default, read on the installation's own 
 
 Tests pin: the arm index across a month end, a year and a timezone boundary, for two and three arms; a refused arm count; a slot's occupancy with arms, with a post already queued at the plain time; the recorded arm on every scheduling path, the standalone command and the global batch alike; the stable variant draw and the per-post override; the trial field in the payload on and off; the readout's minimum count; the sentence-position miss.
 
+## As built
+
+**Posting-time arms (REQ-PUB-170)** are built; the other parts are not.
+
+- The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
+- Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
+- The recorded arm is derived from the scheduled time (`ScheduleManager.arm_name_at`), not carried from the slot index, so a conflict resolved to another slot records that slot's arm.
+- Arm names differ and arm times differ to the minute within a slot; an arm may repeat the slot's `time`. Loading warns when an arm sits at a time of another slot on the same weekday and timezone: a post there fills both slots' dates, and the recorded arm is the first matching slot's.
+- A date is held by a post at the plain `time` or at a listed arm's time. A post queued at a time that later leaves the list no longer holds its date, so arms are removed or retimed after their queued posts have gone out. A slot whose arms are refused is skipped with a warning, like any unreadable slot.
+- Changing the number of arms changes which arm the dates still ahead take. Posts already recorded keep the arm they went out under.
+
 ## Alternatives considered
 
 - **Random time per post.** Simpler, but small samples can put most of one arm on weekends. The day-count index gives each arm every weekday in turn.
@@ -66,5 +77,4 @@ Remove the switch when: never. Each is a lasting option, since the answer differ
 - Should the posting-time readout wait for day-7 data on every post in an arm, or report day 2 as soon as it has the count?
 - Where a platform exposes no engaged views, the posting-time readout compares raw views, which follow impressions more than the choice to watch. Is that comparison worth printing, or should the section wait for engaged views?
 - Which platforms does the first-comment section cover: the readout list, whose default leaves out Instagram, or every platform with a recorded variant?
-- When today's slot date is still ahead at the slot's `time` but behind at today's arm, or the reverse, which of the two decides that the slot has passed?
 - Is 10 posts per arm the right default, given how wide the spread between posts on a small account is?
