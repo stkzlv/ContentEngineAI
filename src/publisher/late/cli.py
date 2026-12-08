@@ -372,6 +372,20 @@ def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
     return out
 
 
+def _post_and_product(row: Any) -> tuple[str, str]:
+    """A row's post id and product id, each empty unless it is text.
+
+    One hand-edited row is skipped this way without dropping the rows after it.
+    """
+    if not isinstance(row, dict):
+        return "", ""
+    post_id, product_id = row.get("post_id"), row.get("product_id")
+    return (
+        post_id if isinstance(post_id, str) else "",
+        product_id if isinstance(product_id, str) else "",
+    )
+
+
 def _load_product_map(outputs_dir: Path) -> dict[str, str]:
     """Map Zernio post_id to product_id (best effort).
 
@@ -385,9 +399,9 @@ def _load_product_map(outputs_dir: Path) -> dict[str, str]:
     try:
         posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
         for value in posts.values():
-            post_id = value.get("post_id")
+            post_id, product_id = _post_and_product(value)
             if post_id:
-                out[post_id] = value.get("product_id", post_id)
+                out[post_id] = product_id or post_id
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     try:
@@ -395,9 +409,9 @@ def _load_product_map(outputs_dir: Path) -> dict[str, str]:
             durable_state_path(outputs_dir, "schedule.json").read_text()
         )["entries"]
         for entry in schedule:
-            post_id = entry.get("post_id")
-            if post_id and entry.get("product_id"):
-                out.setdefault(post_id, entry["product_id"])
+            post_id, product_id = _post_and_product(entry)
+            if post_id and product_id:
+                out.setdefault(post_id, product_id)
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     return out
