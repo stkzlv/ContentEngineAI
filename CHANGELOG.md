@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.273.0] - 2026-12-08
+
+### Added
+
+- `analytics --by-arm` adds a first-comment section where a platform lists `first_comment.variants` or a post carries a variant: per platform, each variant's comments per 1,000 views over its posts, with counts and no rates until every variant has `analytics.min_posts_per_arm` posts holding both readings.
+
 ## [0.272.0] - 2026-12-08
 
 ### Added

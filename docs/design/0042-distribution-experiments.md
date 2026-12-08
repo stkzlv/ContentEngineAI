@@ -49,7 +49,7 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 
 ## As built
 
-**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171) and **first-comment variants (REQ-PUB-172)** are built; the other parts are not.
+**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171), **first-comment variants (REQ-PUB-172)** and their readout (REQ-PUB-173) are built; the other parts are not.
 
 - The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
 - Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
@@ -65,6 +65,10 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - A platform that lists variants uses them in place of its `first_comment.platforms` template; to keep that template in the comparison, list it as a variant.
 - The name is recorded only for a platform whose payload carried a comment. A variant whose data was missing built none and records none, so the readout counts only comments that were sent. The provider can still drop a comment it accepted (`verify-comments`, REQ-PUB-044).
 - The name is kept in the publish history only, per platform row, since the local schedule holds one entry for all of a post's platforms.
+- The first-comment section covers every platform that lists variants or has a recorded one, not `analytics.readout_platforms`: a variant exists only where a platform was given some, so the list is already the installation's choice.
+- A variant's rate pools its posts on a platform: their comments over their views, times 1,000, from each post's latest readings. Comments are too few per post for a median of per-post rates to say anything; the cost is that one widely seen post weighs on its variant's rate.
+- A post counts once it holds a comment reading and a view reading above zero on the platform, and the minimum is counted on those posts. The comment count is the platform's own, so it includes the first comment itself where the platform counts the owner's comments.
+- The variant is read from the publish history alone, by post id and platform. A republished product's earlier post loses its row, and with it its variant.
 
 ## Alternatives considered
 
@@ -82,5 +86,4 @@ Remove the switch when: never. Each is a lasting option, since the answer differ
 ## Open questions
 
 - Does the provider return whether a trial reel graduated, so the publish history can follow it?
-- Which platforms does the first-comment section cover: the readout list, whose default leaves out Instagram, or every platform with a recorded variant?
 - Is 10 posts per arm the right default, given how wide the spread between posts on a small account is?

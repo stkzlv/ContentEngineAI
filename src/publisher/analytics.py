@@ -1099,3 +1099,88 @@ def posting_time_readout(
                 )
             lines.append(f"  {platform} day {day} views: {shown}")
     return lines
+
+
+def _comment_figures(m: PostMetrics, platform: str) -> tuple[float, float] | None:
+    """A post's latest comments and views on one platform, or None.
+
+    None when either reading is missing or the post has no view yet: a rate
+    over zero views is not a rate.
+    """
+    row = m.platform_metrics.get(platform) or {}
+    comments, views = row.get("comments"), row.get("views")
+    if comments is None or views is None or views <= 0:
+        return None
+    return comments, views
+
+
+def first_comment_readout(
+    metrics: list[PostMetrics],
+    variant_by_leg: dict[tuple[str, str], str],
+    *,
+    variants: dict[str, Sequence[str]],
+    since: datetime | None,
+    min_posts: int,
+    until: datetime | None = None,
+) -> list[str]:
+    """Comments per 1,000 views by first-comment variant (REQ-PUB-173).
+
+    `variant_by_leg` maps a post id and platform to the recorded variant,
+    and `variants` names each platform's configured ones, so a variant with
+    no post yet still counts. The rate pools a variant's posts on a
+    platform: their comments over their views, from the latest readings. A
+    platform's line prints rates once every variant has `min_posts` posts
+    holding both readings, and the counts alone until then. Nothing is
+    printed when no variant is configured and no post in the window carries
+    one.
+    """
+    in_window, _, _ = _in_window(metrics, since, until)
+    placed: dict[str, dict[str, list[tuple[float, float]]]] = {
+        platform: {name: [] for name in names}
+        for platform, names in variants.items()
+        if names
+    }
+    for m in in_window:
+        for (post_id, platform), name in variant_by_leg.items():
+            if post_id != m.post_id:
+                continue
+            legs = placed.setdefault(platform, {}).setdefault(name, [])
+            figures = _comment_figures(m, platform)
+            if figures is not None:
+                legs.append(figures)
+    if not placed:
+        return []
+    lines = [
+        "First-comment readout by variant"
+        + (f" since {since.date().isoformat()}" if since else "")
+        + (f" until {until.date().isoformat()}" if until else "")
+        + ":"
+    ]
+    for platform in sorted(placed):
+        listed = list(variants.get(platform) or [])
+        legs_by_name = placed[platform]
+        names = [*listed, *sorted(set(legs_by_name) - set(listed))]
+        if len(names) < 2:
+            only = names[0]
+            shown = f"{only} n={len(legs_by_name[only])}; one variant, no comparison"
+        elif any(len(legs_by_name[name]) < min_posts for name in names):
+            shown = (
+                ", ".join(f"{name} n={len(legs_by_name[name])}" for name in names)
+                + f"; no comparison below {min_posts} post(s) per variant"
+            )
+        else:
+            shown = ", ".join(
+                f"{name} "
+                + _fmt(
+                    round(
+                        1000
+                        * sum(c for c, _ in legs_by_name[name])
+                        / sum(v for _, v in legs_by_name[name]),
+                        2,
+                    )
+                )
+                + f" (n={len(legs_by_name[name])})"
+                for name in names
+            )
+        lines.append(f"  {platform} comments per 1,000 views: {shown}")
+    return lines

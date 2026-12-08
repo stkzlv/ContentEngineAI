@@ -328,6 +328,8 @@ first_comment:
 
 Each product draws one of the names, the same on every run, and the publisher posts that template in place of the platform's entry in `first_comment.platforms`. The publish history records the name in the platform's row as `first_comment_variant`. A post that sets its own `first_comment` in `metadata.json` and a correction take no variant. Adding or removing a name changes the draw for posts not yet published.
 
+To read the comparison, run `analytics --by-arm`: its first-comment section prints, per platform, each variant's comments per 1,000 views, and the counts alone until every variant has `analytics.min_posts_per_arm` measured posts (default 10). The rate pools a variant's posts, so one widely seen post weighs on it, and the platform's comment count can include the first comment itself; read a difference as a lead, not a result.
+
 ## Check delivery and first comments
 
 The provider reports a post accepted, not delivered, and a first comment can fail without an error. After a batch goes live:
