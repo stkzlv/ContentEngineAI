@@ -312,7 +312,7 @@ def _load_variant_map(outputs_dir: Path) -> dict[tuple[str, str], str]:
     try:
         posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
         rows = list(posts.values())
-    except (OSError, KeyError, ValueError, AttributeError):
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
         return out
     for row in rows:
         if not isinstance(row, dict):
@@ -358,7 +358,7 @@ def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
         for value in posts.values():
             if _names_an_arm(value):
                 out[value["post_id"]] = value["time_arm"]
-    except (OSError, KeyError, ValueError, AttributeError):
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     try:
         schedule = json.loads(
@@ -370,6 +370,20 @@ def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     return out
+
+
+def _post_and_product(row: Any) -> tuple[str, str]:
+    """A row's post id and product id, each empty unless it is text.
+
+    One hand-edited row is skipped this way without dropping the rows after it.
+    """
+    if not isinstance(row, dict):
+        return "", ""
+    post_id, product_id = row.get("post_id"), row.get("product_id")
+    return (
+        post_id if isinstance(post_id, str) else "",
+        product_id if isinstance(product_id, str) else "",
+    )
 
 
 def _load_product_map(outputs_dir: Path) -> dict[str, str]:
@@ -385,19 +399,19 @@ def _load_product_map(outputs_dir: Path) -> dict[str, str]:
     try:
         posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
         for value in posts.values():
-            post_id = value.get("post_id")
+            post_id, product_id = _post_and_product(value)
             if post_id:
-                out[post_id] = value.get("product_id", post_id)
-    except (OSError, KeyError, ValueError, AttributeError):
+                out[post_id] = product_id or post_id
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     try:
         schedule = json.loads(
             durable_state_path(outputs_dir, "schedule.json").read_text()
         )["entries"]
         for entry in schedule:
-            post_id = entry.get("post_id")
-            if post_id and entry.get("product_id"):
-                out.setdefault(post_id, entry["product_id"])
+            post_id, product_id = _post_and_product(entry)
+            if post_id and product_id:
+                out.setdefault(post_id, product_id)
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     return out
