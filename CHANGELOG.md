@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.274.1] - 2026-12-08
+
+### Fixed
+
+- The test of the low-priority targets' memory-cap refusal no longer fails on a machine whose `PATH` holds a dangling link under the same name in two directories, which stopped a release workflow run.
+
 ## [0.274.0] - 2026-12-08
 
 ### Added

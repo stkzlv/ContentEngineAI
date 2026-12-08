@@ -30,9 +30,15 @@ def path_without_systemd_run(tmp_path: Path) -> str:
         if not folder.is_dir():
             continue
         for entry in folder.iterdir():
-            target = shims / entry.name
-            if entry.name != "systemd-run" and not target.exists():
-                target.symlink_to(entry)
+            # A dangling link is no command: skip it, so it neither shadows a
+            # live one later on PATH nor collides with its own second copy.
+            if (
+                entry.name == "systemd-run"
+                or not os.path.exists(entry)
+                or os.path.lexists(shims / entry.name)
+            ):
+                continue
+            (shims / entry.name).symlink_to(entry)
     return str(shims)
 
 
@@ -45,6 +51,59 @@ def run_target(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
         text=True,
         timeout=120,
     )
+
+
+def _path_of(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
+    """Two PATH directories, each with a `systemd-run` and a dangling link."""
+    folders = (tmp_path / "first", tmp_path / "second")
+    for folder in folders:
+        folder.mkdir()
+        (folder / "gone-tool").symlink_to(tmp_path / "no-such-file")
+        (folder / "systemd-run").write_text("", encoding="utf-8")
+    monkeypatch.setenv("PATH", os.pathsep.join(str(folder) for folder in folders))
+    return folders
+
+
+def test_a_dangling_link_in_two_path_directories_is_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A CI runner's PATH held one, in `/bin` and again in `/usr/bin`."""
+    _path_of(tmp_path, monkeypatch)
+
+    shims = Path(path_without_systemd_run(tmp_path))
+
+    assert list(shims.iterdir()) == []
+
+
+def test_a_dangling_link_does_not_shadow_a_live_command_later_on_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, second = _path_of(tmp_path, monkeypatch)
+    (second / "gone-tool").unlink()
+    (second / "gone-tool").write_text("", encoding="utf-8")
+
+    shims = Path(path_without_systemd_run(tmp_path))
+
+    assert [entry.name for entry in shims.iterdir()] == ["gone-tool"]
+    assert (shims / "gone-tool").resolve() == second / "gone-tool"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any directory")
+def test_a_link_into_a_directory_it_cannot_read_is_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`Path.exists()` raises there; the helper must not."""
+    first, _ = _path_of(tmp_path, monkeypatch)
+    closed = tmp_path / "closed"
+    closed.mkdir()
+    (closed / "tool").write_text("", encoding="utf-8")
+    (first / "closed-tool").symlink_to(closed / "tool")
+    closed.chmod(0)
+    try:
+        shims = Path(path_without_systemd_run(tmp_path))
+        assert list(shims.iterdir()) == []
+    finally:
+        closed.chmod(0o700)
 
 
 @pytest.mark.req("REQ-OPS-040")
