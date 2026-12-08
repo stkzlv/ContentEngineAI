@@ -1218,9 +1218,10 @@ class RecurringSlot:
             )
         if len({arm.name for arm in arms}) != len(arms):
             raise ValueError("time_arms names must differ")
-        if len({arm.time for arm in arms}) != len(arms):
-            raise ValueError("time_arms times must differ")
+        # To the minute, as occupancy is: "9:00:00" and "09:00:59" are one time.
         object.__setattr__(self, "time_arms", arms)
+        if len(self.clock_times(arms_only=True)) != len(arms):
+            raise ValueError("time_arms times must differ")
 
         # Validate timezone is not empty
         if not self.timezone or not self.timezone.strip():
@@ -1295,11 +1296,19 @@ class RecurringSlot:
     def times_on(self, day: date) -> list[datetime]:
         """Every time a post in this slot on `day` could sit at.
 
-        The plain `time` and each arm's: a post queued before the arms were
-        set, or under another arm list, still fills its date.
+        The plain `time` and each listed arm's: a post queued before the
+        arms were set still fills its date. A post at a time no longer listed
+        does not.
         """
         times = [self.time, *(arm.time for arm in self.time_arms)]
         return [self._on(day, value) for value in dict.fromkeys(times)]
+
+    def clock_times(self, arms_only: bool = False) -> set[tuple[int, int]]:
+        """The hour and minute of each arm, and of `time` unless `arms_only`."""
+        texts = [arm.time for arm in self.time_arms]
+        if not arms_only:
+            texts.append(self.time)
+        return {_parse_slot_time(text)[:2] for text in texts}
 
     def _on(self, day: date, time_text: str) -> datetime:
         hour, minute, second = _parse_slot_time(time_text)

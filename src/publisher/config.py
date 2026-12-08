@@ -405,6 +405,7 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
                     len(slots_data),
                     e,
                 )
+        _warn_when_arms_share_a_time(slots)
         schedule_config_dict["slots"] = slots
         logger.debug(
             "Parsed %d of %d recurring slots from config", len(slots), len(slots_data)
@@ -635,6 +636,33 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
     # PublisherConfig (don't pop)
 
     return result
+
+
+def _warn_when_arms_share_a_time(slots: list[RecurringSlot]) -> None:
+    """Warn when a slot's arm sits at another slot's time on the same day.
+
+    A post at that time fills both slots' dates, and the recorded arm is
+    the first slot's (REQ-PUB-170).
+    """
+    for index, slot in enumerate(slots, 1):
+        if not slot.time_arms:
+            continue
+        own = slot.clock_times(arms_only=True)
+        for other_index, other in enumerate(slots, 1):
+            if other is slot or (other.day_of_week.lower(), other.timezone) != (
+                slot.day_of_week.lower(),
+                slot.timezone,
+            ):
+                continue
+            shared = sorted(own & other.clock_times())
+            if shared:
+                logger.warning(
+                    "Recurring slot %d has a time arm at a time of slot %d (%s): "
+                    "a post there fills both slots' dates",
+                    index,
+                    other_index,
+                    ", ".join(f"{hour:02d}:{minute:02d}" for hour, minute in shared),
+                )
 
 
 def _warn_when_sweep_is_short(result: dict[str, Any]) -> None:

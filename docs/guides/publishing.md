@@ -170,7 +170,7 @@ The same command runs through make: `make publish ARGS="single B0CTTZJRL6 --debu
            - {name: evening, time: "18:00:00"}
    ```
 
-   The slot takes the arms in turn by date: with two arms it alternates week by week. Each post's arm is recorded in `publish_history.json` and `schedule.json`, and `calendar` lists each slot's arms. A date already holding a post at `time` or at any arm's time counts as taken. Keep the arms in place for as many weeks as the comparison needs: the arm of a date depends on how many arms the slot lists, so changing the list changes which arm the dates still ahead take.
+   The slot takes the arms in turn by date: with two arms it alternates week by week. Each post's arm is recorded in `publish_history.json` and `schedule.json`, and `calendar` lists each slot's arms. A date already holding a post at `time` or at any arm's time counts as taken. Keep the arms in place for as many weeks as the comparison needs: the arm of a date depends on how many arms the slot lists, so changing the list changes which arm the dates still ahead take. Remove or retime arms only after the posts queued at their times have gone out: a queued post at a time no longer listed stops holding its date, and the next post can land on the same day. Keep an arm's time off the times of other slots on the same weekday; loading the config warns when two share one.
 
 2. Preview the slots each product would take:
 

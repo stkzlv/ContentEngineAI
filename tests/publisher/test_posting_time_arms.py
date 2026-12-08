@@ -181,6 +181,8 @@ class TestArmsAreRefused:
         [
             ([EARLY, {"name": "early", "time": "17:00:00"}], "names must differ"),
             ([EARLY, {"name": "again", "time": "09:00:00"}], "times must differ"),
+            ([EARLY, {"name": "again", "time": "9:00:00"}], "times must differ"),
+            ([EARLY, {"name": "again", "time": "09:00:59"}], "times must differ"),
             ([EARLY, {"name": "", "time": "17:00:00"}], "needs a name"),
             ([EARLY, {"name": "late", "time": "5pm"}], "HH:MM:SS"),
             ([EARLY, {"name": "late"}], "HH:MM:SS"),
@@ -195,6 +197,10 @@ class TestArmsAreRefused:
     def test_arms_that_are_not_a_list(self, arms):
         with pytest.raises(ValueError, match="must be a list"):
             RecurringSlot("wednesday", "12:00:00", "UTC", time_arms=arms)
+
+    def test_an_arm_on_its_own_checks_its_time(self):
+        with pytest.raises(ValueError, match="HH:MM:SS"):
+            TimeArm("late", "5pm")
 
     def test_six_arms_are_accepted(self):
         arms = [{"name": f"arm{i}", "time": f"{8 + i:02d}:00:00"} for i in range(6)]
@@ -240,6 +246,49 @@ class TestTheLoaderReadsArms:
         assert "Skipping recurring slot 1 of 2" in caplog.text
         assert "2 to 6" in caplog.text
 
+    @pytest.mark.parametrize(
+        ("other", "expected"),
+        [
+            ('time: "17:00:00"', "slot 1 has a time arm at a time of slot 2 (17:00)"),
+            ('time: "9:00:00"', "slot 1 has a time arm at a time of slot 2 (09:00)"),
+            (
+                'time: "06:00:00"\n      time_arms:\n'
+                '        - {name: dawn, time: "06:00:00"}\n'
+                '        - {name: dusk, time: "17:00:30"}',
+                "slot 1 has a time arm at a time of slot 2 (17:00)",
+            ),
+        ],
+    )
+    def test_an_arm_at_another_slots_time_that_day_is_a_warning(
+        self, tmp_path, caplog, other, expected
+    ):
+        body = ARMS_YAML.replace(
+            '- day_of_week: friday\n      time: "12:00:00"',
+            "- day_of_week: wednesday\n      " + other,
+        )
+        with caplog.at_level(logging.WARNING, logger="src.publisher.config"):
+            slots = _load(tmp_path, body).schedule_config.slots
+        assert len(slots) == 2
+        assert expected in caplog.text
+
+    @pytest.mark.parametrize(
+        "other",
+        [
+            '- day_of_week: friday\n      time: "17:00:00"',
+            '- day_of_week: wednesday\n      time: "12:00:00"',
+            '- day_of_week: wednesday\n      time: "17:00:00"\n'
+            "      timezone: Europe/Berlin",
+        ],
+    )
+    def test_arms_that_share_no_time_with_another_slot_load_quietly(
+        self, tmp_path, caplog, other
+    ):
+        """Another weekday, the slot's own plain time, another timezone."""
+        body = ARMS_YAML.replace('- day_of_week: friday\n      time: "12:00:00"', other)
+        with caplog.at_level(logging.WARNING, logger="src.publisher.config"):
+            _load(tmp_path, body)
+        assert "time arm" not in caplog.text
+
     def test_the_config_dump_keeps_the_arms(self, tmp_path: Path):
         dumped = _load(tmp_path, ARMS_YAML).schedule_config.to_dict()["slots"]
         assert dumped[0]["time_arms"] == [EARLY, LATE]
@@ -264,6 +313,15 @@ class TestADateWithArmsIsOccupiedAtAnyOfItsTimes:
         manager = _manager(tmp_path, _config(slot))
         when, _ = manager.next_free_slot("B0TEST1", NOW, 0, {_utc(WEDNESDAY, 17)})
         assert when.date() == WEDNESDAY + timedelta(weeks=1)
+
+    def test_a_post_at_a_time_no_longer_listed_does_not_fill_it(self, tmp_path):
+        """The limit the guide names: retime arms after their posts go out."""
+        retimed = _slot(
+            {"name": "early", "time": "08:00:00"}, {"name": "late", "time": "20:00:00"}
+        )
+        manager = _manager(tmp_path, _config(retimed))
+        when, _ = manager.next_free_slot("B0TEST1", NOW, 0, {_utc(WEDNESDAY, 17)})
+        assert when == _utc(WEDNESDAY, 20)
 
     def test_a_post_at_another_hour_does_not_fill_it(self, tmp_path: Path):
         manager = _manager(tmp_path, _config(_slot(EARLY, LATE)))

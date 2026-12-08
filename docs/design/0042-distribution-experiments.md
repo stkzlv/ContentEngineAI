@@ -54,7 +54,8 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
 - Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
 - The recorded arm is derived from the scheduled time (`ScheduleManager.arm_name_at`), not carried from the slot index, so a conflict resolved to another slot records that slot's arm.
-- Arm names differ and arm times differ within a slot; an arm may repeat the slot's `time`. A slot whose arms are refused is skipped with a warning, like any unreadable slot.
+- Arm names differ and arm times differ to the minute within a slot; an arm may repeat the slot's `time`. Loading warns when an arm sits at a time of another slot on the same weekday and timezone: a post there fills both slots' dates, and the recorded arm is the first matching slot's.
+- A date is held by a post at the plain `time` or at a listed arm's time. A post queued at a time that later leaves the list no longer holds its date, so arms are removed or retimed after their queued posts have gone out. A slot whose arms are refused is skipped with a warning, like any unreadable slot.
 - Changing the number of arms changes which arm the dates still ahead take. Posts already recorded keep the arm they went out under.
 
 ## Alternatives considered
