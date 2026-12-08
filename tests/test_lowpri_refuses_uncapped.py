@@ -31,7 +31,9 @@ def path_without_systemd_run(tmp_path: Path) -> str:
             continue
         for entry in folder.iterdir():
             target = shims / entry.name
-            if entry.name != "systemd-run" and not target.exists():
+            # `exists()` follows links, so it misses a shim that points at a
+            # dangling link, and the same name in a later directory collides.
+            if entry.name != "systemd-run" and not os.path.lexists(target):
                 target.symlink_to(entry)
     return str(shims)
 
@@ -45,6 +47,22 @@ def run_target(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
         text=True,
         timeout=120,
     )
+
+
+def test_a_dangling_link_named_in_two_path_directories_is_shimmed_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A CI runner's PATH held one, in `/bin` and again in `/usr/bin`."""
+    for name in ("first", "second"):
+        folder = tmp_path / name
+        folder.mkdir()
+        (folder / "gone-tool").symlink_to(tmp_path / "no-such-file")
+        (folder / "systemd-run").write_text("", encoding="utf-8")
+    monkeypatch.setenv("PATH", f"{tmp_path / 'first'}{os.pathsep}{tmp_path / 'second'}")
+
+    shims = Path(path_without_systemd_run(tmp_path))
+
+    assert [entry.name for entry in shims.iterdir()] == ["gone-tool"]
 
 
 @pytest.mark.req("REQ-OPS-040")
