@@ -368,6 +368,8 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
     slots_data = recurring_schedule.get("slots", [])
     if slots_data and isinstance(slots_data, list):
         slots = []
+        # Each parsed slot's position in the file, for messages after the loop.
+        slot_numbers: list[int] = []
         for index, slot_dict in enumerate(slots_data, 1):
             default_tz = recurring_schedule.get("timezone", "UTC")
             try:
@@ -388,6 +390,7 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
                         time_arms=slot_dict.get("time_arms") or (),
                     )
                 )
+                slot_numbers.append(index)
                 unknown = sorted(set(slots[-1].kinds) - KNOWN_KINDS)
                 if unknown:
                     logger.warning(
@@ -405,7 +408,7 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
                     len(slots_data),
                     e,
                 )
-        _warn_when_arms_share_a_time(slots)
+        _warn_when_arms_share_a_time(slots, slot_numbers)
         schedule_config_dict["slots"] = slots
         logger.debug(
             "Parsed %d of %d recurring slots from config", len(slots), len(slots_data)
@@ -638,17 +641,21 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
     return result
 
 
-def _warn_when_arms_share_a_time(slots: list[RecurringSlot]) -> None:
+def _warn_when_arms_share_a_time(
+    slots: list[RecurringSlot], numbers: list[int]
+) -> None:
     """Warn when a slot's arm sits at another slot's time on the same day.
 
     A post at that time fills both slots' dates, and the recorded arm is
-    the first slot's (REQ-PUB-170).
+    the first slot's (REQ-PUB-170). `numbers` holds each slot's position in
+    the config file, which a skipped slot makes differ from its position
+    here.
     """
-    for index, slot in enumerate(slots, 1):
+    for index, slot in zip(numbers, slots, strict=True):
         if not slot.time_arms:
             continue
         own = slot.clock_times(arms_only=True)
-        for other_index, other in enumerate(slots, 1):
+        for other_index, other in zip(numbers, slots, strict=True):
             if other is slot or (other.day_of_week.lower(), other.timezone) != (
                 slot.day_of_week.lower(),
                 slot.timezone,

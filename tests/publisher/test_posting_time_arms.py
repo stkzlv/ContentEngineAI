@@ -271,6 +271,20 @@ class TestTheLoaderReadsArms:
         assert len(slots) == 2
         assert expected in caplog.text
 
+    def test_the_warning_numbers_slots_as_the_file_does(self, tmp_path, caplog):
+        """A skipped slot ahead of the pair must not shift their numbers."""
+        body = ARMS_YAML.replace(
+            "  slots:\n",
+            '  slots:\n    - day_of_week: someday\n      time: "10:00:00"\n',
+        ).replace(
+            '- day_of_week: friday\n      time: "12:00:00"',
+            '- day_of_week: wednesday\n      time: "17:00:00"',
+        )
+        with caplog.at_level(logging.WARNING, logger="src.publisher.config"):
+            _load(tmp_path, body)
+        assert "Skipping recurring slot 1 of 3" in caplog.text
+        assert "slot 2 has a time arm at a time of slot 3 (17:00)" in caplog.text
+
     @pytest.mark.parametrize(
         "other",
         [
