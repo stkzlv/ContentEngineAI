@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.270.0] - 2026-12-08
+
+### Added
+
+- A recurring slot can list `time_arms`, two to six named posting times it takes in turn by date, so posting hours can be compared on an installation's own posts; the arm is recorded per post in the publish history and the local schedule, in `single`, `schedule` and the global batch, and `calendar` lists each slot's arms.
+
 ## [0.269.0] - 2026-12-08
 
 ### Added

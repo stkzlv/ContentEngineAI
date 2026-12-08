@@ -385,6 +385,7 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
                         time=slot_dict.get("time"),
                         timezone=slot_dict.get("timezone", default_tz),
                         kinds=slot_dict.get("kinds") or (),
+                        time_arms=slot_dict.get("time_arms") or (),
                     )
                 )
                 unknown = sorted(set(slots[-1].kinds) - KNOWN_KINDS)

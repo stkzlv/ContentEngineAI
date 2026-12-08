@@ -274,11 +274,11 @@ class TestRecordPublishResults:
         original = tracking_mod.record_publish
         calls: list[str] = []
 
-        def flaky(product_id, platform, post_id, outputs_dir):
+        def flaky(product_id, platform, post_id, outputs_dir, **kwargs):
             calls.append(platform)
             if platform == "youtube":
                 raise OSError("disk full simulation")
-            return original(product_id, platform, post_id, outputs_dir)
+            return original(product_id, platform, post_id, outputs_dir, **kwargs)
 
         monkeypatch.setattr(tracking_mod, "record_publish", flaky)
 

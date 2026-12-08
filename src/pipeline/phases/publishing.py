@@ -316,7 +316,18 @@ async def run_publishing_phase(
                     for r in publish_results
                 )
                 recorded = record_publish_results(
-                    product_id, publish_results, pub_platforms, batch_config.outputs_dir
+                    product_id,
+                    publish_results,
+                    pub_platforms,
+                    batch_config.outputs_dir,
+                    # Only a slot the batch found carries an arm (REQ-PUB-170).
+                    time_arm=(
+                        schedule_manager.arm_name_at(product_schedule_time)
+                        if schedule_manager is not None
+                        and product_schedule_time is not None
+                        and product_slot_index is not None
+                        else None
+                    ),
                 )
                 if recorded < expected:
                     video_successful = False

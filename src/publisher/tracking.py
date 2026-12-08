@@ -63,8 +63,12 @@ def record_publish(
     platform: str,
     post_id: str,
     outputs_dir: Path = DEFAULT_OUTPUTS_DIR,
+    time_arm: str | None = None,
 ) -> None:
-    """Record a successful publish to prevent duplicates."""
+    """Record a successful publish to prevent duplicates.
+
+    `time_arm` names the posting-time arm the slot took (REQ-PUB-170).
+    """
     tracking = load_tracking(outputs_dir)
     if "posts" not in tracking:
         tracking["posts"] = {}
@@ -93,6 +97,8 @@ def record_publish(
         series["groups"] = groups
     if series:
         row["series"] = series
+    if time_arm:
+        row["time_arm"] = time_arm
     tracking["posts"][key] = row
     save_tracking(tracking, outputs_dir)
     logger.info("Recorded publish: %s -> %s", key, post_id)
@@ -268,6 +274,7 @@ def record_publish_results(
     publish_results: list[dict],
     platforms_to_publish: list[dict],
     outputs_dir: Path,
+    time_arm: str | None = None,
 ) -> int:
     """Write each publish result to publish_history.json.
 
@@ -294,7 +301,9 @@ def record_publish_results(
         )
         for plat in targets:
             try:
-                record_publish(product_id, plat, post_id, outputs_dir)
+                record_publish(
+                    product_id, plat, post_id, outputs_dir, time_arm=time_arm
+                )
                 recorded += 1
             except OSError as e:
                 logger.error(
