@@ -89,8 +89,10 @@ from src.video.script_structure import (
     misses,
     parse_labels,
     prompt_rules,
+    sentence_misses,
     sentences_of,
     targets_for,
+    turn_position,
 )
 from src.video.series import (
     assign_episode,
@@ -704,12 +706,18 @@ async def _label_structure(ctx: PipelineContext, structure: ScriptStructure) -> 
     estimated = estimate_starts(sentences, labels, structure.wpm)
     for miss in misses(estimated, targets):
         logger.warning("Script shape, estimated: %s", miss)
+    position = turn_position(labels)
+    by_sentence = sentence_misses(position, targets)
+    for miss in by_sentence:
+        logger.warning("Script shape: %s", miss)
     ctx.state["structure_variant"] = variant or ""
     ctx.state["structure"] = json.dumps(
         {
             "labels": labels,
             "estimated": estimated,
             "targets": targets.model_dump(),
+            "turn_sentence": position,
+            "sentence_misses": by_sentence,
             "wpm": structure.wpm,
             # The script the labels index; a later edit makes them stale.
             "script": script_digest(ctx.script),

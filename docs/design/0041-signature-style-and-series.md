@@ -62,7 +62,7 @@ No study tests any of these levers on organic short-form, so every feature ships
 
 `script_structure.<kind>` (default `enabled: false`):
 
-- `turn_by_sec`, `payoff_by_sec` and `signoff_max_sec`: timing targets for the turn sentence, the first payoff sentence and the sign-off.
+- `turn_by_sec`, `payoff_by_sec` and `signoff_max_sec`: timing targets for the turn sentence, the first payoff sentence and the sign-off. `turn_by_sentence` is the turn's target by sentence position ([design 0042](0042-distribution-experiments.md)).
 - `setup`: `any` (default) or `misconception`, which asks for the setup framed as what most people believe, not as a chronology.
 - `no_recap: true` asks for no summary line before the closing question.
 - After the script and its fact check (which can drop or rewrite sentences), a small labelling call to the script model names the turn and first-payoff sentences by number; the script prompt itself returns plain text, so it can't carry the indices. A failed call records no beats, and the step carries on. The record keeps a digest of the labelled script.

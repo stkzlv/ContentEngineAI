@@ -234,7 +234,7 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-152** `shipped` Where step visuals are on, the step a topic's step list names a common mistake at stays on screen for one more sentence than its action needs: the script names the mistake at that step (REQ-CNT-147), and the step's screen holds until the next step's narration starts, unless that sentence names the next step's label, which then starts the next screen early.
 - **REQ-VID-153** `shipped` Where explanatory graphics are on, each graphic type has two or three layout variants, and each video draws its variant reproducibly.
 - **REQ-VID-164** `held` Where the checklist graphic is on, at the step a topic's step list names a common mistake at, the tutorial shows the mistake and what to do instead as two lines ("Don't" and "Do"), each at most eight words, after that step's card, or in place of it when the step is too short for both, and a mistake without both short lines, or with a line wider than the frame, gets no checklist.
-  - On when: `video_settings.graphics.checklist` is set after a look at a sample tutorial render with it on (#561). It draws only where step cards do, so not on a render that draws step screens.
+  - On when: `video_settings.graphics.checklist` is set after a look at a sample tutorial render with it on. It draws only where step cards do, so not on a render that draws step screens.
 
 ## Media validation
 
