@@ -1773,13 +1773,17 @@ class FirstCommentConfig:
 
     def __post_init__(self):
         """Refuse a variants map that isn't platform -> name -> template."""
-        variants = self.variants
+        # A bare `variants:` key, or a platform with its names commented
+        # out, loads as None: read it as no variants, not as a bad section.
+        raw: Any = self.variants
+        variants = {} if raw is None else raw
         if not isinstance(variants, dict):
             raise ValueError(
                 f"first_comment.variants must map a platform to named "
                 f"templates, got {variants!r}"
             )
-        for platform, named in variants.items():
+        self.variants = {p: n for p, n in variants.items() if n is not None}
+        for platform, named in self.variants.items():
             if not isinstance(named, dict) or not all(
                 isinstance(name, str)
                 and name.strip()

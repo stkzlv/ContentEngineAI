@@ -60,6 +60,11 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - The readout groups posts by the recorded arm name, read from the publish history and then the local schedule. Arms are listed in configured order, then any name only the records carry, so an arm that has left the config still counts until `--since` leaves its posts out. Two slots that use one arm name are read as one arm.
 - The minimum is counted per platform and per day, on the posts that hold that day's figure: day 2 prints its medians as soon as every arm has the count, without waiting for day 7. One arm alone prints its counts and no median.
 - Every platform is compared on views, labelled as views. The provider exposes engaged views on none, so the comparison follows impressions more than the choice to watch.
+- A first-comment variant is drawn per product and platform (`first_comment_variant`): an MD5 of the product id, a fixed salt and the platform name picks from the variant names in sorted order, the method of the script-structure draw with its own salt. The order the names are listed in changes no draw; adding or removing a name changes the draws of posts still ahead, and recorded posts keep the name they went out under.
+- The two platforms draw independently, so a product's variant on one platform says nothing about the other.
+- A platform that lists variants uses them in place of its `first_comment.platforms` template; to keep that template in the comparison, list it as a variant.
+- The name is recorded only for a platform whose payload carried a comment. A variant whose data was missing built none and records none, so the readout counts only comments that were sent. The provider can still drop a comment it accepted (`verify-comments`, REQ-PUB-044).
+- The name is kept in the publish history only, per platform row, since the local schedule holds one entry for all of a post's platforms.
 
 ## Alternatives considered
 
@@ -73,11 +78,6 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 Everything ships off: no slot has `time_arms`, `first_comment.variants` is empty, `instagram_trial_reel.enabled` is false, and `turn_by_sentence` is unset. An installation turns one on in its overlay when it wants the comparison.
 
 Remove the switch when: never. Each is a lasting option, since the answer differs per account and changes over time.
-- A first-comment variant is drawn per product and platform (`first_comment_variant`): an MD5 of the product id, a fixed salt and the platform name picks from the variant names in sorted order, the method of the script-structure draw with its own salt. The order the names are listed in changes no draw; adding or removing a name changes the draws of posts still ahead, and recorded posts keep the name they went out under.
-- The two platforms draw independently, so a product's variant on one platform says nothing about the other.
-- A platform that lists variants uses them in place of its `first_comment.platforms` template; to keep that template in the comparison, list it as a variant.
-- The name is recorded only for a platform whose payload carried a comment. A variant whose data was missing built none and records none, so the readout counts only comments that were sent. The provider can still drop a comment it accepted (`verify-comments`, REQ-PUB-044).
-- The name is kept in the publish history only, per platform row, since the local schedule holds one entry for all of a post's platforms.
 
 ## Open questions
 

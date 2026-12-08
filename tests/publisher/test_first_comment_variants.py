@@ -46,6 +46,9 @@ VARIANTS = {"question": QUESTION, "claim": CLAIM}
 TEXT_OF = {"question": QUESTION, "claim": CLAIM}
 IDS = [f"B0TEST{n}" for n in range(40)]
 
+CORRECTS = {"youtube": ("The original", "https://example.com/v")}
+CORRECTION = "Corrects: The original https://example.com/v"
+
 YOUTUBE = [{"platform": "youtube", "account_id": "acc1"}]
 BOTH = [*YOUTUBE, {"platform": "instagram", "account_id": "acc2"}]
 
@@ -205,6 +208,24 @@ class TestTheConfig:
     def test_no_variants_by_default(self):
         assert FirstCommentConfig().variants == {}
 
+    def test_a_bare_key_is_no_variants(self, tmp_path: Path, monkeypatch):
+        """Uncommenting only the key must not turn every comment off."""
+        loaded = self._load(
+            tmp_path,
+            monkeypatch,
+            f'  enabled: true\n  platforms:\n    youtube: "{PLAIN}"\n  variants:\n',
+        )
+        assert (loaded.enabled, loaded.platforms, loaded.variants) == (
+            True,
+            {"youtube": PLAIN},
+            {},
+        )
+
+    def test_a_platform_with_no_names_is_no_variants(self, tmp_path: Path):
+        config = _config(variants={"youtube": None, "instagram": dict(VARIANTS)})
+        assert config.variants == {"instagram": VARIANTS}
+        assert build_first_comment(config, "youtube", "B0TEST1", tmp_path) == PLAIN
+
     @pytest.mark.parametrize(
         "variants",
         [
@@ -213,6 +234,8 @@ class TestTheConfig:
             {"youtube": [QUESTION]},
             {"youtube": {"question": ""}},
             {"youtube": {"question": None}},
+            {"youtube": False},
+            False,
             {"youtube": {"question": "  "}},
             {"youtube": {"question": 5}},
             {"youtube": {"  ": QUESTION}},
@@ -342,10 +365,20 @@ def _comments_sent(publisher: AsyncMock) -> dict[str, str]:
 
 @pytest.mark.asyncio
 class TestPublishing:
-    async def _publish(self, tmp_path: Path, config, platform_specific: bool):
+    async def _publish(
+        self, tmp_path: Path, config, platform_specific: bool, links=None
+    ):
         _product(tmp_path, "B0TEST1")
         publisher = _publisher(config)
+        if links is not None:
+            with patch(
+                "src.publisher.publish_modes.resolve_correction_links",
+                new=AsyncMock(return_value=links),
+            ):
+                return await self._publish_once(publisher, tmp_path, platform_specific)
+        return await self._publish_once(publisher, tmp_path, platform_specific)
 
+    async def _publish_once(self, publisher, tmp_path: Path, platform_specific: bool):
         results = await publish_product(
             publisher=publisher,
             media_id="media_1",
@@ -384,6 +417,18 @@ class TestPublishing:
         assert "first_comment_variant" not in _row(tmp_path, "B0TEST1")
 
     @pytest.mark.parametrize("platform_specific", [False, True])
+    async def test_a_correction_posts_its_own_comment_and_records_no_variant(
+        self, tmp_path: Path, platform_specific: bool
+    ):
+        results, publisher = await self._publish(
+            tmp_path, _config(), platform_specific, links=CORRECTS
+        )
+        record_publish_results("B0TEST1", results, BOTH, tmp_path)
+
+        assert _comments_sent(publisher)["youtube"] == CORRECTION
+        assert "first_comment_variant" not in _row(tmp_path, "B0TEST1")
+
+    @pytest.mark.parametrize("platform_specific", [False, True])
     async def test_no_variants_leaves_the_results_without_names(
         self, tmp_path: Path, platform_specific: bool
     ):
@@ -398,7 +443,7 @@ NOW = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
 
 @pytest.mark.asyncio
 class TestScheduling:
-    async def _schedule(self, tmp_path: Path, config, per_platform: bool):
+    async def _schedule(self, tmp_path: Path, config, per_platform: bool, links=None):
         video = _product(tmp_path, "B0TEST1")
         schedule = ScheduleConfig(
             enabled=True,
@@ -416,6 +461,10 @@ class TestScheduling:
         with (
             patch("src.publisher.schedule.datetime") as clock,
             patch("src.publisher.schedule.update_link_in_bio_safe", new=AsyncMock()),
+            patch(
+                "src.publisher.schedule.resolve_correction_links",
+                new=AsyncMock(return_value=links),
+            ),
         ):
             clock.now.return_value = NOW
             clock.side_effect = lambda *a, **kw: datetime(*a, **kw)
@@ -452,4 +501,13 @@ class TestScheduling:
         publisher = await self._schedule(tmp_path, config, per_platform)
 
         assert "youtube" not in _comments_sent(publisher)
+        assert "first_comment_variant" not in _row(tmp_path, "B0TEST1")
+
+    @pytest.mark.parametrize("per_platform", [False, True])
+    async def test_a_correction_posts_its_own_comment_and_records_no_variant(
+        self, tmp_path: Path, per_platform: bool
+    ):
+        publisher = await self._schedule(tmp_path, _config(), per_platform, CORRECTS)
+
+        assert _comments_sent(publisher)["youtube"] == CORRECTION
         assert "first_comment_variant" not in _row(tmp_path, "B0TEST1")
