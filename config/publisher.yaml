@@ -456,6 +456,8 @@ analytics:
   breakout_multiple: 2.0
   # The posting-time section of the same readout prints a day's medians once
   # every arm has this many posts with that day's figure, and counts until then.
+  # Its first-comment section holds a platform's rates to the same count per
+  # variant.
   min_posts_per_arm: 10
   # The YouTube early-retention read: once a video is this many days old the
   # sweep reads its retention curve once and stores the share still watching

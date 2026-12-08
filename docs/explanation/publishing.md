@@ -127,7 +127,7 @@ This works in both publishing modes: in unified mode each platform entry in the 
 
 The provider reports a post published without confirming that its comment posted, which is why `verify-comments` exists (`REQ-PUB-044`).
 
-What a first comment or a reply does for reach is not established. Posts whose author replied to comments had about 21% higher engagement across 700,000 Instagram posts, which the authors call "correlation, not causation" [B, [Buffer](https://buffer.com/resources/instagram-comments-engagement/)]; no platform page says that a reply in the first hour widens distribution, and lifts claimed for a pinned question come with no method [C]. That is why a platform can list named first-comment variants (`REQ-PUB-172`): the recorded names let an installation compare them on its own posts. A readout of comments per 1,000 views per variant is planned (`REQ-PUB-173`).
+What a first comment or a reply does for reach is not established. Posts whose author replied to comments had about 21% higher engagement across 700,000 Instagram posts, which the authors call "correlation, not causation" [B, [Buffer](https://buffer.com/resources/instagram-comments-engagement/)]; no platform page says that a reply in the first hour widens distribution, and lifts claimed for a pinned question come with no method [C]. That is why a platform can list named first-comment variants (`REQ-PUB-172`): the recorded names let an installation compare them on its own posts. `analytics --by-arm` prints each variant's comments per 1,000 views per platform (`REQ-PUB-173`).
 
 ## Blob retention
 

@@ -31,6 +31,7 @@ from late import LateError, LateRateLimitError
 
 from src.publisher.analytics import (
     duration_band,
+    first_comment_readout,
     load_metrics,
     posting_time_readout,
     publish_time,
@@ -274,6 +275,60 @@ def _log_posting_time_readout(
         min_posts=analytics_config.min_posts_per_arm,
     ):
         logger.info("%s", line)
+
+
+def _log_first_comment_readout(
+    outputs_dir: Path,
+    since: datetime | None,
+    analytics_config,
+    first_comment_config,
+    until: datetime | None = None,
+) -> None:
+    """The first-comment section of the `--by-arm` readout (REQ-PUB-173)."""
+    for line in first_comment_readout(
+        load_metrics(outputs_dir),
+        _load_variant_map(outputs_dir),
+        variants={
+            platform: list(named)
+            for platform, named in first_comment_config.variants.items()
+        },
+        since=since,
+        until=until,
+        min_posts=analytics_config.min_posts_per_arm,
+    ):
+        logger.info("%s", line)
+
+
+def _load_variant_map(outputs_dir: Path) -> dict[tuple[str, str], str]:
+    """Map post id and platform to the first-comment variant recorded for it.
+
+    From publish_history.json alone: the local schedule holds one entry per
+    post, not per platform, so it keeps no variant. Every value is checked
+    as text, since the file can be edited by hand.
+    """
+    from src.publisher.tracking import get_tracking_path
+
+    out: dict[tuple[str, str], str] = {}
+    try:
+        posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
+        rows = list(posts.values())
+    except (OSError, KeyError, ValueError, AttributeError):
+        return out
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        post_id, platform = row.get("post_id"), row.get("platform")
+        name = row.get("first_comment_variant")
+        if (
+            isinstance(post_id, str)
+            and isinstance(platform, str)
+            and isinstance(name, str)
+            and post_id
+            and platform
+            and name
+        ):
+            out[(post_id, platform)] = name
+    return out
 
 
 def _names_an_arm(row: Any) -> bool:
@@ -778,6 +833,13 @@ async def cmd_analytics(
             args.since,
             config.analytics_config,
             config.schedule_config.slots,
+            until=args.until,
+        )
+        _log_first_comment_readout(
+            outputs_dir,
+            args.since,
+            config.analytics_config,
+            config.first_comment_config,
             until=args.until,
         )
 
