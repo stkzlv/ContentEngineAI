@@ -44,7 +44,7 @@ Stop a run after the script, edit it, and resume, with every later step followin
 
 A recurring slot names a content kind, so an additional post never takes the main kind's slot. Until then, an additional post takes an explicit `--schedule` time. More than one post a day also needs the analytics sweep sized to it (`REQ-PUB-081`).
 
-**Done when:** two kinds scheduled on one day each land in their own slot. No issue yet.
+**Done when:** two kinds scheduled on one day each land in their own slot. #897.
 
 ### H.6 Narrator rules apart from the profile
 
@@ -279,6 +279,12 @@ Reports per pillar, template, voice, caption variant and hook style over rolling
 Store every first-seconds and quality metric the platforms expose, segmented by content kind and render choice. [Design 0010](design/0010-first-seconds-metrics.md), #551.
 
 **Done when:** the store carries each available metric per post, unavailable ones as unknown, and the reports segment them.
+
+### 5.7 Distribution experiments
+
+Posting-time arms on a slot, first-comment variants, an Instagram trial-reel switch and a sentence-position target for the turn, each off by default and read per arm. [Design 0042](design/0042-distribution-experiments.md), #894.
+
+**Done when:** a post records its arm for each dimension in use, and the readout reports each arm with its post count and gives no comparison under the minimum.
 
 ## Phase 6: Threshold-gated unlocks (Later)
 

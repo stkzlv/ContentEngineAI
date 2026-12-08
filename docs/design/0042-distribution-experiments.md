@@ -1,0 +1,67 @@
+# 0042. Distribution experiments
+
+- **Status:** Draft
+- **Issue:** #894
+- **Requirements:** REQ-PUB-170 to REQ-PUB-174, REQ-CNT-199
+
+## Context
+
+The publisher posts each video at one configured time, with one first-comment template per platform, to the whole Instagram audience. The script-shape targets (design 0041) place the turn in seconds. None of these choices can be compared on an installation's own posts: the `--by-arm` readout (REQ-PUB-150) compares format arms only.
+
+Common advice on all four points is weaker than it sounds. Evidence, graded per [evidence grades](README.md#evidence-grades):
+
+- **Posting time moves early viewership, not the long run.** "Publish time is not known to impact a video's long-term performance"; publishing when the audience is active "can be beneficial for early viewership" (A: [YouTube Help](https://support.google.com/youtube/answer/141805)). The Shorts feed "may tune up on the recency of content" (A: [YouTube Help](https://support.google.com/youtube/answer/16559651)). Across 52 million posts the best hours differ by platform, and the authors call timing "one small piece of a pretty complex puzzle" (B: [Buffer](https://buffer.com/resources/best-time-to-post-social-media/), correlation).
+- **Replying goes with higher engagement; nothing ties it to the first hour.** Across 700,000 Instagram posts from 68,000 accounts, posts whose author replied to comments had about 21% higher engagement, "correlation, not causation", with no timing data (B: [Buffer](https://buffer.com/resources/instagram-comments-engagement/)). No platform page states that an early reply widens distribution. Lifts claimed for a pinned question come from vendors with no method (C).
+- **Trial reels reach non-followers first.** Instagram shows a trial reel to people who don't follow the account, reports its metrics after about 24 hours, and lets the creator share it with everyone or have it shared automatically when it performs well (A: [Instagram for Creators](https://creators.instagram.com/blog/instagram-trial-reels)). The Graph API takes `trial_params` with a `graduation_strategy` of `MANUAL` or `SS_PERFORMANCE` on a reel (A: [Meta developer docs](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)), and the publishing provider documents the matching `trialParams` field for the Instagram entry (A: provider docs).
+- **A view is not a held viewer.** YouTube counts a view "the moment a video starts to play" and reports engaged views as viewers who "stayed to watch past the initial seconds" (A: [YouTube Help](https://support.google.com/youtube/answer/12220281)). An experiment judged on raw views measures impressions.
+- **No study tests where the turn falls** in a short script, in seconds or in sentences (design 0041).
+
+So each choice is an experiment, off by default, read on the installation's own numbers.
+
+## Goals
+
+- Two or more posting times on one recurring slot, alternated so that each arm gets a fair share of weekdays, with the arm recorded per post.
+- Alternative first-comment templates per platform, drawn per post and recorded.
+- An Instagram trial-reel switch with a graduation strategy.
+- A sentence-position target for the turn, beside the seconds targets.
+- A readout per arm that gives no comparison on too few posts.
+
+## Non-goals
+
+- Picking a winner automatically. The readout reports; a person changes the config.
+- Replying to comments, or timing a reply. The publisher posts only the first comment.
+- Posting comments on other accounts' videos. YouTube's spam policy names "high-volume, repetitive, or deceptive comments" and "automated tools or AI to churn out high volumes of similar content" (A: [YouTube Help](https://support.google.com/youtube/answer/2801973)).
+- A significance test. Samples on a small account are too small for one; the readout shows counts and medians.
+
+## Design
+
+**Posting-time arms (REQ-PUB-170).** A slot in `recurring_schedule.slots` may list `time_arms`, each a name and a time. The publisher picks the arm by the parity of the slot's calendar date in the slot's timezone, so the arms alternate day by day and every weekday meets both arms over two weeks. The chosen time is the slot's time for occupancy and validation; the arm's name goes into the publish history and the local schedule. A slot without `time_arms` behaves as before. An explicit `--schedule` time records no arm.
+
+**First-comment variants (REQ-PUB-172).** `first_comment.platforms.<platform>.variants` maps a name to a template. The publisher draws one per product with the stable draw the script-structure variants use (REQ-CNT-191), renders it with the usual placeholders, and records the name per platform. A post whose `metadata.json` sets its own comment (REQ-PUB-161) takes no variant and records none. A variant whose data is missing is skipped like any template (REQ-PUB-042).
+
+**Trial reels (REQ-PUB-174).** `instagram_trial_reel.enabled` (off) and `instagram_trial_reel.graduation_strategy` (`MANUAL` or `SS_PERFORMANCE`). When on, the Instagram entry's `platformSpecificData` carries `trialParams: {graduationStrategy}`. A post's `metadata.json` can turn the trial on or off for that post. The publish history marks the leg as a trial, so analytics can keep trial legs out of medians that assume a follower audience.
+
+**Readout (REQ-PUB-171, REQ-PUB-173).** With `--by-arm`, the `analytics` command adds a section per recorded dimension. For posting time: the post count and median day-2 and day-7 views per arm and platform. For first-comment variants: comments per 1,000 views per variant and platform. While any arm of a dimension has fewer than `analytics.min_posts_per_arm` posts (default 10), the section prints the counts and no comparison. Where a platform exposes engaged views (REQ-PUB-084), the section uses them in place of views.
+
+**Turn by sentence (REQ-CNT-199).** `script_structure.<kind>.turn_by_sentence` takes a sentence position counted from the opening line. The labelling call already names the turn sentence (REQ-CNT-189); the producer compares its position with the target, logs a miss, and records both in the render-choices row beside the seconds targets.
+
+Tests pin: the parity draw across a month and a timezone boundary; a slot's occupancy with arms; the recorded arm on every scheduling path, the standalone command and the global batch alike; the stable variant draw and the per-post override; the trial field in the payload on and off; the readout's minimum count; the sentence-position miss.
+
+## Alternatives considered
+
+- **Random time per post.** Simpler, but small samples can put most of one arm on weekends. Date parity balances weekdays by construction.
+- **Separate slots per arm.** Works with no code, but the slot list then encodes the experiment and nothing records which arm a post was in.
+- **A first-comment A/B through `metadata.json` by hand.** Possible today (REQ-PUB-161); nothing records the variant, so the readout can't group by it.
+- **Graduating a trial reel from the publisher.** The provider documents no call for it; the strategy field covers the automatic case.
+
+## Rollout
+
+Everything ships off: no slot has `time_arms`, no platform has `variants`, `instagram_trial_reel.enabled` is false, and `turn_by_sentence` is unset. An installation turns one on in its overlay when it wants the comparison.
+
+Remove the switch when: never. Each is a lasting option, since the answer differs per account and changes over time.
+
+## Open questions
+
+- Does the provider return whether a trial reel graduated, so the publish history can follow it?
+- Should the posting-time readout wait for day-7 data on every post in an arm, or report day 2 as soon as it has the count?
+- Is 10 posts per arm the right default, given how wide the spread between posts on a small account is?

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.266.1] - 2026-12-08
+
+### Documentation
+
+- A draft design and planned requirements cover posting-time arms on a recurring slot, first-comment variants, an Instagram trial-reel switch and a sentence-position target for the turn, each off by default.
+- The publishing and tutorial explanations cite what YouTube states about publish time, search relevance, tags and retitling, and what is known about replies to comments.
+
 ## [0.266.0] - 2026-12-08
 
 ### Changed

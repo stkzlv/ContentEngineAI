@@ -36,6 +36,8 @@ Without `--immediate` or `--schedule`, the publisher schedules each post into th
 4. A product that finds no slot within the search limit (100 slots) counts as failed. The command does not fall back to publishing at once.
 5. It reports the scheduled times and slot assignments.
 
+What the hour is known to do is modest. YouTube states that "publish time is not known to impact a video's long-term performance" and that publishing when the audience is active "can be beneficial for early viewership" [A, [YouTube Help](https://support.google.com/youtube/answer/141805)]; the Shorts feed "may tune up on the recency of content" [A, [YouTube Help](https://support.google.com/youtube/answer/16559651)]. Best-hour tables from schedulers are correlations across other accounts [B, [Buffer](https://buffer.com/resources/best-time-to-post-social-media/)]. Comparing two hours on an installation's own posts is planned (`REQ-PUB-170`, [design 0042](../design/0042-distribution-experiments.md)).
+
 ### Schedule validation and conflicts
 
 Before a post is created, the validator applies `schedule_validation`: no duplicate product, platform and time; a minimum spacing between posts on the same platform; no times in the past; and a daily cap counted across platforms.
@@ -122,6 +124,8 @@ The bundled templates spend the YouTube comment on the script's closing line, be
 This works in both publishing modes: in unified mode each platform entry in the one post carries its own `firstComment`. The comment is additive; descriptions stay as they are.
 
 The provider reports a post published without confirming that its comment posted, which is why `verify-comments` exists (`REQ-PUB-044`).
+
+What a first comment or a reply does for reach is not established. Posts whose author replied to comments had about 21% higher engagement across 700,000 Instagram posts, which the authors call "correlation, not causation" [B, [Buffer](https://buffer.com/resources/instagram-comments-engagement/)]; no platform page says that a reply in the first hour widens distribution, and lifts claimed for a pinned question come with no method [C]. Comparing first-comment templates per post is planned (`REQ-PUB-172`).
 
 ## Blob retention
 
