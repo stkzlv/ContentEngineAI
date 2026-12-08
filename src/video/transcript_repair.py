@@ -103,9 +103,9 @@ def _key(word: str) -> str:
 def _restore_colons(words: list[dict[str, Any]], script: str) -> int:
     """Give a word its script punctuation where Whisper heard a question.
 
-    Only a "?" is touched, and only on a word matched together with a
-    neighbour: the script is the authority for a label's colon, not for every
-    comma Whisper placed differently, and a lone match can be a coincidence.
+    Only a "?" is touched, and only on a word the alignment matched: the
+    script is the authority for a label's colon, not for every comma Whisper
+    placed differently.
     """
     tokens = _script_tokens(script)
     heard = [(i, _key(str(w.get("word", "")))) for i, w in enumerate(words)]
@@ -115,14 +115,14 @@ def _restore_colons(words: list[dict[str, Any]], script: str) -> int:
     )
     restored = 0
     for block in matcher.get_matching_blocks():
-        if block.size == 1 and len(tokens) > 1:
-            continue
         for offset in range(block.size):
             word = words[heard[block.a + offset][0]]
             text = str(word.get("word", ""))
-            script_tail = _tail(tokens[block.b + offset].rstrip(_CLOSERS))
-            if _tail(text) == "?" and script_tail and "?" not in script_tail:
-                word["word"] = text.rstrip()[:-1] + script_tail
+            token = tokens[block.b + offset]
+            closing = token[len(token.rstrip(_TRAILING + _CLOSERS)) :]
+            mark = re.search(r"[.,;:!?]+", closing)
+            if _tail(text) == "?" and mark and "?" not in closing:
+                word["word"] = text.rstrip()[:-1] + mark.group()
                 restored += 1
     return restored
 

@@ -106,11 +106,19 @@ class TestTheQuestionMarkOnALabel:
         )
         assert _words(repaired)[0] == "Result?"
 
-    def test_a_word_matched_alone_keeps_its_question(self):
+    def test_a_label_before_words_heard_differently_is_repaired(self):
         repaired = repair_result(
-            _result(" Really?", " No", " chance"), "Totally fine. Really: yes, sure."
+            _result(" Result?", " 3", " hours."), "Result: three hours."
         )
-        assert _words(repaired)[0] == "Really?"
+        assert _words(repaired)[0] == "Result:"
+
+    @pytest.mark.parametrize(
+        "script",
+        ['"Worth it?", he asked.', "(Worth it?). No.", "**Worth it?**: yes."],
+    )
+    def test_a_script_question_behind_other_marks_stays(self, script):
+        repaired = repair_result(_result(" Worth", " it?", " No."), script)
+        assert _words(repaired)[1] == "it?"
 
     def test_a_real_question_and_an_unmatched_word_stay(self):
         script = "Is it worth it? Result: skip it."
