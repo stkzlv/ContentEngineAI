@@ -3,7 +3,7 @@
 Whisper writes what it hears in its own conventions, and three of them put a
 wrong caption on screen (REQ-VID-170):
 
-- a currency amount with the unit twice: a spoken "one hundred fourteen
+- a currency amount with the unit twice: a spoken "two hundred fifty
   billion dollars" arrives as ``$250 billion dollars``;
 - a percent sign as its own word: ``20`` + ``%`` burns as ``20 %``;
 - a question mark on a label the script ends with a colon: ``Result:`` read
@@ -31,6 +31,7 @@ _UNITS = {
     "£": frozenset({"pound", "pounds"}),
 }
 _TRAILING = ".,;:!?"
+_CLOSERS = "\"')]}*_\u201d\u2019"
 
 
 def _core(word: str) -> str:
@@ -102,9 +103,9 @@ def _key(word: str) -> str:
 def _restore_colons(words: list[dict[str, Any]], script: str) -> int:
     """Give a word its script punctuation where Whisper heard a question.
 
-    Only a "?" is touched, and only on a word the alignment matched: the
-    script is the authority for a label's colon, not for every comma Whisper
-    placed differently.
+    Only a "?" is touched, and only on a word matched together with a
+    neighbour: the script is the authority for a label's colon, not for every
+    comma Whisper placed differently, and a lone match can be a coincidence.
     """
     tokens = _script_tokens(script)
     heard = [(i, _key(str(w.get("word", "")))) for i, w in enumerate(words)]
@@ -114,10 +115,12 @@ def _restore_colons(words: list[dict[str, Any]], script: str) -> int:
     )
     restored = 0
     for block in matcher.get_matching_blocks():
+        if block.size == 1 and len(tokens) > 1:
+            continue
         for offset in range(block.size):
             word = words[heard[block.a + offset][0]]
             text = str(word.get("word", ""))
-            script_tail = _tail(tokens[block.b + offset])
+            script_tail = _tail(tokens[block.b + offset].rstrip(_CLOSERS))
             if _tail(text) == "?" and script_tail and "?" not in script_tail:
                 word["word"] = text.rstrip()[:-1] + script_tail
                 restored += 1

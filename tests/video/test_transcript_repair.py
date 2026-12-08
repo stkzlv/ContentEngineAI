@@ -93,6 +93,25 @@ class TestTheQuestionMarkOnALabel:
         )
         assert _words(repaired) == ["Result:", "Skip", "it."]
 
+    @pytest.mark.parametrize("label", ['"Result:"', "(Result:)", "**Result:**"])
+    def test_a_wrapped_label_still_gives_its_colon(self, label):
+        repaired = repair_result(
+            _result(" Result?", " Skip", " it."), f"{label} skip it."
+        )
+        assert _words(repaired)[0] == "Result:"
+
+    def test_a_script_word_with_no_punctuation_leaves_the_question(self):
+        repaired = repair_result(
+            _result(" Result?", " Skip", " it."), "Result skip it."
+        )
+        assert _words(repaired)[0] == "Result?"
+
+    def test_a_word_matched_alone_keeps_its_question(self):
+        repaired = repair_result(
+            _result(" Really?", " No", " chance"), "Totally fine. Really: yes, sure."
+        )
+        assert _words(repaired)[0] == "Really?"
+
     def test_a_real_question_and_an_unmatched_word_stay(self):
         script = "Is it worth it? Result: skip it."
         repaired = repair_result(
