@@ -365,7 +365,8 @@ for voice in voices.voices[:5]:
          - { language_code: "en-US", name_contains: "Wavenet" }
    ```
 
-2. **Fall back to Coqui TTS.** It is not a project dependency, so it has to be
+2. **Fall back to Coqui TTS.** A pinned voice profile (the bundled config pins one) never falls back, so this
+   needs `tts_config.pinned_voice_fallback: true` or a profile drawn from a pool. It is not a project dependency, so it has to be
    installed, and installing the package alone is not enough. `coqui-tts` needs three things beyond the package itself:
    `transformers >=4.57,<5` (0.27.5 imports `isin_mps_friendly`, which
    `transformers` 5 removed), `torchcodec` (required on torch 2.9 and above),
@@ -399,6 +400,12 @@ for voice in voices.voices[:5]:
 **Cause:** `audio_processing.silence_min_duration_sec` set too high. This YAML field maps to ffmpeg `silenceremove` `start_duration`, which is the non-silence confirmation window — audio during the window is discarded, not kept. At `0.3s`, short trailing words (~0.4s) land entirely inside the window and get stripped. This is independent of which TTS provider generated the audio; synthesizing the script in isolation will produce the complete audio, confirming the pipeline's trim step is the culprit.
 
 **Fix:** Set `silence_min_duration_sec: 0.1` in `config/ai_services.yaml` under `audio_processing` (the code default). Thresholds from -20 to -60 dB all preserve the final word at this value.
+
+**Error:** `TTS generation failed: pinned voice profile '<name>' failed: <provider error>`, such as an HTTP 429 from the speech model
+
+**Cause:** the render's voice profile is pinned (`--voice-profile` or `default_voice_profile`) and its provider refused the request, here on a daily rate limit. With `tts_config.pinned_voice_fallback: false` (the default) the render stops rather than voice the script with another provider's voice.
+
+**Fix:** re-render once the limit resets (the provider's message, logged with the error, usually names when), or set `pinned_voice_fallback: true` to accept a fallback voice.
 
 ### Subtitle Generation Issues
 

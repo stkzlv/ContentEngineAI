@@ -6,7 +6,7 @@ Voice profiles name a TTS voice and its delivery, plus optional inline pauses me
 
 1. A voice profile is selected per product using deterministic hashing (md5 of product ID, hex slice `[16:24]`)
 2. If the profile uses Gemini TTS, the text is synthesized with the profile's named voice (e.g. Charon) plus optional inline markup like `[short pause]`
-3. If Gemini fails, markup is stripped and the standard provider chain handles it (Google Cloud TTS preferring Chirp3-HD voices)
+3. If Gemini fails, a pinned profile (the bundled default) fails the render with the cause unless `pinned_voice_fallback` is on (REQ-CNT-198); otherwise markup is stripped and the standard provider chain handles it (Google Cloud TTS preferring Chirp3-HD voices)
 4. The selected profile name and voice name are saved to `pipeline_state.json` under `tts_metadata`
 
 ## Configuration

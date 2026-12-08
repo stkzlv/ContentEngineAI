@@ -371,21 +371,28 @@ async def _generate_google_cloud_speech(
     voice_criteria_override: list[GoogleCloudVoiceCriteria] | None = None,
     speaking_rate_override: float | None = None,
     pitch_override: float | None = None,
+    errors_out: list[str] | None = None,
 ) -> tuple[Path | None, str | None]:
+    """Each reason no audio came back is appended to `errors_out` when given."""
+    errors = errors_out if errors_out is not None else []
     if not GOOGLE_CLOUD_AVAILABLE or not AIOFILES_AVAILABLE:
+        errors.append("the Google Cloud TTS libraries are not installed")
         return None, None
     if _global_google_cloud_client is None:
         await _initialize_google_cloud_client()
         if _global_google_cloud_client is None:
+            errors.append("the Google Cloud TTS client could not be created")
             return None, None
     available_voices = await _fetch_available_voices()
     if not available_voices:
+        errors.append("Google Cloud TTS listed no voices")
         return None, None
     criteria = voice_criteria_override or settings.voice_selection_criteria
     selected_voice = _filter_and_select_voice(
         available_voices, criteria, product_id=product_id
     )
     if not selected_voice:
+        errors.append("no Google Cloud voice matches the voice criteria")
         return None, None
 
     ensure_dirs_exist(output_path)
@@ -453,6 +460,7 @@ async def _generate_google_cloud_speech(
                 e,
                 exc_info=settings.debug,
             )
+            errors.append(str(e) or type(e).__name__)
             if (
                 isinstance(e, DefaultCredentialsError)
                 or attempt >= settings.api_max_retries
@@ -461,11 +469,13 @@ async def _generate_google_cloud_speech(
             await asyncio.sleep(settings.api_retry_delay_sec)
         except TimeoutError:
             logger.error("TTS API call timed out (attempt %s).", attempt + 1)
+            errors.append("timed out")
             if attempt >= settings.api_max_retries:
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
         except Exception as e:
             logger.exception("Unexpected TTS error (attempt %s): %s", attempt + 1, e)
+            errors.append(str(e) or type(e).__name__)
             if attempt >= settings.api_max_retries:
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
@@ -507,8 +517,11 @@ async def _generate_gemini_speech(
     profile: VoiceProfileConfig,
     product_id: str | None = None,
     send_style_prompt: bool = False,
+    errors_out: list[str] | None = None,
 ) -> tuple[Path | None, str | None]:
     """Generate speech using Gemini TTS (same API, with prompt field for style).
+
+    Each failed attempt's error is appended to `errors_out` when given.
 
     Gemini voices use simple names (Kore, Charon, Aoede, Puck, etc.)
     and require model_name on VoiceSelectionParams. Also requires
@@ -522,6 +535,8 @@ async def _generate_gemini_speech(
             return None, None
     available_voices = await _fetch_available_voices()
     if not available_voices:
+        if errors_out is not None:
+            errors_out.append("Google Cloud TTS listed no voices")
         return None, None
 
     # Gemini voices use simple names (no "en-US-" prefix), so filter separately
@@ -622,6 +637,9 @@ async def _generate_gemini_speech(
             FailedPreconditionError,
             DefaultCredentialsError,
         ) as e:
+            if errors_out is not None:
+                # A timeout is an OSError with no message.
+                errors_out.append(str(e) or type(e).__name__)
             logger.error(
                 "Gemini TTS error (attempt %d): %s",
                 attempt + 1,
@@ -635,11 +653,15 @@ async def _generate_gemini_speech(
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
         except TimeoutError:
+            if errors_out is not None:
+                errors_out.append("timed out")
             logger.error("Gemini TTS call timed out (attempt %d).", attempt + 1)
             if attempt >= settings.api_max_retries:
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
         except Exception as e:
+            if errors_out is not None:
+                errors_out.append(str(e))
             logger.exception(
                 "Unexpected Gemini TTS error (attempt %d): %s",
                 attempt + 1,
@@ -747,6 +769,10 @@ def apply_pause_plan(text: str, plan: PausePlan, seed_key: str | None) -> str:
     return "".join(out)
 
 
+class PinnedVoiceError(RuntimeError):
+    """A pinned voice profile failed and `pinned_voice_fallback` is off."""
+
+
 class TTSManager:
     """Manages text-to-speech generation across multiple providers.
 
@@ -782,6 +808,10 @@ class TTSManager:
         # The voiced plan's event windows, set by a gemini_api take only
         # (REQ-CNT-183).
         self.vocal_event_windows: list[dict[str, Any]] = []
+        # Set by _select_voice_profile: the profile came from the CLI flag or
+        # default_voice_profile rather than a pool or a random pick.
+        self.profile_pinned = False
+        self._voice_error: str | None = None
 
     def _select_voice_profile(self) -> tuple[str | None, VoiceProfileConfig | None]:
         """Select a voice profile, deterministic by product_id when available."""
@@ -795,6 +825,7 @@ class TTSManager:
                     "Using CLI voice profile override: '%s'",
                     self.voice_profile_override,
                 )
+                self.profile_pinned = True
                 return self.voice_profile_override, self.config.voice_profiles[
                     self.voice_profile_override
                 ]
@@ -816,6 +847,7 @@ class TTSManager:
             pinned = self.config.default_voice_profile
             if pinned in self.config.voice_profiles:
                 logger.info("Using default voice profile: '%s'", pinned)
+                self.profile_pinned = True
                 return pinned, self.config.voice_profiles[pinned]
             logger.warning(
                 "default_voice_profile '%s' not found in voice_profiles, "
@@ -889,9 +921,8 @@ class TTSManager:
         settings = self.config.gemini_api
         api_key = self.secrets.get(settings.api_key_env_var)
         if not api_key:
-            logger.warning(
-                "Gemini API voice skipped: %s is not set", settings.api_key_env_var
-            )
+            self._voice_error = f"{settings.api_key_env_var} is not set"
+            logger.warning("Gemini API voice skipped: %s", self._voice_error)
             return None
         if plan is not None and plan.segments:
             segments = plan.segments
@@ -920,7 +951,8 @@ class TTSManager:
                 check=check,
             )
         except GeminiApiTTSError as e:
-            logger.warning("Gemini API voice failed, falling back: %s", e)
+            self._voice_error = str(e)
+            logger.warning("Gemini API voice failed: %s", e)
             output_path.unlink(missing_ok=True)
             return None
         self.vocal_event_windows = event_windows(segments, durations)
@@ -940,6 +972,7 @@ class TTSManager:
         word check that re-voices a changed segment (REQ-CNT-197).
         """
         self.vocal_event_windows = []
+        self._voice_error = None
         if not text.strip():
             logger.warning("Empty text provided to TTS.")
             return None
@@ -978,6 +1011,7 @@ class TTSManager:
 
         # Try Gemini provider first if profile requests it
         if profile and profile.provider == "gemini" and self.config.google_cloud:
+            gemini_errors: list[str] = []
             try:
                 path, voice_name = await _generate_gemini_speech(
                     processed_text,
@@ -986,13 +1020,18 @@ class TTSManager:
                     profile,
                     product_id=self.product_id,
                     send_style_prompt=self.config.send_style_prompt,
+                    errors_out=gemini_errors,
                 )
                 if path:
                     self.selected_voice_name = voice_name
                     logger.info("Gemini TTS succeeded (profile: %s).", profile_name)
                     return path
+                if gemini_errors:
+                    self._voice_error = gemini_errors[-1]
             except Exception as e:
-                logger.warning("Gemini TTS failed, falling back: %s", e)
+                self._voice_error = str(e)
+                logger.warning("Gemini TTS failed: %s", e)
+            self._refuse_fallback(profile_name)
 
         if profile and profile.provider == "gemini_api":
             # The written script: the provider normalises each segment once,
@@ -1007,6 +1046,7 @@ class TTSManager:
                 )
                 logger.info("Gemini API TTS succeeded (profile: %s).", profile_name)
                 return path
+            self._refuse_fallback(profile_name)
 
         # Strip markup before falling back to non-Gemini providers
         # (SSML and Coqui would speak "[short pause]" literally)
@@ -1014,8 +1054,19 @@ class TTSManager:
             self._strip_markup(processed_text) if has_markup else processed_text
         )
 
-        # Standard provider fallback loop
-        for provider_name in self.config.provider_order:
+        # Standard provider fallback loop. A pinned profile on one of these
+        # providers keeps to its own provider when fallback is off.
+        providers = self.config.provider_order
+        if profile and self._fallback_refused():
+            providers = [p for p in providers if p == profile.provider]
+            if not providers:
+                # Config load drops a listed provider whose settings block
+                # or libraries are missing, so the order alone isn't the cause.
+                self._voice_error = (
+                    f"provider '{profile.provider}' is not usable: it is not in "
+                    "provider_order, or its settings or libraries are missing"
+                )
+        for provider_name in providers:
             logger.info("Attempting TTS provider: %s", provider_name)
             try:
                 if provider_name == "google_cloud" and self.config.google_cloud:
@@ -1036,6 +1087,7 @@ class TTSManager:
                         else None
                     )
 
+                    cloud_errors: list[str] = []
                     voiceover_path, voice_name = await _generate_google_cloud_speech(
                         fallback_text,
                         output_path,
@@ -1044,11 +1096,14 @@ class TTSManager:
                         voice_criteria_override=voice_override,
                         speaking_rate_override=rate_override,
                         pitch_override=pitch_override,
+                        errors_out=cloud_errors,
                     )
                     if voiceover_path:
                         self.selected_voice_name = voice_name
                         logger.info("Google Cloud TTS succeeded.")
                         return voiceover_path
+                    if cloud_errors:
+                        self._voice_error = cloud_errors[-1]
                 elif provider_name == "coqui" and self.config.coqui:
                     if not COQUI_AVAILABLE:
                         continue
@@ -1069,6 +1124,7 @@ class TTSManager:
                         logger.info("Coqui TTS succeeded.")
                         return output_path
             except Exception as e:
+                self._voice_error = str(e)
                 logger.exception("Error with provider '%s': %s", provider_name, e)
 
             logger.warning("Provider '%s' failed.", provider_name)
@@ -1076,4 +1132,24 @@ class TTSManager:
         logger.error("All configured TTS providers failed.")
         if output_path.exists():
             output_path.unlink(missing_ok=True)
+        if profile:
+            self._refuse_fallback(profile_name)
         return None
+
+    def _fallback_refused(self) -> bool:
+        return self.profile_pinned and not self.config.pinned_voice_fallback
+
+    def _refuse_fallback(self, profile_name: str | None) -> None:
+        """Raise when the pinned profile failed and may not be replaced."""
+        if not self._fallback_refused():
+            return
+        reason = self._voice_error or "no audio returned"
+        logger.error(
+            "Pinned voice profile '%s' failed and tts_config.pinned_voice_fallback "
+            "is off, so no other voice is used: %s",
+            profile_name,
+            reason,
+        )
+        raise PinnedVoiceError(
+            f"pinned voice profile '{profile_name}' failed: {reason}"
+        )

@@ -144,7 +144,9 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-067** `shipped` Where `voice_profile_pool` lists profiles, selection is restricted to them.
 - **REQ-CNT-068** `shipped` When `--voice-profile <name>` names a configured profile, the render uses it; an unknown name logs a warning and selection continues down the order.
 - **REQ-CNT-069** `shipped` The producer records the voice profile name and the selected voice per render.
-- **REQ-CNT-070** `shipped` The producer tries the voice profile's own provider first, then each provider in `provider_order`.
+- **REQ-CNT-070** `shipped` The producer tries the voice profile's own provider first, then each provider in `provider_order`, unless REQ-CNT-198 refuses the fallback.
+- **REQ-CNT-198** `shipped` Where the voice profile is pinned (by `--voice-profile` or `default_voice_profile`, which a narrator identity sets) and `tts_config.pinned_voice_fallback` is off (the default), a render whose profile fails on its own provider, or whose provider key is missing, fails with an error naming the profile and the cause, and no other provider or voice is tried. A profile drawn from `voice_profile_pool` or from all profiles still falls back.
+  - Why: a daily rate limit on the profile's model sent a pinned narrator's script to a fallback provider, which voiced it with a voice of the other gender, and nothing but the log said so.
 - **REQ-CNT-071** `shipped` When a Gemini voice fails, the producer strips the inline markup tags before it sends the text to a fallback provider, so no tag is spoken.
 - **REQ-CNT-179** `held` Where `tts_config.performed_delivery.enabled` is on, the script step writes a delivery plan beside the script: ordered segments of whole sentences, each with its verbatim text, a style written from those lines, at most one vocal event anchored to a word, and the gap after it.
   - On when: `tts_config.performed_delivery.enabled` is set after a listening A/B of one script, voiced with the plan and with the profile's single style, prefers the plan and its transcript diff shows no spoken direction.

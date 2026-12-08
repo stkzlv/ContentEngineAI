@@ -425,6 +425,12 @@ tts_config:
   # profile gets an instruction-form prompt. Off: none is sent (REQ-CNT-185).
   send_style_prompt: false
 
+  # A pinned voice profile (--voice-profile or default_voice_profile) that
+  # fails on its own provider fails the render instead of voicing the script
+  # with another provider or voice. true: fall back through provider_order
+  # (REQ-CNT-198).
+  pinned_voice_fallback: false
+
   # A delivery plan per script (design 0040): one extra script-model call
   # writes delivery_plan.json beside the script, the plan is checked against
   # the script before TTS, and a voice profile with `provider: gemini_api`

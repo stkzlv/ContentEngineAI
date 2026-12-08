@@ -67,7 +67,7 @@ A `gemini_api` provider calls the Interactions endpoint with `GEMINI_API_KEY`, w
 - one request per segment: the segment text with its events inserted as inline tags, a `speech_metadata` annotation carrying the style, and the profile's voice;
 - the WAV responses joined with `gap_after_ms` of silence, then the existing voice chain (REQ-CNT-073) and silence trim.
 
-A profile selects it with `provider: gemini_api` and the existing `gemini_model_name: gemini-3.8-flash-tts`. A failed segment fails the whole voice, and the provider order then falls back with a single style. The fallback receives the script text without the plan's tags: REQ-CNT-071's stripper only matches square-bracket tags, so the angle-bracket tags are never written into text a fallback could receive.
+A profile selects it with `provider: gemini_api` and the existing `gemini_model_name: gemini-3.8-flash-tts`. A failed segment fails the whole voice, and the provider order then falls back with a single style, unless the profile is pinned and `pinned_voice_fallback` is off (REQ-CNT-198), when the render fails. The fallback receives the script text without the plan's tags: REQ-CNT-071's stripper only matches square-bracket tags, so the angle-bracket tags are never written into text a fallback could receive.
 
 ### Tag allowlist
 
