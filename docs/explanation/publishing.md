@@ -118,7 +118,7 @@ The publisher can post a first comment on each YouTube and Instagram post instea
 The bundled templates spend the YouTube comment on the script's closing line, because YouTube renders URLs in Shorts comments as plain text, and spend the Instagram comment on it too; an installation with a bio link sets its own Instagram template (`REQ-PUB-037`).
 
 1. After the metadata loads, `build_first_comment()` takes the post's own comment for that platform from the `first_comment` field of its `metadata.json` when it sets one (a `null` skips the comment), and otherwise renders the platform's template with data from `outputs/<product_id>/data.json` (`REQ-PUB-161`). One post can change or drop its comment without a config edit.
-2. Each platform gets its own comment from its template in `first_comment.platforms`.
+2. Each platform gets its own comment from its template in `first_comment.platforms`, or, where `first_comment.variants` lists named templates for the platform, from the one the product draws (`REQ-PUB-172`). The draw hashes the product id with the platform name, so a product keeps its variant on every run, and the publish history records the name.
 3. The comments travel in `platform_contents` to `publisher.publish()`, alongside each platform's caption and title. That dict is the authoritative per-platform payload, not a comment side channel: the client reads `content` and `title` from the same entry, so an entry carrying only a comment blanks the caption and sends no title.
 4. The provider receives each one as `firstComment` in that platform's `platformSpecificData`.
 5. If the data a template needs is missing, that comment is skipped with a warning and the post is still published (`REQ-PUB-042`).
@@ -127,7 +127,7 @@ This works in both publishing modes: in unified mode each platform entry in the 
 
 The provider reports a post published without confirming that its comment posted, which is why `verify-comments` exists (`REQ-PUB-044`).
 
-What a first comment or a reply does for reach is not established. Posts whose author replied to comments had about 21% higher engagement across 700,000 Instagram posts, which the authors call "correlation, not causation" [B, [Buffer](https://buffer.com/resources/instagram-comments-engagement/)]; no platform page says that a reply in the first hour widens distribution, and lifts claimed for a pinned question come with no method [C]. Comparing first-comment templates per post is planned (`REQ-PUB-172`).
+What a first comment or a reply does for reach is not established. Posts whose author replied to comments had about 21% higher engagement across 700,000 Instagram posts, which the authors call "correlation, not causation" [B, [Buffer](https://buffer.com/resources/instagram-comments-engagement/)]; no platform page says that a reply in the first hour widens distribution, and lifts claimed for a pinned question come with no method [C]. That is why a platform can list named first-comment variants (`REQ-PUB-172`): the recorded names let an installation compare them on its own posts. A readout of comments per 1,000 views per variant is planned (`REQ-PUB-173`).
 
 ## Blob retention
 

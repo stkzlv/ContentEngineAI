@@ -14,6 +14,7 @@ The profile is the only clickable route off a Short.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -179,6 +180,57 @@ async def resolve_correction_links(
     return links
 
 
+def first_comment_variant(
+    config: FirstCommentConfig,
+    platform: str,
+    product_id: str,
+    outputs_dir: Path,
+    correction_links: dict[str, tuple[str, str | None]] | None = None,
+) -> str | None:
+    """The variant whose template `build_first_comment` renders, or None.
+
+    One name per product and platform, the same on every run (REQ-PUB-172).
+    None when the platform lists no variants, and for a post that takes
+    none: one whose `metadata.json` sets its own comment, and a correction.
+    """
+    if not config.enabled or platform == "tiktok":
+        return None
+    names = sorted(config.variants.get(platform) or {})
+    if not names:
+        return None
+    if first_comment_override(outputs_dir / product_id, platform)[0]:
+        return None
+    if correction_links and platform in correction_links:
+        return None
+    seed = f"{product_id}:first_comment:{platform}"
+    digest = hashlib.md5(seed.encode()).hexdigest()  # noqa: S324
+    return names[int(digest[0:8], 16) % len(names)]
+
+
+def sent_variants(
+    config: FirstCommentConfig | None,
+    platforms_with_comment: list[str],
+    product_id: str,
+    outputs_dir: Path,
+    correction_links: dict[str, tuple[str, str | None]] | None = None,
+) -> dict[str, str]:
+    """The variant name per platform whose comment was built, for the record.
+
+    A variant whose data was missing built no comment, so its platform is
+    not in `platforms_with_comment` and records nothing.
+    """
+    if config is None:
+        return {}
+    found = {}
+    for platform in platforms_with_comment:
+        name = first_comment_variant(
+            config, platform, product_id, outputs_dir, correction_links
+        )
+        if name:
+            found[platform] = name
+    return found
+
+
 def build_first_comment(
     config: FirstCommentConfig,
     platform: str,
@@ -230,7 +282,14 @@ def build_first_comment(
             or None
         )
 
-    template = config.platforms.get(platform)
+    variant = first_comment_variant(
+        config, platform, product_id, outputs_dir, correction_links
+    )
+    template = (
+        config.variants[platform][variant]
+        if variant
+        else config.platforms.get(platform)
+    )
     if not template:
         return None
 

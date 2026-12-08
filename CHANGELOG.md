@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.272.0] - 2026-12-08
+
+### Added
+
+- `first_comment.variants` lists named first-comment templates per platform: each product draws one, the same on every run, in place of the platform's template, and the publish history records its name as `first_comment_variant`; a post with its own first comment and a correction take none.
+
 ## [0.271.0] - 2026-12-08
 
 ### Added

@@ -7,7 +7,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from src.publisher.first_comment import build_first_comment, resolve_correction_links
+from src.publisher.first_comment import (
+    build_first_comment,
+    resolve_correction_links,
+    sent_variants,
+)
 from src.publisher.metadata import METADATA_PLATFORM_ORDER, load_platform_metadata
 from src.publisher.models import Platform
 from src.publisher.series_queue import series_groups, with_playlist
@@ -90,6 +94,27 @@ def _build_platform_contents_with_comments(
     return platform_contents if platform_contents else None
 
 
+def _variants_sent(
+    publisher: BasePublisher,
+    platform_contents: dict[str, dict[str, str]] | None,
+    product_id: str,
+    outputs_dir: Path,
+    correction_links: dict[str, tuple[str, str | None]] | None,
+) -> dict[str, str]:
+    """The first-comment variant per platform whose payload carries a comment."""
+    return sent_variants(
+        getattr(publisher, "first_comment_config", None),
+        [
+            p
+            for p, entry in (platform_contents or {}).items()
+            if "first_comment" in entry
+        ],
+        product_id,
+        outputs_dir,
+        correction_links,
+    )
+
+
 def _target_platforms(platforms: list[dict[str, str]]) -> list[Platform]:
     """Resolve publish specs to the platforms the caption will actually reach.
 
@@ -139,6 +164,8 @@ async def publish_product(
         List of publish results. Each item has:
             - "result": dict from publisher.publish()
             - "platform": platform name or "all" for unified mode
+            - "first_comment_variants": platform -> the variant its first
+              comment used, for the platforms that drew one
 
     """
     outputs_dir = Path(outputs_dir)
@@ -214,14 +241,15 @@ async def _publish_unified(
     logger.info("Publishing to %d platform(s) in single post...", len(platforms))
 
     # Build first comments for each platform
+    correction_links = await resolve_correction_links(
+        publisher, product_id, outputs_dir, [p["platform"] for p in platforms]
+    )
     platform_contents = _build_platform_contents_with_comments(
         publisher,
         platforms,
         product_id,
         outputs_dir,
-        correction_links=await resolve_correction_links(
-            publisher, product_id, outputs_dir, [p["platform"] for p in platforms]
-        ),
+        correction_links=correction_links,
         metadata_by_platform={p["platform"]: metadata for p in platforms},
     )
 
@@ -236,7 +264,15 @@ async def _publish_unified(
         carries_affiliate_content=metadata.carries_affiliate_content,
     )
 
-    return [{"result": result, "platform": "all"}]
+    return [
+        {
+            "result": result,
+            "platform": "all",
+            "first_comment_variants": _variants_sent(
+                publisher, platform_contents, product_id, outputs_dir, correction_links
+            ),
+        }
+    ]
 
 
 async def _publish_platform_specific(
@@ -291,14 +327,15 @@ async def _publish_platform_specific(
         content = metadata.format_content()
 
         # Build first comment for this platform
+        correction_links = await resolve_correction_links(
+            publisher, product_id, outputs_dir, [platform_name]
+        )
         platform_contents = _build_platform_contents_with_comments(
             publisher,
             [p_info],
             product_id,
             outputs_dir,
-            correction_links=await resolve_correction_links(
-                publisher, product_id, outputs_dir, [platform_name]
-            ),
+            correction_links=correction_links,
             metadata_by_platform={platform_name: metadata},
         )
 
@@ -315,7 +352,19 @@ async def _publish_platform_specific(
             carries_affiliate_content=metadata.carries_affiliate_content,
         )
 
-        results.append({"result": result, "platform": platform_name})
+        results.append(
+            {
+                "result": result,
+                "platform": platform_name,
+                "first_comment_variants": _variants_sent(
+                    publisher,
+                    platform_contents,
+                    product_id,
+                    outputs_dir,
+                    correction_links,
+                ),
+            }
+        )
 
     return results
 

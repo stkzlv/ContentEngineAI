@@ -255,6 +255,13 @@ first_comment:
     # only route to a clickable destination (the channel's profile links).
     youtube: "{closing_line}"
     instagram: "{closing_line}"
+  # Named alternatives per platform (REQ-PUB-172). A platform listed here
+  # draws one per product, the same on every run, in place of its template
+  # above, and the publish history records the name. None by default.
+  # variants:
+  #   youtube:
+  #     question: "{closing_line}"
+  #     claim: "Agree or disagree?"
   # A correction's first comment (REQ-PUB-166) links the post it corrects,
   # read through the publish history; with no URL yet it names the title.
   correction_template: "Corrects: {original_title} {original_url}"
