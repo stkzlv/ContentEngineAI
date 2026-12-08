@@ -37,7 +37,7 @@ So each choice is an experiment, off by default, read on the installation's own 
 
 **Posting-time arms (REQ-PUB-170).** A slot in `recurring_schedule.slots` may list `time_arms`, each a name and a time. The publisher picks the arm by the parity of the slot's calendar date in the slot's timezone, so the arms alternate day by day and every weekday meets both arms over two weeks. The chosen time is the slot's time for occupancy and validation; the arm's name goes into the publish history and the local schedule. A slot without `time_arms` behaves as before. An explicit `--schedule` time records no arm.
 
-**First-comment variants (REQ-PUB-172).** `first_comment.platforms.<platform>.variants` maps a name to a template. The publisher draws one per product with the stable draw the script-structure variants use (REQ-CNT-191), renders it with the usual placeholders, and records the name per platform. A post whose `metadata.json` sets its own comment (REQ-PUB-161) takes no variant and records none. A variant whose data is missing is skipped like any template (REQ-PUB-042).
+**First-comment variants (REQ-PUB-172).** `first_comment.variants.<platform>` maps a name to a template, beside the single template in `first_comment.platforms`. The publisher draws one per product with the stable draw the script-structure variants use (REQ-CNT-191), renders it with the usual placeholders, and records the name per platform. A post whose `metadata.json` sets its own comment (REQ-PUB-161) takes no variant and records none. A variant whose data is missing is skipped like any template (REQ-PUB-042).
 
 **Trial reels (REQ-PUB-174).** `instagram_trial_reel.enabled` (off) and `instagram_trial_reel.graduation_strategy` (`MANUAL` or `SS_PERFORMANCE`). When on, the Instagram entry's `platformSpecificData` carries `trialParams: {graduationStrategy}`. A post's `metadata.json` can turn the trial on or off for that post. The publish history marks the leg as a trial, so analytics can keep trial legs out of medians that assume a follower audience.
 
@@ -56,7 +56,7 @@ Tests pin: the parity draw across a month and a timezone boundary; a slot's occu
 
 ## Rollout
 
-Everything ships off: no slot has `time_arms`, no platform has `variants`, `instagram_trial_reel.enabled` is false, and `turn_by_sentence` is unset. An installation turns one on in its overlay when it wants the comparison.
+Everything ships off: no slot has `time_arms`, `first_comment.variants` is empty, `instagram_trial_reel.enabled` is false, and `turn_by_sentence` is unset. An installation turns one on in its overlay when it wants the comparison.
 
 Remove the switch when: never. Each is a lasting option, since the answer differs per account and changes over time.
 
