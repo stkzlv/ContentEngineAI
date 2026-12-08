@@ -312,7 +312,7 @@ def _load_variant_map(outputs_dir: Path) -> dict[tuple[str, str], str]:
     try:
         posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
         rows = list(posts.values())
-    except (OSError, KeyError, ValueError, AttributeError):
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
         return out
     for row in rows:
         if not isinstance(row, dict):
@@ -358,7 +358,7 @@ def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
         for value in posts.values():
             if _names_an_arm(value):
                 out[value["post_id"]] = value["time_arm"]
-    except (OSError, KeyError, ValueError, AttributeError):
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     try:
         schedule = json.loads(
@@ -388,7 +388,7 @@ def _load_product_map(outputs_dir: Path) -> dict[str, str]:
             post_id = value.get("post_id")
             if post_id:
                 out[post_id] = value.get("product_id", post_id)
-    except (OSError, KeyError, ValueError, AttributeError):
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     try:
         schedule = json.loads(

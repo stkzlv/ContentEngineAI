@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.273.1] - 2026-12-08
+
+### Fixed
+
+- `analytics --by-arm` no longer stops on a `publish_history.json` whose top level is not a mapping, or whose row holds a post id that is not text: the history reads as empty and the schedule still fills the readout.
+
 ## [0.273.0] - 2026-12-08
 
 ### Added
