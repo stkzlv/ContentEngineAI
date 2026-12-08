@@ -34,7 +34,7 @@ def path_without_systemd_run(tmp_path: Path) -> str:
             # live one later on PATH nor collides with its own second copy.
             if (
                 entry.name == "systemd-run"
-                or not entry.exists()
+                or not os.path.exists(entry)
                 or os.path.lexists(shims / entry.name)
             ):
                 continue
@@ -86,6 +86,24 @@ def test_a_dangling_link_does_not_shadow_a_live_command_later_on_path(
 
     assert [entry.name for entry in shims.iterdir()] == ["gone-tool"]
     assert (shims / "gone-tool").resolve() == second / "gone-tool"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any directory")
+def test_a_link_into_a_directory_it_cannot_read_is_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`Path.exists()` raises there; the helper must not."""
+    first, _ = _path_of(tmp_path, monkeypatch)
+    closed = tmp_path / "closed"
+    closed.mkdir()
+    (closed / "tool").write_text("", encoding="utf-8")
+    (first / "closed-tool").symlink_to(closed / "tool")
+    closed.chmod(0)
+    try:
+        shims = Path(path_without_systemd_run(tmp_path))
+        assert list(shims.iterdir()) == []
+    finally:
+        closed.chmod(0o700)
 
 
 @pytest.mark.req("REQ-OPS-040")
