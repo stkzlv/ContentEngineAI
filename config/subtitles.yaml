@@ -189,6 +189,13 @@ subtitle_settings:
     # completes. "raise" propagates so fallback_policy decides.
     ai_tagging_on_error: "skip"
 
+  # ---- TRANSCRIPT REPAIR ----
+  # Text repairs on the Whisper transcript before either engine reads it: a
+  # lone percent sign joins its number, a spoken currency unit after an amount
+  # that carries its sign is dropped, and a question mark Whisper put where
+  # the script has other punctuation takes the script's.
+  repair_transcript: true
+
   # ---- TIMING SMOOTHER ----
   # Post-processes raw Whisper word timestamps before they reach either
   # the FFmpeg or pycaps subtitle engine. Fixes flickering, short-word

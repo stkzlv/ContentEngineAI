@@ -111,6 +111,8 @@ Not supported: a characters-per-second cap. Subtitle practice recommends 15-17, 
 
 Captions never split or alter a number: thousands separators, decimals and hyphenated tokens stay whole and keep their punctuation (`REQ-VID-062`). The pycaps renderer drops a template's punctuation-removing effect, because `word-focus` deletes every period in a word and turns `2.4GHz` into `24GHz`.
 
+Whisper also writes some things its own way, and `subtitle_settings.repair_transcript` (on by default, `REQ-VID-170`) repairs three of them before either engine reads the transcript: a percent sign emitted as its own word joins its number, a spoken currency unit after an amount that already carries its sign is dropped, and a question mark on a word the script ends otherwise takes the script's punctuation. Only the question mark is taken from the script; commas and full stops stay as heard.
+
 Not supported: stripping terminal punctuation from captions. Karaoke segment breaks do act as visual punctuation, but no template effect can tell a full stop from a decimal point, and a caption stating a different number costs more than one that keeps a full stop.
 
 TTS normalisation rewrites numbers, units and model names the voice misreads in the text sent to the voice only, and the captions show what the voice said ([design 0014](../design/0014-tts-text-normalisation.md), `REQ-CNT-076`). It is on in the bundled config with empty tables, so nothing is rewritten until an entry is added.

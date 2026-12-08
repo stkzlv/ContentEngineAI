@@ -772,6 +772,7 @@ async def create_unified_subtitles(
                 transcript_out_path=whisper_transcript_target,
                 timing_smoothing_config=subtitle_settings.get("timing_smoothing"),
                 vocal_events=vocal_events,
+                repair_transcript=subtitle_settings.get("repair_transcript", True),
             )
             if stt_timings:
                 whisper_wrote_transcript = _transcript_is_fresh(
