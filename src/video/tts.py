@@ -1060,8 +1060,11 @@ class TTSManager:
         if profile and self._fallback_refused():
             providers = [p for p in providers if p == profile.provider]
             if not providers:
+                # Config load drops a listed provider whose settings block
+                # or libraries are missing, so the order alone isn't the cause.
                 self._voice_error = (
-                    f"provider '{profile.provider}' is not in provider_order"
+                    f"provider '{profile.provider}' is not usable: it is not in "
+                    "provider_order, or its settings or libraries are missing"
                 )
         for provider_name in providers:
             logger.info("Attempting TTS provider: %s", provider_name)

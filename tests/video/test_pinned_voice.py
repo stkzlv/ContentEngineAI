@@ -148,7 +148,7 @@ class TestPinnedVoice:
         mgr = _manager(CLOUD_PROFILE, order=("coqui",))
         with (
             _cloud() as cloud,
-            pytest.raises(PinnedVoiceError, match="is not in provider_order"),
+            pytest.raises(PinnedVoiceError, match="'google_cloud' is not usable"),
         ):
             await mgr.generate_speech(SCRIPT, tmp_path / "v.wav")
         cloud.assert_not_awaited()
@@ -179,6 +179,46 @@ class TestPinnedVoice:
             )
         assert result == (None, None)
         assert errors == ["Google Cloud TTS listed no voices"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("raised", "recorded"),
+        [
+            (OSError("Quota exceeded"), "Quota exceeded"),
+            (TimeoutError(), "TimeoutError"),
+        ],
+    )
+    async def test_a_failed_cloud_attempt_records_its_error(
+        self, tmp_path, raised, recorded
+    ):
+        client = SimpleNamespace(synthesize_speech=AsyncMock(side_effect=raised))
+        voice = SimpleNamespace(name="en-US-x", language_codes=["en-US"])
+        errors: list[str] = []
+        with (
+            patch("src.video.tts.GOOGLE_CLOUD_AVAILABLE", True),
+            patch("src.video.tts.AIOFILES_AVAILABLE", True),
+            patch("src.video.tts._global_google_cloud_client", client),
+            patch(
+                "src.video.tts._fetch_available_voices",
+                new_callable=AsyncMock,
+                return_value=[voice],
+            ),
+            patch("src.video.tts._filter_and_select_voice", return_value=voice),
+        ):
+            result = await tts_module._generate_google_cloud_speech(
+                SCRIPT,
+                tmp_path / "v.wav",
+                GoogleCloudTTSSettings(
+                    language_code="en-US",
+                    voice_selection_criteria=[
+                        GoogleCloudVoiceCriteria(language_code="en-US")
+                    ],
+                    api_max_retries=0,
+                ),
+                errors_out=errors,
+            )
+        assert result == (None, None)
+        assert errors == [recorded]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
