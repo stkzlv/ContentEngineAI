@@ -63,6 +63,7 @@ def targets_for(structure: ScriptStructure, variant: str | None) -> StructureTar
         turn_by_sec=structure.turn_by_sec,
         payoff_by_sec=structure.payoff_by_sec,
         signoff_max_sec=structure.signoff_max_sec,
+        turn_by_sentence=structure.turn_by_sentence,
     )
     if variant is None:
         return base
@@ -180,6 +181,20 @@ def misses(times: dict[str, float | None], targets: StructureTargets) -> list[st
         if target is not None and value is not None and value > target:
             found.append(f"{key} at {value} s, target {target} s")
     return found
+
+
+def turn_position(labels: dict[str, int | None]) -> int | None:
+    """The labelled turn sentence's position, the opening line being 1."""
+    turn = labels.get("turn")
+    return turn + 1 if isinstance(turn, int) and not isinstance(turn, bool) else None
+
+
+def sentence_misses(position: int | None, targets: StructureTargets) -> list[str]:
+    """The turn that falls after its sentence target, in a list like `misses`."""
+    target = targets.turn_by_sentence
+    if target is None or position is None or position <= target:
+        return []
+    return [f"turn at sentence {position}, target {target}"]
 
 
 def sentences_of(script: str) -> list[str]:

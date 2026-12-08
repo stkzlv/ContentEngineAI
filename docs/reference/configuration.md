@@ -712,10 +712,11 @@ video_settings:
 |---|---|---|
 | `enabled` | bool | Ask the script prompt for the shape rules, label the turn and first-payoff sentences with a small call to the script model, estimate their starts and log a miss. Default `false` (REQ-CNT-189). |
 | `turn_by_sec`, `payoff_by_sec`, `signoff_max_sec` | float | Targets in seconds; unset means no target. |
+| `turn_by_sentence` | int | The latest sentence position for the turn, the opening line being 1; a labelled turn that falls later is logged and recorded as a miss. A whole number of 1 or more; unset (the default) means no target (REQ-CNT-199, [design 0042](../design/0042-distribution-experiments.md)). |
 | `wpm` | float | Words a minute for the estimate before voicing. Default 150, a generic rate; set the voice's measured rate. |
 | `setup` | string | `any` (default) or `misconception`, which asks for the background framed as what most people believe. |
 | `no_recap` | bool | Ask for no summary before the closing question. Default `false`. |
-| `variants` | mapping | Named target overrides; one is drawn per product and recorded as `structure_variant` in the render-choices row, where the variety report counts it (REQ-CNT-191). |
+| `variants` | mapping | Named target overrides (the seconds targets and `turn_by_sentence`); one is drawn per product and recorded as `structure_variant` in the render-choices row, where the variety report counts it (REQ-CNT-191). |
 
 `series` in `config/video_production.yaml` names recurring series ([design 0041](../design/0041-signature-style-and-series.md)); the bundled config has none. A topic joins one with `series`, `claim` and `verdict`; a topic naming a series the config doesn't define, or a verdict outside its `verdicts`, stops the render when its config is made (REQ-CNT-193).
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.275.0] - 2026-12-08
+
+### Added
+
+- `script_structure.<kind>.turn_by_sentence` sets the latest sentence position for a script's turn, the opening line being 1: the producer logs a turn the labelling call places later and records the position and the miss in the render-choices row, and a variant may set its own position; it is unset in the bundled config.
+
 ## [0.274.2] - 2026-12-08
 
 ### Fixed

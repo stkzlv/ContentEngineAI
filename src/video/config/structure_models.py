@@ -5,19 +5,24 @@ Every kind ships disabled; an installation sets its targets in its overlay.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class StructureTargets(BaseModel):
-    """Times by which a script's beats should start, in seconds."""
+    """Where a script's beats should start: seconds, and for the turn a
+    sentence position too (REQ-CNT-199).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     turn_by_sec: float | None = Field(None, gt=0)
     payoff_by_sec: float | None = Field(None, gt=0)
     signoff_max_sec: float | None = Field(None, gt=0)
+    # The turn sentence's latest position, the opening line being 1. A whole
+    # number only: `true` and `2.0` are refused, not read as 1 and 2.
+    turn_by_sentence: Annotated[int, Field(strict=True, ge=1)] | None = None
 
 
 class ScriptStructure(StructureTargets):

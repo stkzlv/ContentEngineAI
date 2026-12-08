@@ -1,4 +1,4 @@
-"""Script-shape targets (REQ-CNT-189 to REQ-CNT-191)."""
+"""Script-shape targets (REQ-CNT-189 to REQ-CNT-191, REQ-CNT-199)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from src.ai.script_generator import _with_running_bit
-from src.video.config.structure_models import ScriptStructure
+from src.video.config.structure_models import ScriptStructure, StructureTargets
 from src.video.script_structure import (
     MISCONCEPTION_RULE,
     NO_RECAP_RULE,
@@ -18,8 +18,10 @@ from src.video.script_structure import (
     misses,
     parse_labels,
     prompt_rules,
+    sentence_misses,
     signoff_length,
     targets_for,
+    turn_position,
 )
 
 SCRIPT = (
@@ -323,3 +325,133 @@ def test_a_signoff_the_script_left_out_is_not_measured(step_ctx):
     record = choices_from_context(step_ctx)["structure"]
 
     assert record["signoff_sec"] is None and record["misses"] == []
+
+
+@pytest.mark.req("REQ-CNT-199")
+def test_a_turn_after_its_sentence_target_is_a_miss():
+    targets = targets_for(_on(turn_by_sentence=2), None)
+
+    assert turn_position({"turn": 2, "payoff": 3}) == 3
+    assert sentence_misses(3, targets) == ["turn at sentence 3, target 2"]
+    # At the target is no miss; the opening line is sentence 1.
+    assert sentence_misses(2, targets) == []
+    assert turn_position({"turn": 0, "payoff": None}) == 1
+    # No labelled turn, or no target: nothing to compare.
+    assert turn_position({"turn": None, "payoff": 1}) is None
+    assert sentence_misses(None, targets) == []
+    assert sentence_misses(9, targets_for(_on(), None)) == []
+
+
+@pytest.mark.req("REQ-CNT-199")
+def test_a_variant_sets_its_own_turn_sentence():
+    structure = _on(
+        turn_by_sentence=2,
+        variants={"late": {"turn_by_sentence": 4}, "same": {"payoff_by_sec": 9}},
+    )
+
+    assert targets_for(structure, "late").turn_by_sentence == 4
+    assert targets_for(structure, "same").turn_by_sentence == 2
+    assert sentence_misses(3, targets_for(structure, "late")) == []
+    assert sentence_misses(3, targets_for(structure, "same")) != []
+
+
+@pytest.mark.req("REQ-CNT-199")
+@pytest.mark.parametrize("value", [True, 2.0, "2", 0, -1])
+def test_the_turn_sentence_is_a_whole_number_from_one(value):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        StructureTargets(turn_by_sentence=value)
+    assert StructureTargets().turn_by_sentence is None
+
+
+async def _labelled(step_ctx, reply):
+    from src.ai import script_generator
+    from src.video.producer import steps
+
+    async def fake(product, settings, *a, **k):
+        return SCRIPT, "classic_promo", ""
+
+    with (
+        patch.object(steps, "generate_ai_script", fake),
+        patch.object(steps, "_ensure_fact_checked", AsyncMock()),
+        patch.object(steps, "_ensure_hook_headline", AsyncMock()),
+        patch.object(script_generator, "_call_llm_api_with_retry", reply),
+    ):
+        await steps.step_generate_script(step_ctx)
+    return json.loads(step_ctx.state["structure"])
+
+
+@pytest.mark.req("REQ-CNT-199")
+@pytest.mark.asyncio
+async def test_the_step_logs_and_records_a_late_turn_sentence(step_ctx, caplog):
+    from src.video.producer.state import STEP_GENERATE_SCRIPT, _update_state_after_step
+    from src.video.render_choices import choices_from_context
+
+    step_ctx.config.script_structure.product = _on(turn_by_sentence=2)
+
+    record = await _labelled(
+        step_ctx, AsyncMock(return_value='{"turn": 3, "payoff": 4}')
+    )
+
+    assert record["turn_sentence"] == 3
+    assert record["sentence_misses"] == ["turn at sentence 3, target 2"]
+    assert record["targets"]["turn_by_sentence"] == 2
+    assert "Script shape: turn at sentence 3, target 2" in caplog.text
+    # The row of a resumed run, which keeps only the step's saved state.
+    await _update_state_after_step(step_ctx, STEP_GENERATE_SCRIPT)
+    step_ctx.state = {
+        k: v for k, v in step_ctx.state.items() if k == STEP_GENERATE_SCRIPT
+    }
+    row = choices_from_context(step_ctx)["structure"]
+    assert row["turn_sentence"] == 3
+    assert row["sentence_misses"] == ["turn at sentence 3, target 2"]
+    assert row["targets"]["turn_by_sentence"] == 2
+
+
+@pytest.mark.req("REQ-CNT-199")
+@pytest.mark.asyncio
+async def test_a_turn_inside_the_target_and_a_variant_target_log_nothing(
+    step_ctx, caplog
+):
+    step_ctx.config.script_structure.product = _on(
+        turn_by_sentence=2, variants={"late": {"turn_by_sentence": 3}}
+    )
+
+    record = await _labelled(
+        step_ctx, AsyncMock(return_value='{"turn": 3, "payoff": 4}')
+    )
+
+    assert step_ctx.state["structure_variant"] == "late"
+    assert record["turn_sentence"] == 3 and record["sentence_misses"] == []
+    assert record["targets"]["turn_by_sentence"] == 3
+    assert "Script shape: turn at sentence" not in caplog.text
+
+
+@pytest.mark.req("REQ-CNT-199")
+@pytest.mark.asyncio
+async def test_the_position_is_recorded_with_no_target(step_ctx, caplog):
+    step_ctx.config.script_structure.product = _on()
+
+    record = await _labelled(
+        step_ctx, AsyncMock(return_value='{"turn": 2, "payoff": 4}')
+    )
+
+    assert record["turn_sentence"] == 2 and record["sentence_misses"] == []
+    assert record["targets"]["turn_by_sentence"] is None
+    assert "Script shape: turn at sentence" not in caplog.text
+
+
+@pytest.mark.req("REQ-CNT-199")
+@pytest.mark.asyncio
+async def test_a_failed_labelling_call_records_no_turn_sentence(step_ctx, caplog):
+    from src.ai.script_generator import ScriptGenerationError
+
+    step_ctx.config.script_structure.product = _on(turn_by_sentence=1)
+
+    record = await _labelled(
+        step_ctx, AsyncMock(side_effect=ScriptGenerationError("API error: 503"))
+    )
+
+    assert record["turn_sentence"] is None and record["sentence_misses"] == []
+    assert "Script shape: turn at sentence" not in caplog.text

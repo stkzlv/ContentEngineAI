@@ -282,7 +282,7 @@ Store every first-seconds and quality metric the platforms expose, segmented by 
 
 ### 5.7 Distribution experiments
 
-Posting-time arms on a slot, first-comment variants, an Instagram trial-reel switch and a sentence-position target for the turn, each off by default and read per arm. [Design 0042](design/0042-distribution-experiments.md), #894.
+Posting-time arms on a slot, first-comment variants, an Instagram trial-reel switch and a sentence-position target for the turn, each off by default and read per arm. [Design 0042](design/0042-distribution-experiments.md), #894. Shipped: a slot's `time_arms`, `first_comment.variants`, `instagram_trial_reel.enabled` and `script_structure.<kind>.turn_by_sentence`, each off or unset.
 
 **Done when:** a post records its arm for each dimension in use, and the readout reports each arm with its post count and gives no comparison under the minimum.
 
