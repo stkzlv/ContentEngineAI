@@ -371,21 +371,28 @@ async def _generate_google_cloud_speech(
     voice_criteria_override: list[GoogleCloudVoiceCriteria] | None = None,
     speaking_rate_override: float | None = None,
     pitch_override: float | None = None,
+    errors_out: list[str] | None = None,
 ) -> tuple[Path | None, str | None]:
+    """Each reason no audio came back is appended to `errors_out` when given."""
+    errors = errors_out if errors_out is not None else []
     if not GOOGLE_CLOUD_AVAILABLE or not AIOFILES_AVAILABLE:
+        errors.append("the Google Cloud TTS libraries are not installed")
         return None, None
     if _global_google_cloud_client is None:
         await _initialize_google_cloud_client()
         if _global_google_cloud_client is None:
+            errors.append("the Google Cloud TTS client could not be created")
             return None, None
     available_voices = await _fetch_available_voices()
     if not available_voices:
+        errors.append("Google Cloud TTS listed no voices")
         return None, None
     criteria = voice_criteria_override or settings.voice_selection_criteria
     selected_voice = _filter_and_select_voice(
         available_voices, criteria, product_id=product_id
     )
     if not selected_voice:
+        errors.append("no Google Cloud voice matches the voice criteria")
         return None, None
 
     ensure_dirs_exist(output_path)
@@ -453,6 +460,7 @@ async def _generate_google_cloud_speech(
                 e,
                 exc_info=settings.debug,
             )
+            errors.append(str(e) or type(e).__name__)
             if (
                 isinstance(e, DefaultCredentialsError)
                 or attempt >= settings.api_max_retries
@@ -461,11 +469,13 @@ async def _generate_google_cloud_speech(
             await asyncio.sleep(settings.api_retry_delay_sec)
         except TimeoutError:
             logger.error("TTS API call timed out (attempt %s).", attempt + 1)
+            errors.append("timed out")
             if attempt >= settings.api_max_retries:
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
         except Exception as e:
             logger.exception("Unexpected TTS error (attempt %s): %s", attempt + 1, e)
+            errors.append(str(e) or type(e).__name__)
             if attempt >= settings.api_max_retries:
                 break
             await asyncio.sleep(settings.api_retry_delay_sec)
@@ -525,6 +535,8 @@ async def _generate_gemini_speech(
             return None, None
     available_voices = await _fetch_available_voices()
     if not available_voices:
+        if errors_out is not None:
+            errors_out.append("Google Cloud TTS listed no voices")
         return None, None
 
     # Gemini voices use simple names (no "en-US-" prefix), so filter separately
@@ -1047,6 +1059,10 @@ class TTSManager:
         providers = self.config.provider_order
         if profile and self._fallback_refused():
             providers = [p for p in providers if p == profile.provider]
+            if not providers:
+                self._voice_error = (
+                    f"provider '{profile.provider}' is not in provider_order"
+                )
         for provider_name in providers:
             logger.info("Attempting TTS provider: %s", provider_name)
             try:
@@ -1068,6 +1084,7 @@ class TTSManager:
                         else None
                     )
 
+                    cloud_errors: list[str] = []
                     voiceover_path, voice_name = await _generate_google_cloud_speech(
                         fallback_text,
                         output_path,
@@ -1076,11 +1093,14 @@ class TTSManager:
                         voice_criteria_override=voice_override,
                         speaking_rate_override=rate_override,
                         pitch_override=pitch_override,
+                        errors_out=cloud_errors,
                     )
                     if voiceover_path:
                         self.selected_voice_name = voice_name
                         logger.info("Google Cloud TTS succeeded.")
                         return voiceover_path
+                    if cloud_errors:
+                        self._voice_error = cloud_errors[-1]
                 elif provider_name == "coqui" and self.config.coqui:
                     if not COQUI_AVAILABLE:
                         continue

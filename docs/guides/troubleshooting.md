@@ -365,7 +365,8 @@ for voice in voices.voices[:5]:
          - { language_code: "en-US", name_contains: "Wavenet" }
    ```
 
-2. **Fall back to Coqui TTS.** It is not a project dependency, so it has to be
+2. **Fall back to Coqui TTS.** A pinned voice profile (the bundled config pins one) never falls back, so this
+   needs `tts_config.pinned_voice_fallback: true` or a profile drawn from a pool. It is not a project dependency, so it has to be
    installed, and installing the package alone is not enough. `coqui-tts` needs three things beyond the package itself:
    `transformers >=4.57,<5` (0.27.5 imports `isin_mps_friendly`, which
    `transformers` 5 removed), `torchcodec` (required on torch 2.9 and above),

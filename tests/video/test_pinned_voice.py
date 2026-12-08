@@ -8,7 +8,9 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from src.video import gemini_api_tts
+from src.video import tts as tts_module
 from src.video.config.audio_models import (
+    CoquiTTSSettings,
     GoogleCloudTTSSettings,
     GoogleCloudVoiceCriteria,
     TTSConfig,
@@ -121,12 +123,62 @@ class TestPinnedVoice:
     @pytest.mark.asyncio
     async def test_a_pinned_cloud_profile_keeps_to_its_own_provider(self, tmp_path):
         out = tmp_path / "v.wav"
-        mgr = _manager(CLOUD_PROFILE, order=("coqui", "google_cloud"))
-        with _cloud() as cloud:
-            cloud.return_value = (None, None)
-            with pytest.raises(PinnedVoiceError):
+        mgr = _manager(CLOUD_PROFILE)
+        # Set after validation, which drops a provider that isn't installed.
+        mgr.config.coqui = CoquiTTSSettings(model_name="m")
+        mgr.config.provider_order = ["google_cloud", "coqui"]
+
+        async def refused(*args, errors_out, **kwargs):
+            errors_out.append("Quota exceeded")
+            return None, None
+
+        with (
+            _cloud() as cloud,
+            patch("src.video.tts.COQUI_AVAILABLE", True),
+            patch("src.video.tts._initialize_coqui_tts_model") as coqui,
+        ):
+            cloud.side_effect = refused
+            with pytest.raises(PinnedVoiceError, match="Quota exceeded"):
                 await mgr.generate_speech(SCRIPT, out)
         cloud.assert_awaited_once()
+        coqui.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_a_pinned_provider_outside_the_order_is_named(self, tmp_path):
+        mgr = _manager(CLOUD_PROFILE, order=("coqui",))
+        with (
+            _cloud() as cloud,
+            pytest.raises(PinnedVoiceError, match="is not in provider_order"),
+        ):
+            await mgr.generate_speech(SCRIPT, tmp_path / "v.wav")
+        cloud.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_refused_cloud_call_reports_its_error(self, tmp_path):
+        errors: list[str] = []
+        with (
+            patch("src.video.tts.GOOGLE_CLOUD_AVAILABLE", True),
+            patch("src.video.tts.AIOFILES_AVAILABLE", True),
+            patch("src.video.tts._global_google_cloud_client", object()),
+            patch(
+                "src.video.tts._fetch_available_voices",
+                new_callable=AsyncMock,
+                return_value=[],
+            ),
+        ):
+            result = await tts_module._generate_google_cloud_speech(
+                SCRIPT,
+                tmp_path / "v.wav",
+                GoogleCloudTTSSettings(
+                    language_code="en-US",
+                    voice_selection_criteria=[
+                        GoogleCloudVoiceCriteria(language_code="en-US")
+                    ],
+                ),
+                errors_out=errors,
+            )
+        assert result == (None, None)
+        assert errors == ["Google Cloud TTS listed no voices"]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

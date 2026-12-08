@@ -259,7 +259,7 @@ Failures are contained at three levels. A provider call retries transient errors
 | Need | Chain |
 |---|---|
 | Script and captions | Gemini, then OpenRouter free models |
-| Voiceover | Gemini TTS, then Google Cloud TTS |
+| Voiceover | Gemini TTS, then Google Cloud TTS, unless the voice profile is pinned (`REQ-CNT-198`) |
 | Word timings | Whisper, then Google Cloud STT, then timing estimated from the script (FFmpeg engine only) |
 | Music | Jamendo, then Freesound, then local files |
 | Captions | pycaps, then FFmpeg |
