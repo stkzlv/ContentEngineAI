@@ -202,28 +202,54 @@ class TestTheRecordedArm:
 
         assert _load_time_arm_map(tmp_path) == {}
 
+    def test_a_row_that_is_not_a_post_with_a_named_arm_is_passed_over(
+        self, tmp_path: Path
+    ) -> None:
+        self._write(
+            tmp_path,
+            {
+                "x": "junk",
+                "B0TEST1:youtube": {"post_id": "a", "time_arm": ["early"]},
+                "B0TEST2:youtube": {"post_id": "b", "time_arm": 3},
+                "B0TEST3:youtube": {"post_id": 7, "time_arm": "early"},
+                "B0TEST4:youtube": {"post_id": "d", "time_arm": "late"},
+            },
+            ["junk", {"post_id": "e", "time_arm": {"name": "early"}}]
+            + [{"post_id": "f", "time_arm": "early"}],
+        )
+
+        assert _load_time_arm_map(tmp_path) == {"d": "late", "f": "early"}
+
 
 class TestTheCommand:
-    def _args(self, tmp_path: Path, by_arm: bool = True) -> argparse.Namespace:
+    def _args(
+        self,
+        tmp_path: Path,
+        by_arm: bool = True,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> argparse.Namespace:
         return argparse.Namespace(
             limit=None,
             rank_only=True,
             by_arm=by_arm,
-            since=None,
-            until=None,
+            since=since,
+            until=until,
             outputs_dir=tmp_path,
             debug=False,
         )
 
-    def _config(self, arms: list[TimeArm]) -> PublisherConfig:
-        slot = RecurringSlot("monday", "09:00:00", "UTC", time_arms=tuple(arms))
+    def _config(self, arms: list[TimeArm], days=("monday",)) -> PublisherConfig:
+        slots = [
+            RecurringSlot(day, "09:00:00", "UTC", time_arms=tuple(arms)) for day in days
+        ]
         return PublisherConfig(
             provider="late",
             api_key="sk_live_key_12345",
             analytics_config=AnalyticsConfig(
                 readout_platforms=["youtube"], min_posts_per_arm=1
             ),
-            schedule_config=ScheduleConfig(slots=[slot]),
+            schedule_config=ScheduleConfig(slots=slots),
         )
 
     def _store(self, tmp_path: Path) -> None:
@@ -265,6 +291,42 @@ class TestTheCommand:
         assert (
             "youtube day 7 views: late median 90 (n=1), early median 40 (n=1)"
             in caplog.text
+        )
+
+    async def test_since_and_until_bound_the_section(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        self._store(tmp_path)
+        config = self._config(
+            [TimeArm("late", "18:00:00"), TimeArm("early", "08:00:00")]
+        )
+        day = datetime(2026, 9, 20)
+
+        for bounds, header in (
+            ({"since": datetime(2026, 9, 21)}, "since 2026-09-21: late 0 post(s)"),
+            ({"until": datetime(2026, 9, 19)}, "until 2026-09-19: late 0 post(s)"),
+            ({"since": day, "until": day}, "until 2026-09-20: late 1 post(s)"),
+        ):
+            caplog.clear()
+            with caplog.at_level(logging.INFO):
+                await cmd_analytics(self._args(tmp_path, **bounds), config, MagicMock())
+            assert f"{header}, early {header[-9:]}" in caplog.text
+
+    async def test_an_arm_name_on_two_slots_is_one_arm(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        self._store(tmp_path)
+        config = self._config(
+            [TimeArm("late", "18:00:00"), TimeArm("early", "08:00:00")],
+            days=("monday", "thursday"),
+        )
+
+        with caplog.at_level(logging.INFO):
+            await cmd_analytics(self._args(tmp_path), config, MagicMock())
+
+        assert (
+            "Posting-time readout by arm: late 1 post(s), early 1 post(s)\n"
+            in caplog.text + "\n"
         )
 
     async def test_without_the_flag_the_section_is_absent(

@@ -276,6 +276,18 @@ def _log_posting_time_readout(
         logger.info("%s", line)
 
 
+def _names_an_arm(row: Any) -> bool:
+    """Whether a history or schedule row holds a post id and an arm name.
+
+    Both are checked as text: these files can be edited by hand, and an arm
+    that is a list or a number would fail the readout's grouping or sort.
+    """
+    if not isinstance(row, dict):
+        return False
+    post_id, arm = row.get("post_id"), row.get("time_arm")
+    return isinstance(post_id, str) and isinstance(arm, str) and bool(post_id and arm)
+
+
 def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
     """Map post id to the posting-time arm recorded for it (best effort).
 
@@ -289,7 +301,7 @@ def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
     try:
         posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
         for value in posts.values():
-            if value.get("post_id") and value.get("time_arm"):
+            if _names_an_arm(value):
                 out[value["post_id"]] = value["time_arm"]
     except (OSError, KeyError, ValueError, AttributeError):
         pass
@@ -298,7 +310,7 @@ def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
             durable_state_path(outputs_dir, "schedule.json").read_text()
         )["entries"]
         for entry in schedule:
-            if entry.get("post_id") and entry.get("time_arm"):
+            if _names_an_arm(entry):
                 out.setdefault(entry["post_id"], entry["time_arm"])
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
