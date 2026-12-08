@@ -1430,6 +1430,7 @@ class ScheduleConfig:
                     "day_of_week": slot.day_of_week,
                     "time": slot.time,
                     "timezone": slot.timezone,
+                    "kinds": list(slot.kinds),
                 }
                 for slot in self.slots
             ],

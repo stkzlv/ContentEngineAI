@@ -447,8 +447,7 @@ class ScheduleManager:
                 f"slot_index must be between 0 and {len(slots) - 1}, got {slot_index}"
             )
 
-        if not any(slot.accepts(kind) for slot in slots):
-            raise NoSlotForKindError(f"no recurring slot accepts kind '{kind}'")
+        self.require_slot_for(kind, slots)
 
         # Calculate next occurrence for each slot starting from slot_index
         # Find the earliest next occurrence
@@ -838,6 +837,18 @@ class ScheduleManager:
         if not any(slot.kinds for slot in self.config.slots):
             return None
         return content_kind_for(product_id, outputs_dir or DEFAULT_OUTPUTS_DIR)
+
+    def require_slot_for(
+        self, kind: str | None, slots: list[RecurringSlot] | None = None
+    ) -> None:
+        """Raise NoSlotForKindError when no slot accepts `kind`.
+
+        Callers that spend something before the slot search (an upload) ask
+        first.
+        """
+        candidates = self.config.slots if slots is None else slots
+        if not any(slot.accepts(kind) for slot in candidates):
+            raise NoSlotForKindError(f"no recurring slot accepts kind '{kind}'")
 
     def next_free_slot(
         self,

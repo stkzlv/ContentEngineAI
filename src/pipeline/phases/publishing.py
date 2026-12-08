@@ -62,11 +62,7 @@ async def run_publishing_phase(
     from src.pipeline.global_batch import _publisher_settings
     from src.publisher.late.client import LatePublisher
     from src.publisher.registry import create_publisher_from_config
-    from src.publisher.schedule import (
-        NoSlotForKindError,
-        ScheduleManager,
-        resolve_schedule_time,
-    )
+    from src.publisher.schedule import ScheduleManager, resolve_schedule_time
 
     phase_start = time.monotonic()
 
@@ -212,6 +208,16 @@ async def run_publishing_phase(
             video_errors: list[str] = []
 
             try:
+                # Before the upload: a kind no slot accepts fails the product
+                # here, and publishing it on the spot would put it out at an
+                # unplanned time.
+                kind = None
+                if schedule_manager is not None and occupied_slot_times is not None:
+                    kind = schedule_manager.kind_of(
+                        product_id, batch_config.outputs_dir
+                    )
+                    schedule_manager.require_slot_for(kind)
+
                 # Upload video once
                 logger.info("[%s/%s] Uploading video...", idx, total_attempted)
                 media_id = await publisher.upload_media(video_path)
@@ -246,15 +252,9 @@ async def run_publishing_phase(
                                 datetime.now(UTC),
                                 0,
                                 occupied_slot_times,
-                                schedule_manager.kind_of(
-                                    product_id, batch_config.outputs_dir
-                                ),
+                                kind,
                             )
                         )
-                    except NoSlotForKindError:
-                        # Counted as a failed product below. Publishing on
-                        # the spot would put it out at an unplanned time.
-                        raise
                     except ValueError:
                         logger.warning(
                             "All slots occupied for %s. Publishing immediately.",

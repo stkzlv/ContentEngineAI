@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from src.publisher.constants import ANALYTICS_HORIZON_WEEKS, LATE_API_KEY_MIN_LENGTH
+from src.publisher.content_kind import KNOWN_KINDS
 from src.publisher.models import (
     DEFAULT_PLATFORMS,
     AccountConfig,
@@ -386,6 +387,16 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
                         kinds=slot_dict.get("kinds") or (),
                     )
                 )
+                unknown = sorted(set(slots[-1].kinds) - KNOWN_KINDS)
+                if unknown:
+                    logger.warning(
+                        "Recurring slot %d of %d names a kind the pipeline "
+                        "does not write (%s); known kinds: %s",
+                        index,
+                        len(slots_data),
+                        ", ".join(unknown),
+                        ", ".join(sorted(KNOWN_KINDS)),
+                    )
             except (ValueError, TypeError, AttributeError) as e:
                 logger.warning(
                     "Skipping recurring slot %d of %d: %s",

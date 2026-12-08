@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -28,6 +28,7 @@ from src.publisher.models import (
     Platform,
     RecurringSlot,
     ScheduleConfig,
+    ScheduleEntry,
 )
 from src.publisher.schedule import NoSlotForKindError, ScheduleManager
 from src.scraper.amazon.models import SearchParameters
@@ -157,6 +158,29 @@ class TestTheLoaderReadsKinds:
         assert [slot.time for slot in slots] == ["10:00:00"]
         assert "Skipping recurring slot 2 of 2" in caplog.text
 
+    def test_a_kind_the_pipeline_does_not_write_loads_with_a_warning(
+        self, tmp_path, caplog
+    ):
+        body = SLOTS_YAML.replace("[commentary, reply]", "[comentary, reply]")
+        with caplog.at_level(logging.WARNING, logger="src.publisher.config"):
+            slots = _load(tmp_path, body).schedule_config.slots
+        assert slots[1].kinds == ("comentary", "reply")
+        (warning,) = (
+            r.getMessage() for r in caplog.records if "kind" in r.getMessage()
+        )
+        assert warning.startswith(
+            "Recurring slot 2 of 2 names a kind the pipeline does not write (comentary)"
+        )
+
+    def test_known_kinds_load_quietly(self, tmp_path, caplog):
+        with caplog.at_level(logging.WARNING, logger="src.publisher.config"):
+            _load(tmp_path, SLOTS_YAML)
+        assert [r for r in caplog.records if "kind" in r.getMessage()] == []
+
+    def test_the_config_dump_keeps_the_kinds(self, tmp_path: Path):
+        dumped = _load(tmp_path, SLOTS_YAML).schedule_config.to_dict()["slots"]
+        assert [slot["kinds"] for slot in dumped] == [[], ["commentary", "reply"]]
+
 
 @pytest.mark.req("REQ-PUB-176")
 class TestTheFinderSkipsSlotsForOtherKinds:
@@ -237,6 +261,54 @@ class TestTheFinderSkipsSlotsForOtherKinds:
         )
         assert resolution.resolved_time is not None
         assert resolution.resolved_time.hour == 18
+
+
+@pytest.mark.req("REQ-PUB-176")
+class TestASettledConflictKeepsToTheKind:
+    """The product slot fails validation; the nearest free time is the
+    commentary slot the same evening, which a product may not take.
+    """
+
+    def _conflicted(self, tmp_path: Path) -> tuple[ScheduleManager, datetime, int]:
+        config = _two_kinds_on_one_day()
+        config.min_post_spacing_hours = 2
+        config.allow_past_schedules = False
+        manager = _manager(tmp_path, config)
+        morning, index = manager.get_next_slot(
+            config.slots, datetime.now(UTC), kind="product"
+        )
+        manager.record_entry(
+            ScheduleEntry(
+                product_id="B0TEST9",
+                scheduled_time=morning - timedelta(hours=1),
+                platforms=[Platform.YOUTUBE],
+                post_id="p1",
+                status="scheduled",
+            )
+        )
+        return manager, morning, index
+
+    def test_auto_resolve_moves_to_the_next_slot_of_the_kind(self, tmp_path):
+        manager, morning, index = self._conflicted(tmp_path)
+        settled = manager._settle_conflict(
+            "B0TEST2", morning, index, [Platform.YOUTUBE], set(), True, "product"
+        )
+        assert settled == (morning + timedelta(days=7), True)
+
+    def test_the_suggested_alternatives_are_slots_of_the_kind(self, tmp_path, caplog):
+        manager, morning, index = self._conflicted(tmp_path)
+        with caplog.at_level(logging.INFO, logger="src.publisher.schedule"):
+            settled = manager._settle_conflict(
+                "B0TEST2", morning, index, [Platform.YOUTUBE], set(), False, "product"
+            )
+        assert settled is None
+        (suggested,) = (
+            record.getMessage()
+            for record in caplog.records
+            if record.getMessage().startswith("Suggested alternatives")
+        )
+        assert "T10:00" in suggested
+        assert "T18:00" not in suggested
 
 
 @pytest.mark.req("REQ-PUB-176")
@@ -409,6 +481,7 @@ async def test_the_batch_fails_a_kind_without_a_slot_and_does_not_publish_it(
     ):
         summary = await orchestrator._execute_publishing_phase([(video, "B0TEST1")])
 
+    publisher.upload_media.assert_not_called()
     publisher.publish.assert_not_called()
     assert (summary.successful, summary.failed) == (0, 1)
     assert summary.failed_videos == ["B0TEST1"]

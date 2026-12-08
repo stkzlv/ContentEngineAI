@@ -298,7 +298,7 @@ default_account: production
 |---|---|---|---|---|
 | `enabled` | bool | `false` | `true` | `schedule` refuses to run in scheduled mode when off. `single` reads the slots either way. |
 | `timezone` | string | `UTC` | `UTC` | IANA timezone for the slots. |
-| `slots` | list | `[]` | one example slot, Wednesday at `17:00:00`; an installation lists its own in its overlay | Each slot has `day_of_week` (`monday` to `sunday`), `time` (`HH:MM:SS`, 24-hour), an optional `timezone` that defaults to the section's, and an optional `kinds` list: the content kinds the slot accepts (`product`, `tutorial`, or a topic's own kind: `commentary`, `correction`, `reply`). A slot without `kinds` accepts every kind. An invalid slot is skipped with a warning (`REQ-PUB-013`). When the slots times five weeks exceed `analytics.limit`, loading warns (`REQ-PUB-178`). |
+| `slots` | list | `[]` | one example slot, Wednesday at `17:00:00`; an installation lists its own in its overlay | Each slot has `day_of_week` (`monday` to `sunday`), `time` (`HH:MM:SS`, 24-hour), an optional `timezone` that defaults to the section's, and an optional `kinds` list: the content kinds the slot accepts (`product`, `tutorial`, or a topic's own kind: `commentary`, `correction`, `reply`). A slot without `kinds` accepts every kind, and a name outside those five loads with a warning. An invalid slot is skipped with a warning (`REQ-PUB-013`). When the slots times five weeks exceed `analytics.limit`, loading warns (`REQ-PUB-178`). |
 
 The number of alternatives suggested on a conflict is fixed at 5 and is not read from the file.
 

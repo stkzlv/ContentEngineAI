@@ -26,7 +26,7 @@ A second post a day also changes what the analytics sweep has to cover. The swee
 
 **The kind of a post.** `src/publisher/content_kind.py` reads the product's `data.json`: the record's `topic_kind` when it has one (`commentary`, `correction`, `reply`), `tutorial` for a topic record without one, and `product` for every other record. A record that cannot be read has no kind and takes any slot, with a warning.
 
-**The slot.** `RecurringSlot` gains `kinds`, a list of kind names, empty by default. A slot with no kinds accepts every kind. A value that is not a list of non-empty names is refused, and the loader skips that slot with a warning, as it does for a bad day or time (`REQ-PUB-013`).
+**The slot.** `RecurringSlot` gains `kinds`, a list of kind names, empty by default. A slot with no kinds accepts every kind. A value that is not a list of non-empty names is refused, and the loader skips that slot with a warning, as it does for a bad day or time (`REQ-PUB-013`). A name outside the five kinds the pipeline writes is kept, because a record can carry another kind, and the loader warns, because a misspelt kind matches no post.
 
 ```yaml
 recurring_schedule:
@@ -41,7 +41,7 @@ recurring_schedule:
 
 **The finder.** `ScheduleManager.get_next_slot` takes the kind and skips a slot that does not accept it. `next_free_slot`, `find_alternatives` and `resolve_conflict` pass it through, so an alternative offered for a conflict is also a slot for that kind. The kind is read only while some slot names kinds (`ScheduleManager.kind_of`), so a schedule without kinds reads no extra file and behaves as before.
 
-**No slot for a kind.** When no slot accepts the kind, the finder raises `NoSlotForKindError`. `single` exits with an error that names `--schedule`; `schedule` counts the product as failed and goes on; the batch counts it as failed. The batch does not fall back to publishing on the spot, which is what it does when every slot is taken: a missing slot is a configuration gap, and an unplanned immediate post is the outcome the feature exists to prevent.
+**No slot for a kind.** When no slot accepts the kind, the finder raises `NoSlotForKindError`. `single` exits with an error that names `--schedule`; `schedule` counts the product as failed and goes on; the batch counts it as failed, before it uploads the video. The batch does not fall back to publishing on the spot, which is what it does when every slot is taken: a missing slot is a configuration gap, and an unplanned immediate post is the outcome the feature exists to prevent.
 
 **The `schedule` cursor.** `schedule` places several videos in one run and moves a cursor past each slot it fills. One cursor for every kind would move a product video past the morning slot of a day whose evening slot a commentary video had just taken. The run keeps one cursor per kind. A dry run also holds the times it has shown, in memory, so two kinds that share an unrestricted slot are not shown at the same time.
 

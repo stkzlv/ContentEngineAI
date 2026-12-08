@@ -10,6 +10,11 @@ logger = logging.getLogger(__name__)
 
 KIND_PRODUCT = "product"
 KIND_TUTORIAL = "tutorial"
+# The kinds the pipeline writes. A record can carry another, so a slot may
+# name one too; the loader warns, because a misspelt kind matches no post.
+KNOWN_KINDS = frozenset(
+    {KIND_PRODUCT, KIND_TUTORIAL, "commentary", "correction", "reply"}
+)
 
 
 def content_kind(record: dict) -> str:
