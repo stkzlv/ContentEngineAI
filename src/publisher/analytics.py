@@ -582,8 +582,15 @@ def _warn_regressed(regressed: list[str], measured: int) -> None:
     )
 
 
-def save_metrics(metrics: list[PostMetrics], outputs_dir: Path) -> list[str]:
+def save_metrics(
+    metrics: list[PostMetrics], outputs_dir: Path, trial: Collection[str] = ()
+) -> list[str]:
     """Write per-post figures, merging each post's row field by field.
+
+    `trial` names the posts the publish history marks as trial reels today;
+    every stored row among them is marked, swept this time or not, since a
+    republish can overwrite the history row before a sweep reaches the post
+    again (REQ-PUB-180).
 
     Not "the later reading wins": past the provider's retention horizon a
     later reading has *less* history behind it, and its absent day-N figures
@@ -623,6 +630,9 @@ def save_metrics(metrics: list[PostMetrics], outputs_dir: Path) -> list[str]:
             if m.views_total is None:
                 regressed.append(m.post_id)
         merged[m.post_id] = _combine(stored, m) if stored else m
+    for post_id in trial:
+        if post_id in merged:
+            merged[post_id] = replace(merged[post_id], trial_reel=True)
 
     # Only when *every* such post went quiet at once. A single post losing its
     # figures is ordinary: past the retention horizon the provider stops
@@ -777,7 +787,7 @@ def _combine(stored: PostMetrics, fresh: PostMetrics) -> PostMetrics:
             stored.views_by_platform, fresh.views_by_platform
         ),
         # Never unmarked: a post does not stop having been a trial.
-        trial_reel=stored.trial_reel or fresh.trial_reel,
+        trial_reel=stored.trial_reel is True or fresh.trial_reel is True,
     )
     return _withdraw_lagged(merged)
 
@@ -907,12 +917,13 @@ def trial_posts(
     return frozenset(marked) | {m.post_id for m in metrics if m.trial_reel is True}
 
 
-def _trial_note(in_window: list[PostMetrics], trial: Collection[str]) -> list[str]:
-    count = sum(m.post_id in trial for m in in_window)
-    if not count:
+def _trial_note(left_out: int) -> list[str]:
+    """The line a section adds for the trial legs it left out, if any."""
+    if not left_out:
         return []
     return [
-        f"  Instagram trial reels left out of the Instagram figures: {count} post(s)"
+        "  Instagram trial reels left out of the Instagram figures: "
+        f"{left_out} post(s)"
     ]
 
 
@@ -1077,7 +1088,12 @@ def readout_by_arm(
             f"  breakouts (day {day} at {breakout_multiple:g}x the pooled median "
             f"{pooled_median:g} or more): {', '.join(parts)}"
         )
-    lines.extend(_trial_note(in_window, trial))
+    if TRIAL_PLATFORM in platforms or TRIAL_PLATFORM in all_platforms:
+        lines.extend(
+            _trial_note(
+                sum(m.post_id in trial for posts in placed.values() for m in posts)
+            )
+        )
     return lines
 
 
@@ -1141,7 +1157,11 @@ def posting_time_readout(
                 )
             lines.append(f"  {platform} day {day} views: {shown}")
     if TRIAL_PLATFORM in platforms:
-        lines.extend(_trial_note(in_window, trial))
+        lines.extend(
+            _trial_note(
+                sum(m.post_id in trial for posts in placed.values() for m in posts)
+            )
+        )
     return lines
 
 
@@ -1185,13 +1205,15 @@ def first_comment_readout(
         for platform, names in variants.items()
         if names
     }
+    left_out = 0
     for m in in_window:
         for (post_id, platform), name in variant_by_leg.items():
             if post_id != m.post_id:
                 continue
-            if platform == TRIAL_PLATFORM and post_id in trial:
-                continue
             legs = placed.setdefault(platform, {}).setdefault(name, [])
+            if platform == TRIAL_PLATFORM and post_id in trial:
+                left_out += 1
+                continue
             figures = _comment_figures(m, platform)
             if figures is not None:
                 legs.append(figures)
@@ -1230,6 +1252,5 @@ def first_comment_readout(
                 for name in names
             )
         lines.append(f"  {platform} comments per 1,000 views: {shown}")
-    if TRIAL_PLATFORM in placed:
-        lines.extend(_trial_note(in_window, trial))
+    lines.extend(_trial_note(left_out))
     return lines

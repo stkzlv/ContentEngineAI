@@ -806,7 +806,6 @@ async def cmd_analytics(
                 logger.warning("No timeline for %s: %s", post_id, exc)
                 continue
             measured = summarize_post(post_id, publish_time(post), rows)
-            measured = replace(measured, trial_reel=post_id in marked)
             # The per-platform figures come from a second call. Its failure
             # keeps the views: an empty dict merges as "nothing new".
             platforms = None
@@ -869,7 +868,7 @@ async def cmd_analytics(
                 attempted,
             )
             sys.exit(1)
-        regressed = save_metrics(metrics, outputs_dir)
+        regressed = save_metrics(metrics, outputs_dir, trial=marked)
         if regressed:
             _record_regression(regressed, len(metrics))
         _sweep_audience(publisher, outputs_dir)

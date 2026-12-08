@@ -85,6 +85,45 @@ class TestTheReachReadout:
 
         assert "day 7 median 120 (n=2)" in _line(lines, "product [3 post(s)]")
 
+    def test_the_pooled_median_and_the_breakouts_leave_the_post_out(self) -> None:
+        line = _line(self._lines(["instagram", "youtube"], trial={"t"}), "breakouts")
+        assert "pooled median 120 or more" in line and "product 0 of 2" in line
+
+        line = _line(self._lines(["instagram", "youtube"]), "breakouts")
+        assert "pooled median 130 or more" in line and "product 1 of 3" in line
+
+    def test_the_note_counts_only_posts_the_section_placed(self) -> None:
+        lines = readout_by_arm(
+            self.POSTS,
+            {"a": "product", "b": "product"},
+            since=None,
+            platforms=["youtube"],
+            breakout_multiple=2.0,
+            trial={"t"},
+        )
+
+        assert NOTE not in "\n".join(lines)
+
+    def test_no_note_where_no_instagram_figure_is_shown(self) -> None:
+        posts = [
+            PostMetrics(
+                post_id=name,
+                published_at="2026-09-20T08:00:00",
+                views_by_platform={"youtube": {"day_2": 5, "day_7": 5}},
+            )
+            for name in ("a", "t")
+        ]
+        lines = readout_by_arm(
+            posts,
+            {"a": "product", "t": "product"},
+            since=None,
+            platforms=["youtube"],
+            breakout_multiple=2.0,
+            trial={"t"},
+        )
+
+        assert NOTE not in "\n".join(lines)
+
     def test_a_trial_outside_the_window_is_not_noted(self) -> None:
         from datetime import datetime
 
@@ -122,6 +161,19 @@ class TestThePostingTimeReadout:
         assert "late median 100 (n=2)" in _line(lines, "youtube day 7 views")
         assert f"{NOTE}: 1 post(s)" in "\n".join(lines)
 
+    def test_the_note_counts_only_posts_with_an_arm(self) -> None:
+        lines = posting_time_readout(
+            [*self.POSTS, _post("t", 900)],
+            self.ARMS,
+            arms=["early", "late"],
+            since=None,
+            platforms=["instagram"],
+            min_posts=1,
+            trial={"t"},
+        )
+
+        assert NOTE not in "\n".join(lines)
+
     def test_the_note_needs_instagram_among_the_platforms(self) -> None:
         assert NOTE not in "\n".join(self._lines(["youtube"], trial={"l2"}))
         assert "late median 475 (n=2)" in _line(
@@ -152,6 +204,30 @@ class TestTheFirstCommentReadout:
 
         assert "claim 5 (n=1)" in _line(lines, "instagram comments per 1,000")
         assert f"{NOTE}: 1 post(s)" in "\n".join(lines)
+
+    def test_the_note_counts_only_legs_that_carry_a_variant(self) -> None:
+        lines = first_comment_readout(
+            [*self.POSTS, _post("u", 100)],
+            self.LEGS,
+            variants={"instagram": ["question", "claim"]},
+            since=None,
+            min_posts=1,
+            trial={"u"},
+        )
+
+        assert NOTE not in "\n".join(lines)
+
+    def test_a_variant_only_trial_legs_carry_still_shows(self) -> None:
+        lines = first_comment_readout(
+            self.POSTS,
+            {("q", "instagram"): "question", ("t", "instagram"): "extra"},
+            variants={},
+            since=None,
+            min_posts=1,
+            trial={"t"},
+        )
+
+        assert "extra n=0, question n=1" in _line(lines, "instagram comments")
 
     def test_with_no_trial_the_leg_is_pooled(self) -> None:
         lines = self._lines()
@@ -235,6 +311,31 @@ class TestTheMark:
         assert trial_posts(stored, {"h"}) == {"t", "h"}
         assert _combine(_post("a", 1), _post("a", 2, trial_reel=True)).trial_reel
 
+    def test_a_sweep_marks_a_stored_post_it_did_not_measure(
+        self, tmp_path: Path
+    ) -> None:
+        save_metrics([_post("old", 900), _post("a", 10)], tmp_path)
+
+        save_metrics([_post("a", 12)], tmp_path, trial={"old", "unknown"})
+
+        stored = {m.post_id: m.trial_reel for m in load_metrics(tmp_path)}
+        assert stored == {"old": True, "a": False}
+
+    @pytest.mark.parametrize("value", ["MANUAL", "true", 1])
+    def test_a_hand_written_mark_that_is_not_true_is_replaced(
+        self, tmp_path: Path, value: object
+    ) -> None:
+        save_metrics([_post("t", 900)], tmp_path)
+        path = tmp_path / "state" / "post_metrics.json"
+        rows = json.loads(path.read_text())
+        rows[0]["trial_reel"] = value
+        path.write_text(json.dumps(rows))
+        assert trial_posts(load_metrics(tmp_path), set()) == frozenset()
+
+        save_metrics([_post("t", 950, trial_reel=True)], tmp_path)
+
+        assert trial_posts(load_metrics(tmp_path), set()) == {"t"}
+
     def test_a_row_stored_before_the_mark_reads_as_no_trial(
         self, tmp_path: Path
     ) -> None:
@@ -309,6 +410,40 @@ class TestTheCommand:
         ranked = {line.split()[0]: line for line in lines if line[:1] in "abt"}
         assert ranked["t"].endswith("  trial")
         assert not ranked["a"].endswith("trial")
+
+    async def test_the_stored_mark_is_read_when_the_history_has_none(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        save_metrics(
+            [_post("a", 10), _post("b", 30), _post("t", 900, trial_reel=True)],
+            tmp_path,
+        )
+        _history(
+            tmp_path,
+            {
+                f"B0TEST000{i}:instagram": {
+                    "product_id": f"B0TEST000{i}",
+                    "post_id": post_id,
+                    "platform": "instagram",
+                }
+                for i, post_id in enumerate("abt", start=1)
+            },
+        )
+        save_registry(
+            [
+                RegistryEntry(f"B0TEST000{i}", "A", "", "", content_format="product")
+                for i in (1, 2, 3)
+            ],
+            tmp_path,
+        )
+
+        with caplog.at_level(logging.INFO):
+            await cmd_analytics(self._args(tmp_path), self._config(), MagicMock())
+
+        lines = [r.getMessage() for r in caplog.records]
+        assert "product 20 (n=2)" in _line(lines, "instagram day 7 median")
+        assert f"{NOTE}: 1 post(s)" in caplog.text
+        assert any(line.startswith("t ") and line.endswith("  trial") for line in lines)
 
     async def test_the_sweep_stores_the_mark(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
