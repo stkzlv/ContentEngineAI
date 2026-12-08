@@ -323,63 +323,62 @@ def _use_phrase_breaks(builder: Any) -> None:
         splitters[index] = _PhraseBoundarySplitter(max_limit, min_limit)
 
 
-# The most the clamp takes off a segment's end: a little over the smoother's
-# base lead. A longer overlap is the hook lead, and the next segment waits.
-_MAX_END_TRIM_SEC = 0.06
+# How long a segment's last word stays on screen before the next segment may
+# replace it, when the next one's start was moved earlier than that.
+_MIN_LAST_WORD_SEC = 0.2
 
 
 class _SegmentEndClamp:
     """Keep two caption segments out of the same frame.
 
-    REQ-VID-171. The timing smoother starts each word a little early and
-    leaves ends alone, so a segment's last word ends after the next segment's
-    first word starts, and pycaps draws both segments until it does. A short
-    overlap is taken off the outgoing segment's end. A longer one, which the
-    hook lead on the opening words creates, would cut a word short, so the
-    incoming segment starts when the outgoing one ends. Words inside a
-    segment keep the overlap that leads the highlight.
+    REQ-VID-171. The timing smoother starts each word early (the opening
+    words much earlier) and holds a sentence's last word, so a segment can
+    end after the next one starts, and pycaps draws both until it does. The
+    two are cut at one point: the next segment's start, but no sooner than
+    `_MIN_LAST_WORD_SEC` after the outgoing segment's last word starts and
+    no later than the outgoing segment's end. Words inside a segment keep
+    the overlap that leads the highlight.
     """
 
     def split(self, document: Any) -> None:
         segments = list(document.segments)
-        trimmed = delayed = 0
+        moved = 0
         for segment, following in zip(segments, segments[1:], strict=False):
-            overlap = segment.time.end - following.time.start
-            if overlap <= 0:
+            if segment.time.end <= following.time.start:
                 continue
-            if (
-                overlap <= _MAX_END_TRIM_SEC
-                and following.time.start > segment.time.start
-            ):
-                self._end_at(segment, following.time.start)
-                trimmed += 1
-            elif following.time.end > segment.time.end:
-                self._start_at(following, segment.time.end)
-                delayed += 1
-        if trimmed or delayed:
-            logger.info(
-                "Caption segments kept apart: %d ended earlier, %d started later",
-                trimmed,
-                delayed,
+            words = segment.get_words()
+            last_start = words[-1].time.start if words else segment.time.start
+            cut = min(
+                segment.time.end,
+                max(following.time.start, last_start + _MIN_LAST_WORD_SEC),
             )
+            if cut >= following.time.end:
+                continue
+            self._end_at(segment, cut)
+            self._start_at(following, cut)
+            moved += 1
+        if moved:
+            logger.info("Caption segment breaks moved to keep two apart: %d", moved)
 
     @staticmethod
-    def _end_at(segment: Any, limit: float) -> None:
-        segment.time.end = limit
+    def _end_at(segment: Any, cut: float) -> None:
+        segment.time.end = cut
         for line in segment.lines:
-            line.time.end = min(line.time.end, limit)
+            line.time.start = min(line.time.start, cut)
+            line.time.end = min(line.time.end, cut)
             for word in line.words:
-                if word.time.end > limit:
-                    word.time.end = max(limit, word.time.start)
+                word.time.start = min(word.time.start, cut)
+                word.time.end = min(word.time.end, cut)
 
     @staticmethod
-    def _start_at(segment: Any, limit: float) -> None:
-        segment.time.start = limit
+    def _start_at(segment: Any, cut: float) -> None:
+        segment.time.start = cut
         for line in segment.lines:
-            line.time.start = max(line.time.start, limit)
+            line.time.start = max(line.time.start, cut)
+            line.time.end = max(line.time.end, cut)
             for word in line.words:
-                if word.time.start < limit:
-                    word.time.start = min(limit, word.time.end)
+                word.time.start = max(word.time.start, cut)
+                word.time.end = max(word.time.end, cut)
 
 
 def _separate_segments(builder: Any) -> None:

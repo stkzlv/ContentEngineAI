@@ -58,8 +58,25 @@ def _ends(document) -> list[tuple[float, float, float]]:
     ]
 
 
+def _spans(document) -> list[tuple[float, float]]:
+    return [(s.time.start, s.time.end) for s in document.segments]
+
+
+def _drawn(document) -> list[tuple[float, float]]:
+    """When pycaps shows each segment: from its earliest clip to its latest."""
+    spans = []
+    for segment in document.segments:
+        times = [segment.time.start, segment.time.end]
+        for line in segment.lines:
+            times += [line.time.start, line.time.end]
+            for word in line.words:
+                times += [word.time.start, word.time.end]
+        spans.append((min(times), max(times)))
+    return spans
+
+
 class TestTheClamp:
-    def test_a_segment_ends_where_the_next_one_starts(self) -> None:
+    def test_a_base_lead_overlap_ends_the_segment_at_the_next_start(self) -> None:
         document = _document(
             [("a", 0.0, 0.34), ("desk", 0.30, 0.64)],
             [("lamp", 0.60, 0.94), ("needs", 0.90, 1.24)],
@@ -68,6 +85,7 @@ class TestTheClamp:
         _clamp(document)
 
         assert _ends(document) == [(0.60, 0.60, 0.60), (1.24, 1.24, 1.24)]
+        assert document.segments[1].time.start == 0.60
 
     def test_words_inside_a_segment_keep_their_overlap(self) -> None:
         document = _document(
@@ -84,63 +102,78 @@ class TestTheClamp:
 
         _clamp(document)
 
-        assert _ends(document)[0] == (0.5, 0.5, 0.5)
+        assert _spans(document) == [(0.0, 0.5), (0.9, 1.2)]
 
-    def test_a_hook_lead_overlap_delays_the_next_segment(self) -> None:
+    def test_a_one_word_opener_stays_for_its_minimum(self) -> None:
+        # The hook lead pulls the second sentence to 0.02 s; the hold keeps
+        # the opener until 0.50 s.
         document = _document(
-            [("Wait.", 0.0, 0.25)], [("Your", 0.02, 0.50), ("lamp", 0.46, 0.80)]
+            [("Wait.", 0.0, 0.50)], [("Your", 0.02, 0.50), ("lamp", 0.46, 0.80)]
         )
 
         _clamp(document)
 
-        assert _ends(document)[0] == (0.25, 0.25, 0.25)
-        following = document.segments[1]
-        first = following.get_words()[0]
-        assert (following.time.start, following.lines[0].time.start) == (0.25, 0.25)
-        assert (first.time.start, first.time.end) == (0.25, 0.50)
+        assert _drawn(document) == [(0.0, 0.2), (0.2, 0.80)]
+        assert document.segments[1].lines[0].time.start == 0.2
+
+    def test_a_held_sentence_end_gives_way_to_the_next_sentence(self) -> None:
+        document = _document([("why.", 5.0, 5.6)], [("Lamps", 5.42, 5.80)])
+
+        _clamp(document)
+
+        assert _drawn(document) == [(5.0, 5.42), (5.42, 5.80)]
 
     def test_two_openers_starting_together_are_kept_apart(self) -> None:
-        document = _document([("Wait.", 0.0, 0.20)], [("Your", 0.0, 0.50)])
+        document = _document([("Wait.", 0.0, 0.15)], [("Your", 0.0, 0.50)])
 
         _clamp(document)
 
-        assert _ends(document)[0] == (0.20, 0.20, 0.20)
-        assert document.segments[1].time.start == 0.20
+        assert _drawn(document) == [(0.0, 0.15), (0.15, 0.50)]
 
-    def test_a_short_overlap_from_one_start_delays_instead_of_emptying(self) -> None:
-        document = _document([("a", 0.60, 0.64)], [("desk", 0.60, 0.94)])
-
-        _clamp(document)
-
-        assert _ends(document)[0] == (0.64, 0.64, 0.64)
-        assert document.segments[1].time.start == 0.64
-
-    def test_a_segment_inside_the_one_before_it_is_left_alone(self) -> None:
-        document = _document([("Everyone", 0.0, 0.90)], [("thinks", 0.10, 0.60)])
-
-        _clamp(document)
-
-        assert _ends(document)[0] == (0.90, 0.90, 0.90)
-        assert document.segments[1].time.start == 0.10
-
-    def test_the_log_counts_each_kind(self, caplog: pytest.LogCaptureFixture) -> None:
+    def test_a_short_first_word_is_not_drawn_before_its_segment(self) -> None:
         document = _document(
-            [("Wait.", 0.0, 0.25)],
-            [("Your", 0.02, 0.64)],
-            [("lamp", 0.60, 0.94)],
-            [("needs", 0.90, 1.24)],
+            [("Wait.", 0.0, 0.50)], [("I", 0.10, 0.16), ("tested", 0.14, 0.90)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(0.0, 0.2), (0.2, 0.90)]
+        short = document.segments[1].get_words()[0]
+        assert (short.time.start, short.time.end) == (0.2, 0.2)
+
+    def test_a_delayed_segment_is_then_kept_from_the_one_after(self) -> None:
+        document = _document(
+            [("Wait.", 0.0, 0.50)], [("Stop.", 0.02, 0.80)], [("Look", 0.30, 1.50)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(0.0, 0.2), (0.2, 0.4), (0.4, 1.50)]
+
+    def test_a_segment_that_would_vanish_is_left_alone(self) -> None:
+        document = _document([("Everyone", 0.0, 0.90)], [("thinks", 0.10, 0.18)])
+
+        _clamp(document)
+
+        assert _spans(document) == [(0.0, 0.90), (0.10, 0.18)]
+
+    def test_the_log_counts_the_breaks_moved(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        document = _document(
+            [("desk", 0.30, 0.64)], [("lamp", 0.60, 0.94)], [("needs", 0.90, 1.24)]
         )
 
         with caplog.at_level("INFO", logger="src.video.pycaps_engine.renderer"):
             _clamp(document)
 
-        assert "2 ended earlier, 1 started later" in caplog.text
+        assert "keep two apart: 2" in caplog.text
 
     def test_nothing_moved_logs_nothing(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level("INFO", logger="src.video.pycaps_engine.renderer"):
             _clamp(_document([("bright.", 0.0, 0.5)], [("Not", 0.9, 1.2)]))
 
-        assert "kept apart" not in caplog.text
+        assert "keep two apart" not in caplog.text
 
 
 class TestTheSwitch:
