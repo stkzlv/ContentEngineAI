@@ -40,3 +40,5 @@ WEBHOOK_EVENT_HISTORY_LIMIT = 1000
 SCHEDULE_MAX_SLOT_SEARCH_ATTEMPTS = 100
 # Multiplier for max attempts when finding alternatives (count * multiplier)
 SCHEDULE_ALTERNATIVE_SEARCH_MULTIPLIER = 10
+# Weeks of posts the provider's per-post timeline still reaches back to
+ANALYTICS_HORIZON_WEEKS = 5

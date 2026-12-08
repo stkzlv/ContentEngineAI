@@ -147,12 +147,18 @@ The same command runs through make: `make publish ARGS="single B0CTTZJRL6 --debu
        - day_of_week: tuesday
          time: "10:00:00"
        # ... one entry per posting slot
+       # Optional: keep a slot for some kinds of content
+       - day_of_week: tuesday
+         time: "18:00:00"
+         kinds: [commentary]
    schedule_validation:
      min_post_spacing_hours: 2
      prevent_duplicates: true
      allow_past_schedules: false
      max_posts_per_day: 10
    ```
+
+   A slot with `kinds` takes only posts of those kinds: `product`, `tutorial`, or a topic's own kind (`commentary`, `correction`, `reply`). A slot without `kinds` takes any post. If you list `kinds` on every slot, a kind that no slot names is not scheduled; give it a slot or pass `--schedule` to `single`.
 
 2. Preview the slots each product would take:
 

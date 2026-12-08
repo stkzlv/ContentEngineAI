@@ -36,6 +36,8 @@ Without `--immediate` or `--schedule`, the publisher schedules each post into th
 4. A product that finds no slot within the search limit (100 slots) counts as failed. The command does not fall back to publishing at once.
 5. It reports the scheduled times and slot assignments.
 
+A slot can list `kinds`, the kinds of content it accepts (`REQ-PUB-175`). A post's kind comes from its record: a topic's own kind (`commentary`, `correction`, `reply`), `tutorial` for a topic without one, and `product` otherwise. The publisher then gives a post the first free slot that accepts its kind, so two kinds posted on one day each keep a time of their own, and a post whose kind no slot accepts fails instead of taking another kind's slot (`REQ-PUB-176`). A time still holds one post, whatever its kind.
+
 What the hour is known to do is modest. YouTube states that "publish time is not known to impact a video's long-term performance" and that publishing when the audience is active "can be beneficial for early viewership" [A, [YouTube Help](https://support.google.com/youtube/answer/141805)]; the Shorts feed "may tune up on the recency of content" [A, [YouTube Help](https://support.google.com/youtube/answer/16559651)]. Best-hour tables from schedulers are correlations across other accounts [B, [Buffer](https://buffer.com/resources/best-time-to-post-social-media/)]. Comparing two hours on an installation's own posts is planned (`REQ-PUB-170`, [design 0042](../design/0042-distribution-experiments.md)).
 
 ### Schedule validation and conflicts

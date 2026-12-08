@@ -14,7 +14,8 @@ from typing import Any
 
 import yaml
 
-from src.publisher.constants import LATE_API_KEY_MIN_LENGTH
+from src.publisher.constants import ANALYTICS_HORIZON_WEEKS, LATE_API_KEY_MIN_LENGTH
+from src.publisher.content_kind import KNOWN_KINDS
 from src.publisher.models import (
     DEFAULT_PLATFORMS,
     AccountConfig,
@@ -383,8 +384,19 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
                         day_of_week=slot_dict.get("day_of_week"),
                         time=slot_dict.get("time"),
                         timezone=slot_dict.get("timezone", default_tz),
+                        kinds=slot_dict.get("kinds") or (),
                     )
                 )
+                unknown = sorted(set(slots[-1].kinds) - KNOWN_KINDS)
+                if unknown:
+                    logger.warning(
+                        "Recurring slot %d of %d names a kind the pipeline "
+                        "does not write (%s); known kinds: %s",
+                        index,
+                        len(slots_data),
+                        ", ".join(unknown),
+                        ", ".join(sorted(KNOWN_KINDS)),
+                    )
             except (ValueError, TypeError, AttributeError) as e:
                 logger.warning(
                     "Skipping recurring slot %d of %d: %s",
@@ -608,6 +620,8 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
             )
         result["analytics_config"] = AnalyticsConfig()
 
+    _warn_when_sweep_is_short(result)
+
     # Remove raw YAML sections (already parsed into objects)
     result.pop("recurring_schedule", None)
     result.pop("schedule_validation", None)
@@ -620,6 +634,29 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
     # PublisherConfig (don't pop)
 
     return result
+
+
+def _warn_when_sweep_is_short(result: dict[str, Any]) -> None:
+    """Warn when the slots post more than the analytics sweep measures.
+
+    A post past `analytics.limit` is never measured, and its day-2 and day-7
+    figures cannot be read once the provider's timeline stops reaching it.
+    """
+    schedule = result.get("schedule_config")
+    if schedule is None or not schedule.enabled:
+        return
+    scheduled = len(schedule.slots) * ANALYTICS_HORIZON_WEEKS
+    limit = result["analytics_config"].limit
+    if scheduled > limit:
+        logger.warning(
+            "analytics.limit is %d, but the %d recurring slots put %d posts "
+            "inside the %d weeks the provider keeps: raise it to at least %d",
+            limit,
+            len(schedule.slots),
+            scheduled,
+            ANALYTICS_HORIZON_WEEKS,
+            scheduled,
+        )
 
 
 def _parse_accounts(config: dict[str, Any]) -> dict[str, Any]:

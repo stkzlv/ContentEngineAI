@@ -208,6 +208,16 @@ async def run_publishing_phase(
             video_errors: list[str] = []
 
             try:
+                # Before the upload: a kind no slot accepts fails the product
+                # here, and publishing it on the spot would put it out at an
+                # unplanned time.
+                kind = None
+                if schedule_manager is not None and occupied_slot_times is not None:
+                    kind = schedule_manager.kind_of(
+                        product_id, batch_config.outputs_dir
+                    )
+                    schedule_manager.require_slot_for(kind)
+
                 # Upload video once
                 logger.info("[%s/%s] Uploading video...", idx, total_attempted)
                 media_id = await publisher.upload_media(video_path)
@@ -238,7 +248,11 @@ async def run_publishing_phase(
                     try:
                         product_schedule_time, product_slot_index = (
                             schedule_manager.next_free_slot(
-                                product_id, datetime.now(UTC), 0, occupied_slot_times
+                                product_id,
+                                datetime.now(UTC),
+                                0,
+                                occupied_slot_times,
+                                kind,
                             )
                         )
                     except ValueError:

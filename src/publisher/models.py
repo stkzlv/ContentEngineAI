@@ -1096,15 +1096,32 @@ class RecurringSlot:
         day_of_week: Day name (monday, tuesday, etc.) - lowercase
         time: Time in HH:MM:SS format (24-hour)
         timezone: IANA timezone name (e.g., "UTC", "America/New_York")
+        kinds: Content kinds the slot accepts; empty accepts every kind
 
     """
 
     day_of_week: str
     time: str
     timezone: str
+    kinds: tuple[str, ...] | list[str] | str = ()
+
+    def accepts(self, kind: str | None) -> bool:
+        """Whether a post of `kind` may take this slot; None is any kind."""
+        return kind is None or not self.kinds or kind in self.kinds
 
     def __post_init__(self):
         """Post-initialization validation."""
+        # A bare string would otherwise be read letter by letter.
+        if isinstance(self.kinds, str) or not all(
+            isinstance(kind, str) and kind.strip() for kind in self.kinds
+        ):
+            raise ValueError(
+                f"kinds must be a list of non-empty strings, got {self.kinds!r}"
+            )
+        object.__setattr__(
+            self, "kinds", tuple(kind.strip().lower() for kind in self.kinds)
+        )
+
         # Validate day_of_week
         valid_days = {
             "monday",
@@ -1413,6 +1430,7 @@ class ScheduleConfig:
                     "day_of_week": slot.day_of_week,
                     "time": slot.time,
                     "timezone": slot.timezone,
+                    "kinds": list(slot.kinds),
                 }
                 for slot in self.slots
             ],

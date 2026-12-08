@@ -13,6 +13,11 @@ recurring_schedule:
       time: "18:00:00"
     - day_of_week: friday
       time: "18:00:00"
+    # Optional `kinds`: the slot takes only these kinds of content
+    # (product, tutorial, commentary, correction, reply).
+    # - day_of_week: friday
+    #   time: "12:00:00"
+    #   kinds: [commentary]
 
 link_in_bio:
   enabled: false

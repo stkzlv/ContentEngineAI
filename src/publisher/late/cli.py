@@ -74,6 +74,7 @@ from src.publisher.product_registry import (
 from src.publisher.publish_modes import accounts_for_platforms
 from src.publisher.registry import create_publisher_from_config
 from src.publisher.schedule import (
+    NoSlotForKindError,
     ScheduleManager,
     parse_schedule_time,
     record_scheduled_posts,
@@ -984,8 +985,15 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
                 occupied_slot_times = await schedule_mgr.build_occupancy(publisher, now)
                 try:
                     schedule_time, slot_index = schedule_mgr.next_free_slot(
-                        product_id, now, 0, occupied_slot_times
+                        product_id,
+                        now,
+                        0,
+                        occupied_slot_times,
+                        schedule_mgr.kind_of(product_id, outputs_dir),
                     )
+                except NoSlotForKindError as e:
+                    logger.error("%s; pass --schedule or add the kind to a slot", e)
+                    sys.exit(1)
                 except ValueError:
                     logger.error("Could not find available slot within search range")
                     sys.exit(1)
@@ -1145,6 +1153,21 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
             sys.exit(1)
 
 
+def _log_slot_kinds(slots) -> None:
+    """List each recurring slot with its kinds, when any slot names one."""
+    if not any(slot.kinds for slot in slots):
+        return
+    for index, slot in enumerate(slots):
+        logger.info(
+            "Slot %d: %s %s %s, kinds: %s",
+            index,
+            slot.day_of_week,
+            slot.time,
+            slot.timezone,
+            ", ".join(slot.kinds) or "any",
+        )
+
+
 async def cmd_calendar(
     args: argparse.Namespace, config, session: aiohttp.ClientSession
 ):
@@ -1161,6 +1184,7 @@ async def cmd_calendar(
 
     # Create schedule manager
     schedule_mgr = ScheduleManager(schedule_path=_schedule_path(args))
+    _log_slot_kinds(config.schedule_config.slots)
 
     # The local file is only as current as the paths that write it. Show
     # the provider's own count beside it so a gap is visible rather than

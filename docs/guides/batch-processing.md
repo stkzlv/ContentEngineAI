@@ -576,7 +576,7 @@ A run that names its inputs removes only those, and a run carrying both kinds re
 
 **Publishing Configuration**: Publishing behavior is controlled by `config/publisher.yaml` (see [the publisher reference](../reference/publisher.md#configuration-file) for details):
 - `immediate_publish: false` enables auto-scheduling
-- `recurring_schedule.slots` defines available time slots
+- `recurring_schedule.slots` defines available time slots; a slot with `kinds` takes only those kinds of content, and a product whose kind no slot accepts fails rather than publishing at once
 - `cleanup.enabled: true` removes product directories after successful publish, once `keep_published_days` has passed and, with `verify_before_delete`, every leg is live or scheduled
 - `link_in_bio.enabled` (off in the bundled config) adds the affiliate link to the bio page after each publish
 

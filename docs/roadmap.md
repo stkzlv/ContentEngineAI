@@ -42,9 +42,9 @@ Stop a run after the script, edit it, and resume, with every later step followin
 
 ### H.5 Slots per content kind (Next)
 
-A recurring slot names a content kind, so an additional post never takes the main kind's slot. Until then, an additional post takes an explicit `--schedule` time. More than one post a day also needs the analytics sweep sized to it (`REQ-PUB-081`).
+A recurring slot names a content kind, so an additional post never takes the main kind's slot. More than one post a day also needs the analytics sweep sized to it (`REQ-PUB-081`). #897, [design 0043](design/0043-slots-per-content-kind.md). Shipped: `kinds` on a slot, and a warning when the slots outrun `analytics.limit`.
 
-**Done when:** two kinds scheduled on one day each land in their own slot. #897.
+**Done when:** two kinds scheduled on one day each land in their own slot.
 
 ### H.6 Narrator rules apart from the profile
 
@@ -335,7 +335,7 @@ Most of the feature surface is built. What stands between the pre-production lin
 
 **Roadmap items in scope**
 - Every Phase 0 item.
-- Every Phase H item except H.5, and every Phase 1, 2 and 3 item, except the optional experiments (1.4, 1.8, 1.11, 1.12, 1.13, 1.14, 2.5, 3.8 and 3.9), which ship behind switches and are enabled only on measured results.
+- Every Phase H item, and every Phase 1, 2 and 3 item, except the optional experiments (1.4, 1.8, 1.11, 1.12, 1.13, 1.14, 2.5, 3.8 and 3.9), which ship behind switches and are enabled only on measured results.
 - At least half of Phase 4 shipped or in review.
 - Phase 6 is out of scope.
 
