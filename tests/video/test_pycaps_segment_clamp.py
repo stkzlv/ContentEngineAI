@@ -1,8 +1,7 @@
-"""A caption segment ends where the next one starts (REQ-VID-171).
+"""Two pycaps caption segments are kept out of the same frame (REQ-VID-171).
 
-The timing smoother starts each word 0.04 s early and leaves ends alone, so
-the last word of a segment ended after the first word of the next one began,
-and pycaps drew both segments for one frame.
+The timing smoother starts words early and holds a sentence's last word, so
+a segment could end after the next one started, and pycaps drew both.
 """
 
 from __future__ import annotations
