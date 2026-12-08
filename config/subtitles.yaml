@@ -171,9 +171,11 @@ subtitle_settings:
     # its number of lines.
     phrase_line_breaks: true
 
-    # End a caption segment where the next one starts (REQ-VID-171): the
-    # timing smoother leaves a word ending 0.04 s after the next word starts,
-    # and across a segment break pycaps drew both segments for one frame.
+    # Keep two caption segments out of the same frame (REQ-VID-171): the
+    # timing smoother leaves a word ending after the next word starts, and
+    # across a segment break pycaps drew both segments. An overlap of up to
+    # 0.06 s comes off the outgoing segment; a longer one (the hook lead)
+    # delays the incoming segment instead.
     separate_segments: true
 
     # Caption motion (REQ-VID-155): an entrance runs at most 0.25 s, and a

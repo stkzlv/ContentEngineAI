@@ -26,9 +26,11 @@ def _document(*segments: list[tuple[str, float, float]]):
     """A pycaps document shaped as the phrase splitter leaves it."""
     document = pycaps_common.Document()
     for words in segments:
-        time = pycaps_common.TimeFragment(start=words[0][1], end=words[-1][2])
-        segment = pycaps_common.Segment(time=time)
-        line = pycaps_common.Line(time=time)
+        start, end = words[0][1], words[-1][2]
+        segment = pycaps_common.Segment(
+            time=pycaps_common.TimeFragment(start=start, end=end)
+        )
+        line = pycaps_common.Line(time=pycaps_common.TimeFragment(start=start, end=end))
         line.words.set_all(
             [
                 pycaps_common.Word(
@@ -84,22 +86,61 @@ class TestTheClamp:
 
         assert _ends(document)[0] == (0.5, 0.5, 0.5)
 
-    def test_a_next_segment_starting_first_does_not_empty_this_one(self) -> None:
-        document = _document([("Everyone", 0.10, 0.40)], [("thinks", 0.05, 0.60)])
+    def test_a_hook_lead_overlap_delays_the_next_segment(self) -> None:
+        document = _document(
+            [("Wait.", 0.0, 0.25)], [("Your", 0.02, 0.50), ("lamp", 0.46, 0.80)]
+        )
 
         _clamp(document)
 
-        assert _ends(document)[0] == (0.40, 0.40, 0.40)
+        assert _ends(document)[0] == (0.25, 0.25, 0.25)
+        following = document.segments[1]
+        first = following.get_words()[0]
+        assert (following.time.start, following.lines[0].time.start) == (0.25, 0.25)
+        assert (first.time.start, first.time.end) == (0.25, 0.50)
 
-    def test_each_clamp_is_logged_once(self, caplog: pytest.LogCaptureFixture) -> None:
+    def test_two_openers_starting_together_are_kept_apart(self) -> None:
+        document = _document([("Wait.", 0.0, 0.20)], [("Your", 0.0, 0.50)])
+
+        _clamp(document)
+
+        assert _ends(document)[0] == (0.20, 0.20, 0.20)
+        assert document.segments[1].time.start == 0.20
+
+    def test_a_short_overlap_from_one_start_delays_instead_of_emptying(self) -> None:
+        document = _document([("a", 0.60, 0.64)], [("desk", 0.60, 0.94)])
+
+        _clamp(document)
+
+        assert _ends(document)[0] == (0.64, 0.64, 0.64)
+        assert document.segments[1].time.start == 0.64
+
+    def test_a_segment_inside_the_one_before_it_is_left_alone(self) -> None:
+        document = _document([("Everyone", 0.0, 0.90)], [("thinks", 0.10, 0.60)])
+
+        _clamp(document)
+
+        assert _ends(document)[0] == (0.90, 0.90, 0.90)
+        assert document.segments[1].time.start == 0.10
+
+    def test_the_log_counts_each_kind(self, caplog: pytest.LogCaptureFixture) -> None:
         document = _document(
-            [("desk", 0.30, 0.64)], [("lamp", 0.60, 0.94)], [("needs", 0.90, 1.24)]
+            [("Wait.", 0.0, 0.25)],
+            [("Your", 0.02, 0.64)],
+            [("lamp", 0.60, 0.94)],
+            [("needs", 0.90, 1.24)],
         )
 
         with caplog.at_level("INFO", logger="src.video.pycaps_engine.renderer"):
             _clamp(document)
 
-        assert "next one's start: 2" in caplog.text
+        assert "2 ended earlier, 1 started later" in caplog.text
+
+    def test_nothing_moved_logs_nothing(self, caplog: pytest.LogCaptureFixture) -> None:
+        with caplog.at_level("INFO", logger="src.video.pycaps_engine.renderer"):
+            _clamp(_document([("bright.", 0.0, 0.5)], [("Not", 0.9, 1.2)]))
+
+        assert "kept apart" not in caplog.text
 
 
 class TestTheSwitch:
@@ -122,6 +163,9 @@ class TestTheSwitch:
         template_splitter = object()
 
         assert _build(monkeypatch, tmp_path, [template_splitter]) == [template_splitter]
+
+    def test_the_model_default_is_off(self) -> None:
+        assert PycapsSettings().separate_segments is False
 
     def test_the_shipped_config_turns_it_on(self) -> None:
         import yaml

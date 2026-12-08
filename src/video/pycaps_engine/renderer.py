@@ -323,32 +323,63 @@ def _use_phrase_breaks(builder: Any) -> None:
         splitters[index] = _PhraseBoundarySplitter(max_limit, min_limit)
 
 
+# The most the clamp takes off a segment's end: a little over the smoother's
+# base lead. A longer overlap is the hook lead, and the next segment waits.
+_MAX_END_TRIM_SEC = 0.06
+
+
 class _SegmentEndClamp:
-    """End each caption segment no later than the next one starts.
+    """Keep two caption segments out of the same frame.
 
     REQ-VID-171. The timing smoother starts each word a little early and
     leaves ends alone, so a segment's last word ends after the next segment's
-    first word starts, and pycaps draws both segments for that frame. Only
-    the last word of a segment moves; words inside a segment keep the overlap
-    that leads the highlight.
+    first word starts, and pycaps draws both segments until it does. A short
+    overlap is taken off the outgoing segment's end. A longer one, which the
+    hook lead on the opening words creates, would cut a word short, so the
+    incoming segment starts when the outgoing one ends. Words inside a
+    segment keep the overlap that leads the highlight.
     """
 
     def split(self, document: Any) -> None:
         segments = list(document.segments)
-        clamped = 0
+        trimmed = delayed = 0
         for segment, following in zip(segments, segments[1:], strict=False):
-            limit = following.time.start
-            if segment.time.end <= limit or limit <= segment.time.start:
+            overlap = segment.time.end - following.time.start
+            if overlap <= 0:
                 continue
-            segment.time.end = limit
-            for line in segment.lines:
-                line.time.end = min(line.time.end, limit)
-                for word in line.words:
-                    if word.time.end > limit:
-                        word.time.end = max(limit, word.time.start)
-            clamped += 1
-        if clamped:
-            logger.info("Caption segments ended at the next one's start: %d", clamped)
+            if (
+                overlap <= _MAX_END_TRIM_SEC
+                and following.time.start > segment.time.start
+            ):
+                self._end_at(segment, following.time.start)
+                trimmed += 1
+            elif following.time.end > segment.time.end:
+                self._start_at(following, segment.time.end)
+                delayed += 1
+        if trimmed or delayed:
+            logger.info(
+                "Caption segments kept apart: %d ended earlier, %d started later",
+                trimmed,
+                delayed,
+            )
+
+    @staticmethod
+    def _end_at(segment: Any, limit: float) -> None:
+        segment.time.end = limit
+        for line in segment.lines:
+            line.time.end = min(line.time.end, limit)
+            for word in line.words:
+                if word.time.end > limit:
+                    word.time.end = max(limit, word.time.start)
+
+    @staticmethod
+    def _start_at(segment: Any, limit: float) -> None:
+        segment.time.start = limit
+        for line in segment.lines:
+            line.time.start = max(line.time.start, limit)
+            for word in line.words:
+                if word.time.start < limit:
+                    word.time.start = min(limit, word.time.end)
 
 
 def _separate_segments(builder: Any) -> None:

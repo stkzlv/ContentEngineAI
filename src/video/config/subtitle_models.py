@@ -468,10 +468,12 @@ class PycapsSettings(BaseModel):
     separate_segments: bool = Field(
         default=False,
         description=(
-            "End each caption segment no later than the next one starts. The "
-            "timing smoother leaves a word ending just after the next word "
-            "starts, and across a segment break pycaps draws both segments "
-            "for that frame. Words inside a segment are not moved."
+            "Keep two caption segments out of the same frame. The timing "
+            "smoother leaves a word ending after the next word starts, and "
+            "across a segment break pycaps draws both segments. A short "
+            "overlap comes off the outgoing segment's end; a longer one, "
+            "from the hook lead, delays the incoming segment's start. Words "
+            "inside a segment are not moved."
         ),
     )
     max_entrance_sec: float | None = Field(
