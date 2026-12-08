@@ -49,7 +49,7 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 
 ## As built
 
-**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171), **first-comment variants (REQ-PUB-172)**, their readout (REQ-PUB-173) **trial reels (REQ-PUB-174)** and the **turn by sentence (REQ-CNT-199)** are built.
+**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171), **first-comment variants (REQ-PUB-172)**, their readout (REQ-PUB-173), **trial reels (REQ-PUB-174)** and the **turn by sentence (REQ-CNT-199)** are built.
 
 - The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
 - Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
@@ -75,6 +75,9 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - The publish history keeps the strategy as `trial_reel` on the Instagram row only; a leg that was no trial has no such key.
 - The provider's post record carries `isTrialReel` and `trialGraduationStrategy`, which state what the post was created with. Neither says whether the reel has since been shared with followers, so the history can't follow graduation.
 - The analytics readouts still count a trial leg like any other Instagram leg.
+- `turn_by_sentence` sits with the seconds targets, so a variant overrides it the same way and the record's `targets` carries it. It takes a whole number of 1 or more; `true` and `2.0` are refused at load.
+- The position is read once, when the script is labelled: `turn_sentence` is the labelled sentence's number and `sentence_misses` holds the miss, both in the script-shape record the render-choices row carries. It doesn't wait for the voiceover, as the measured seconds do, and it is recorded with no target set, so positions can be compared before a target is chosen. A failed labelling call records neither.
+- A turn at the target sentence is no miss; one sentence later is.
 
 ## Alternatives considered
 
@@ -82,9 +85,6 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - **Separate slots per arm.** Works with no code, but the slot list then encodes the experiment and nothing records which arm a post was in.
 - **A first-comment A/B through `metadata.json` by hand.** Possible today (REQ-PUB-161); nothing records the variant, so the readout can't group by it.
 - **Graduating a trial reel from the publisher.** The provider documents no call for it; the strategy field covers the automatic case.
-- `turn_by_sentence` sits with the seconds targets, so a variant overrides it the same way and the record's `targets` carries it. It takes a whole number of 1 or more; `true` and `2.0` are refused at load.
-- The position is read once, when the script is labelled: `turn_sentence` is the labelled sentence's number and `sentence_misses` holds the miss, both in the script-shape record the render-choices row carries. It doesn't wait for the voiceover, as the measured seconds do, and it is recorded with no target set, so positions can be compared before a target is chosen. A failed labelling call records neither.
-- A turn at the target sentence is no miss; one sentence later is.
 
 ## Rollout
 
