@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.268.1] - 2026-12-08
+
+### Fixed
+
+- The music-duck and music-lift tests no longer fail intermittently: they took the music leg through a filter graph whose output length varied from run to run, and each generated audio file is checked for its length where it is written.
+
 ## [0.268.0] - 2026-12-08
 
 ### Fixed
