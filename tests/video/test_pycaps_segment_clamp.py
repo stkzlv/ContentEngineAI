@@ -74,6 +74,11 @@ def _drawn(document) -> list[tuple[float, float]]:
     return spans
 
 
+def _flat(spans: list[tuple[float, float]]) -> list[float]:
+    """The spans' times in one list, for an approximate comparison."""
+    return [time for span in spans for time in span]
+
+
 class TestTheClamp:
     def test_a_base_lead_overlap_ends_the_segment_at_the_next_start(self) -> None:
         document = _document(
@@ -155,6 +160,121 @@ class TestTheClamp:
         _clamp(document)
 
         assert _spans(document) == [(0.0, 0.90), (0.10, 0.18)]
+
+    def test_a_tight_sentence_boundary_does_not_delay_the_next_caption(self) -> None:
+        # The outgoing segment has had its time, so only its last word's
+        # readable minimum holds the next caption back.
+        document = _document(
+            [("Do", 4.70, 5.00), ("it.", 5.00, 5.34)], [("Lamps", 5.10, 5.50)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(4.70, 5.10), (5.10, 5.50)]
+
+    def test_the_last_word_keeps_a_readable_minimum(self) -> None:
+        document = _document(
+            [("a", 0.0, 0.30), ("desk", 0.30, 0.64)], [("lamp", 0.32, 0.90)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(0.0, 0.40), (0.40, 0.90)]
+
+    def test_an_incoming_segment_is_not_cut_below_a_readable_length(self) -> None:
+        # Cutting "go" and "on" at 1.20 would draw "on" for 0.02 s, so "go"
+        # gives up part of its 0.2 s.
+        document = _document(
+            [("go", 1.00, 1.30)], [("on", 1.10, 1.22)], [("then", 1.18, 1.60)]
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(1.00, 1.12), (1.12, 1.22), (1.22, 1.60)])
+        )
+
+    def test_an_earlier_cut_does_not_leave_a_segment_over_its_neighbours(
+        self,
+    ) -> None:
+        # "Wait." starts at 0.2 after its own cut, and its 0.2 s would leave
+        # "Look" 0.07 s.
+        document = _document(
+            [("No.", 0.0, 0.35)],
+            [("Wait.", 0.0, 0.55)],
+            [("Look", 0.11, 0.47)],
+            [("at", 0.48, 0.84), ("this", 0.90, 1.26)],
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(0.0, 0.2), (0.2, 0.37), (0.37, 0.47), (0.48, 1.26)])
+        )
+
+    @pytest.mark.parametrize("offset", [0.0, 0.2, 1.0])
+    def test_an_incoming_segment_left_exactly_the_minimum_is_cut(
+        self, offset: float
+    ) -> None:
+        # 0.5 - 0.4 is a hair under 0.1 in floating point.
+        document = _document(
+            [("go", offset, offset + 0.30)], [("on", offset + 0.10, offset + 0.30)]
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(offset, offset + 0.20), (offset + 0.20, offset + 0.30)])
+        )
+
+    def test_a_pair_that_cannot_both_be_readable_is_left_alone(self) -> None:
+        # "on" would need a cut at 1.03, and "go" has had 0.03 s by then. The
+        # segment after it is still kept apart from "go".
+        document = _document(
+            [("go", 1.00, 1.30)], [("on", 1.01, 1.13)], [("then", 1.12, 1.60)]
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(1.00, 1.20), (1.01, 1.13), (1.20, 1.60)])
+        )
+
+    def test_a_short_incoming_segment_is_cut_at_its_own_start(self) -> None:
+        # The cut takes nothing from "ok", so its length is no reason to
+        # leave the two drawn together.
+        document = _document([("lamp", 0.0, 0.50)], [("ok", 0.46, 0.55)])
+
+        _clamp(document)
+
+        assert _drawn(document) == [(0.0, 0.46), (0.46, 0.55)]
+
+    def test_the_earlier_cut_is_measured_from_the_last_word(self) -> None:
+        document = _document(
+            [("a", 0.0, 0.30), ("desk", 0.30, 0.70)],
+            [("on", 0.34, 0.50)],
+            [("then", 0.50, 0.90)],
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(0.0, 0.40), (0.40, 0.50), (0.50, 0.90)])
+        )
+
+    def test_the_earlier_cut_is_refused_inside_the_last_words_minimum(self) -> None:
+        # "on" would need a cut at 0.35, 0.05 s into "desk".
+        document = _document(
+            [("a", 0.0, 0.30), ("desk", 0.30, 0.70)],
+            [("on", 0.34, 0.45)],
+            [("then", 0.50, 0.90)],
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(0.0, 0.50), (0.34, 0.45), (0.50, 0.90)])
+        )
 
     def test_the_log_counts_the_breaks_moved(
         self, caplog: pytest.LogCaptureFixture
