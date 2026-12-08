@@ -135,7 +135,7 @@ Instagram shows a trial reel to people who don't follow the account, and reports
 
 The choice is per post as well as per installation: `instagram_trial_reel` in a post's `metadata.json` turns the trial on for one post while the switch is off, or keeps one post out while it is on. The publish history records the strategy on the Instagram row as `trial_reel`.
 
-Two limits follow from what the provider exposes. It has no call to share a trial reel with followers, so under `MANUAL` that step happens in the Instagram app. And its post record states only what the post was created with, so the history can't tell a trial that has been shared from one that hasn't. A trial leg's views come from a different audience than an ordinary leg's, and the analytics readouts don't yet separate the two.
+Two limits follow from what the provider exposes. It has no call to share a trial reel with followers, so under `MANUAL` that step happens in the Instagram app. And its post record states only what the post was created with, so the history can't tell a trial that has been shared from one that hasn't. A trial leg's views come from a different audience than an ordinary leg's, so the `--by-arm` readout leaves it out of its Instagram figures and says how many posts it left out; the figures summed over a post's platforms still count it.
 
 ## Blob retention
 
