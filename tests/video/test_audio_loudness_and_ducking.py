@@ -34,14 +34,48 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+_FIXTURE_SEC = 12.0
+_DURATION_SLACK_SEC = 0.25
+
+
 def _config():
     from src.video.config import load_video_config_modular
 
     return load_video_config_modular()
 
 
-def _run(args: list[str]) -> None:
-    subprocess.run(args, check=True, capture_output=True)
+def _duration(path: Path) -> float:
+    probe = ["ffprobe", "-v", "error", "-show_entries", "format=duration"]
+    proc = subprocess.run(
+        [*probe, "-of", "csv=p=0", str(path)], capture_output=True, text=True
+    )
+    try:
+        return float(proc.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def _run(args: list[str], out: Path | None = None, seconds: float = 0.0) -> None:
+    """Run ffmpeg; with `out`, fail unless it holds `seconds` of audio.
+
+    A fixture file once came out short with exit 0, and the failure surfaced
+    later in a measurement that read past its end (#801). Checking each file
+    where it is written names the command that produced it.
+    """
+    proc = subprocess.run(args, capture_output=True, text=True)
+    command = " ".join(args)
+    if proc.returncode != 0:
+        raise AssertionError(
+            f"ffmpeg exit {proc.returncode}: {command}\n{proc.stderr[-2000:]}"
+        )
+    if out is None:
+        return
+    got = _duration(out)
+    if got < seconds - _DURATION_SLACK_SEC:
+        raise AssertionError(
+            f"{out.name} is {got:.2f}s, expected {seconds:.2f}s (ffmpeg exit 0, "
+            f"#801): {command}\n{proc.stderr[-2000:]}"
+        )
 
 
 def _tone(path: Path, freq: int, gain_db: float, duration: float = 12.0) -> Path:
@@ -66,7 +100,9 @@ def _tone(path: Path, freq: int, gain_db: float, duration: float = 12.0) -> Path
             "-af",
             f"volume=18dB,volume={gain_db}dB",
             str(path),
-        ]
+        ],
+        path,
+        duration,
     )
     return path
 
@@ -95,9 +131,27 @@ def _voice_with_a_gap(path: Path) -> Path:
             "-af",
             "volume=18dB,volume=-6dB,volume=enable='between(t,4,8)':volume=0.0001",
             str(path),
-        ]
+        ],
+        path,
+        _FIXTURE_SEC,
     )
     return path
+
+
+def _music_leg(filters: list[str], music: str, voice: str) -> tuple[list[str], str]:
+    """The graph up to the mix, with the voice muted and mixed back in.
+
+    Taking the music label alone and sending the voice to `anullsink` gave a
+    file of a random length, 4.5 to 12 s over twelve runs of one command
+    (#801). Mixed with the muted voice, the leg has the voice's length.
+    """
+    isolated = list(itertools.takewhile(lambda f: "amix" not in f, filters))
+    isolated.append(f"{voice}volume=0[a_voice_muted]")
+    isolated.append(
+        f"[a_voice_muted]{music}amix=inputs=2:duration=first:"
+        "dropout_transition=0:normalize=0[a_music_leg]"
+    )
+    return isolated, "[a_music_leg]"
 
 
 def _render(tmp_path: Path, voice: Path, music: Path, filters, label) -> Path:
@@ -117,7 +171,9 @@ def _render(tmp_path: Path, voice: Path, music: Path, filters, label) -> Path:
             "-map",
             label,
             str(out),
-        ]
+        ],
+        out,
+        _FIXTURE_SEC,
     )
     return out
 
@@ -125,10 +181,9 @@ def _render(tmp_path: Path, voice: Path, music: Path, filters, label) -> Path:
 def _measure(args: list[str], pattern: str) -> float:
     """Run an ffmpeg measurement and return the number `pattern` captures.
 
-    Under the parallel suite this measurement has gone missing intermittently,
-    with only ffmpeg's banner in stderr; the cause is still open (#801). A run
-    that died on a signal is retried once; any other miss fails with the
-    return code and the end of stderr, which the banner no longer crowds out.
+    A run that died on a signal is retried once; any other miss fails with
+    the return code and the end of stderr. The intermittent miss in #801 was
+    a short input file, which `_run` reports where the file is written.
     """
     cmd = ["ffmpeg", "-hide_banner", "-nostats", *args, "-f", "null", "-"]
     for _ in range(2):
@@ -312,15 +367,9 @@ class TestTheDuck:
         music = _tone(tmp_path / "music.wav", 600, -12)
         filters, _ = AudioFilterBuilder(config).build_audio_filters(0, 1, 12.0)
 
-        # Take the music leg alone, so the measured level is the duck and not
-        # the narration sitting on top of it. The split's other output has to
-        # go somewhere or the graph will not bind.
-        #
-        # Everything before the mix, rather than a blocklist of filter names:
-        # a blocklist dropped `amix` while keeping the `aresample` that reads
-        # its output, leaving a dangling label.
-        isolated = list(itertools.takewhile(lambda f: "amix" not in f, filters))
-        isolated.append("[a_voice_mix]anullsink")
+        # The music leg alone, so the measured level is the duck and not the
+        # narration sitting on top of it.
+        isolated, label = _music_leg(filters, "[a_music_ducked]", "[a_voice_mix]")
         out = tmp_path / "music_ducked.wav"
         _run(
             [
@@ -335,9 +384,11 @@ class TestTheDuck:
                 "-filter_complex",
                 ";".join(isolated),
                 "-map",
-                "[a_music_ducked]",
+                label,
                 str(out),
-            ]
+            ],
+            out,
+            _FIXTURE_SEC,
         )
         return out
 
@@ -465,3 +516,28 @@ class TestTheMeasurementHelper:
             pytest.raises(AssertionError, match="ffmpeg exit -9"),
         ):
             _measure(["-i", "x"], r"mean_volume:\s*(-?[\d.]+)")
+
+
+class TestAFixtureFileIsCheckedWhereItIsWritten:
+    """#801: a short file with exit 0 names the command that wrote it."""
+
+    def _sine(self, path: Path, seconds: float) -> list[str]:
+        spec = f"sine=frequency=200:duration={seconds}:sample_rate=44100"
+        return ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", spec, str(path)]
+
+    def test_a_short_file_fails_with_its_command(self, tmp_path):
+        out = tmp_path / "short.wav"
+        with pytest.raises(AssertionError, match=r"short\.wav is 4\.\d+s.*duration=4"):
+            _run(self._sine(out, 4), out, 12.0)
+
+    def test_a_full_length_file_passes(self, tmp_path):
+        out = tmp_path / "full.wav"
+        _run(self._sine(out, 12), out, 12.0)
+
+    def test_a_missing_file_counts_as_empty(self, tmp_path):
+        with pytest.raises(AssertionError, match=r"absent\.wav is 0\.00s"):
+            _run(self._sine(tmp_path / "other.wav", 1), tmp_path / "absent.wav", 1.0)
+
+    def test_a_failed_command_is_reported_with_its_exit(self, tmp_path):
+        with pytest.raises(AssertionError, match="ffmpeg exit"):
+            _run(["ffmpeg", "-v", "error", "-i", str(tmp_path / "none.wav"), "-"])
