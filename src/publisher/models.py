@@ -1756,6 +1756,9 @@ class FirstCommentConfig:
             required, so a script-derived template still renders for a
             product with no affiliate link.
         move_hashtags_to_comment: Move hashtags from caption to comment
+        variants: Map of platform name to named alternative templates; a
+            platform listed here draws one per product in place of its
+            `platforms` template (REQ-PUB-172).
         correction_template: A correction's first comment (REQ-PUB-166), with
             {original_title} and {original_url}; without a URL yet the
             title alone is posted.
@@ -1766,6 +1769,32 @@ class FirstCommentConfig:
     platforms: dict[str, str] = field(default_factory=dict)
     correction_template: str = "Corrects: {original_title} {original_url}"
     move_hashtags_to_comment: bool = False
+    variants: dict[str, dict[str, str]] = field(default_factory=dict)
+
+    def __post_init__(self):
+        """Refuse a variants map that isn't platform -> name -> template."""
+        # A bare `variants:` key, or a platform with its names commented
+        # out, loads as None: read it as no variants, not as a bad section.
+        raw: Any = self.variants
+        variants = {} if raw is None else raw
+        if not isinstance(variants, dict):
+            raise ValueError(
+                f"first_comment.variants must map a platform to named "
+                f"templates, got {variants!r}"
+            )
+        self.variants = {p: n for p, n in variants.items() if n is not None}
+        for platform, named in self.variants.items():
+            if not isinstance(named, dict) or not all(
+                isinstance(name, str)
+                and name.strip()
+                and isinstance(template, str)
+                and template.strip()
+                for name, template in named.items()
+            ):
+                raise ValueError(
+                    f"first_comment.variants.{platform} must map each name "
+                    f"to a template, got {named!r}"
+                )
 
 
 @dataclass

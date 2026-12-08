@@ -21,7 +21,11 @@ from src.publisher.constants import (
     SCHEDULE_MAX_SLOT_SEARCH_ATTEMPTS,
 )
 from src.publisher.content_kind import content_kind_for
-from src.publisher.first_comment import build_first_comment, resolve_correction_links
+from src.publisher.first_comment import (
+    build_first_comment,
+    resolve_correction_links,
+    sent_variants,
+)
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.metadata import METADATA_PLATFORM_ORDER
 from src.publisher.models import (
@@ -1343,6 +1347,7 @@ class ScheduleManager:
         outputs_dir: Path,
         link_in_bio_config: LinkInBioConfig | None,
         time_arm: str | None = None,
+        first_comment_variants: dict[str, str] | None = None,
     ) -> None:
         """Local tracking, registry and the bio link, before cleanup.
 
@@ -1359,6 +1364,9 @@ class ScheduleManager:
                     leg_post_id,
                     outputs_dir,
                     time_arm=time_arm,
+                    first_comment_variant=(first_comment_variants or {}).get(
+                        leg_platform
+                    ),
                 )
             except OSError as track_error:
                 logger.error(
@@ -1435,18 +1443,19 @@ class ScheduleManager:
             platform_metas, titles, carries_affiliate = self._captions_for(
                 video, product_id, platforms
             )
+            correction_links = (
+                await resolve_correction_links(
+                    publisher, product_id, outputs_dir, [p.value for p in platforms]
+                )
+                if outputs_dir
+                else None
+            )
             first_comments = self._first_comments_for(
                 publisher,
                 platforms,
                 product_id,
                 outputs_dir,
-                correction_links=(
-                    await resolve_correction_links(
-                        publisher, product_id, outputs_dir, [p.value for p in platforms]
-                    )
-                    if outputs_dir
-                    else None
-                ),
+                correction_links=correction_links,
             )
 
             post = (
@@ -1478,6 +1487,13 @@ class ScheduleManager:
                     outputs_dir,
                     link_in_bio_config,
                     time_arm=self.arm_name_at(next_time),
+                    first_comment_variants=sent_variants(
+                        getattr(publisher, "first_comment_config", None),
+                        list(first_comments),
+                        product_id,
+                        outputs_dir,
+                        correction_links,
+                    ),
                 )
 
             if cleanup_manager:

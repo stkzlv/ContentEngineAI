@@ -344,6 +344,7 @@ The Lnk.Bio protocol is described in [the Lnk.Bio API notes](lnkbio-api.md).
 | `enabled` | bool | `false` | `true` | Post a first comment on each YouTube and Instagram post. TikTok is always skipped. |
 | `move_hashtags_to_comment` | bool | `false` | | Move Instagram hashtags from the caption into the comment, as `{hashtags}`. |
 | `platforms` | map | `{}` | see below | Platform name to comment template. |
+| `variants` | map | `{}` | | Platform name to a map of variant name to template. A platform listed here draws one variant per product, the same on every run, uses it in place of the platform's `platforms` template, and records its name as `first_comment_variant` in the publish history. A post with its own `first_comment` and a correction take no variant. Names and templates are non-empty text. An empty `variants` key, or a platform with no names under it, counts as no variants; a malformed map is refused with a warning and the whole `first_comment` section falls back to its defaults (REQ-PUB-172). |
 | `correction_template` | str | `Corrects: {original_title} {original_url}` | same | A correction's first comment, used instead of the platform template: the corrected post's title from the product registry and its URL on that platform, read from the provider through the publish history. Without a URL yet (the original still scheduled) it posts the title alone and logs a warning. A post's own `first_comment` still wins (REQ-PUB-166). |
 
 Bundled templates: `{closing_line}` for both `youtube` and `instagram`. An installation with a bio link sets its own Instagram template in `config/publisher.private.yaml`, such as the product title followed by a link-in-bio pointer.
@@ -479,7 +480,7 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 
 | File | Contents |
 |---|---|
-| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, and `time_arm` where the slot took a posting-time arm), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
+| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, `time_arm` where the slot took a posting-time arm, and `first_comment_variant` where the platform's comment used a variant), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
 | `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
 | `post_metrics.json` | Figures captured by `analytics`, merged per field. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |

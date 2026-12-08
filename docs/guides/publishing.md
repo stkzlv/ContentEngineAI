@@ -313,6 +313,21 @@ poetry run python -m src.publisher.late calendar list \
 
 The list is the local schedule. When the provider holds a different number of upcoming posts, the command warns with both counts.
 
+## Compare first-comment templates
+
+To compare what a platform's first comment says, list named templates for it in your publisher config or its overlay:
+
+```yaml
+first_comment:
+  enabled: true
+  variants:
+    youtube:
+      question: "{closing_line}"
+      claim: "Agree or disagree?"
+```
+
+Each product draws one of the names, the same on every run, and the publisher posts that template in place of the platform's entry in `first_comment.platforms`. The publish history records the name in the platform's row as `first_comment_variant`. A post that sets its own `first_comment` in `metadata.json` and a correction take no variant. Adding or removing a name changes the draw for posts not yet published.
+
 ## Check delivery and first comments
 
 The provider reports a post accepted, not delivered, and a first comment can fail without an error. After a batch goes live:

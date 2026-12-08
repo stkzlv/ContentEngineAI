@@ -49,7 +49,7 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 
 ## As built
 
-**Posting-time arms (REQ-PUB-170)** and their readout (REQ-PUB-171) are built; the other parts are not.
+**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171) and **first-comment variants (REQ-PUB-172)** are built; the other parts are not.
 
 - The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
 - Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
@@ -60,6 +60,11 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - The readout groups posts by the recorded arm name, read from the publish history and then the local schedule. Arms are listed in configured order, then any name only the records carry, so an arm that has left the config still counts until `--since` leaves its posts out. Two slots that use one arm name are read as one arm.
 - The minimum is counted per platform and per day, on the posts that hold that day's figure: day 2 prints its medians as soon as every arm has the count, without waiting for day 7. One arm alone prints its counts and no median.
 - Every platform is compared on views, labelled as views. The provider exposes engaged views on none, so the comparison follows impressions more than the choice to watch.
+- A first-comment variant is drawn per product and platform (`first_comment_variant`): an MD5 of the product id, a fixed salt and the platform name picks from the variant names in sorted order, the method of the script-structure draw with its own salt. The order the names are listed in changes no draw; adding or removing a name changes the draws of posts still ahead, and recorded posts keep the name they went out under.
+- The two platforms draw independently, so a product's variant on one platform says nothing about the other.
+- A platform that lists variants uses them in place of its `first_comment.platforms` template; to keep that template in the comparison, list it as a variant.
+- The name is recorded only for a platform whose payload carried a comment. A variant whose data was missing built none and records none, so the readout counts only comments that were sent. The provider can still drop a comment it accepted (`verify-comments`, REQ-PUB-044).
+- The name is kept in the publish history only, per platform row, since the local schedule holds one entry for all of a post's platforms.
 
 ## Alternatives considered
 
