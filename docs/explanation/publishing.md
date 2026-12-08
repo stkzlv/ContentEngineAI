@@ -194,6 +194,8 @@ The trade is deliberate. A missing figure is visible and can be excluded; a quie
 
 A post is placed in an arm through its product's registry row. Posts the readout can't place are counted and named rather than dropped, so a gap in the labelling shows up beside the result (`REQ-PUB-151`). Per-platform medians and the breakout rate follow as secondary lines: both arms can sit on the same floor while one of them breaks out more often, which the median can't see (`REQ-PUB-152`).
 
+The same readout compares posting-time arms, per platform rather than summed, since the hour an audience is active differs by platform. It prints no median for a day until every arm has `analytics.min_posts_per_arm` posts with that day's figure: on a small channel a median over a handful of posts moves with one of them, and a number on the screen gets read as a result (`REQ-PUB-171`).
+
 ### Reading a blank figure
 
 Three causes produce a blank, and `timeline_end` alone doesn't separate them: a post that aged past the retention horizon before its first sweep looks the same as one with a silent leg. Read `lagged_cutoff_days` in `outputs/state/post_metrics.json` first; it names the cutoffs a leg was silent for. Failing that, `timeline_end` earlier than the cutoff means the window hadn't closed when the sweep ran, and at or past it with no marker means the retained rows begin after the cutoff.

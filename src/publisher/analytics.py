@@ -904,6 +904,29 @@ def _views_on(m: PostMetrics, platforms: list[str], day: int) -> int | None:
     return total
 
 
+def _in_window(
+    metrics: list[PostMetrics], since: datetime | None, until: datetime | None
+) -> tuple[list[PostMetrics], int, int]:
+    """The posts published from `since` through the day `until` names.
+
+    Returns them with the count left out on each side. A post with no
+    readable date is outside any bound that is set.
+    """
+    # `until` is a day: a post published any time on it is in the window.
+    end = None if until is None else until + timedelta(days=1)
+    earlier = later = 0
+    in_window = []
+    for m in metrics:
+        when = _parse_date(m.published_at)
+        if since is not None and (when is None or when < since):
+            earlier += 1
+        elif end is not None and (when is None or when >= end):
+            later += 1
+        else:
+            in_window.append(m)
+    return in_window, earlier, later
+
+
 def _verdict(ratio: float) -> str:
     if ratio >= PROCEED_RATIO:
         return "reach holds: proceed"
@@ -933,18 +956,7 @@ def readout_by_arm(
     no arm are counted and named rather than silently dropped; posts before
     `since` or after the day `until` names are counted in the header.
     """
-    # `until` is a day: a post published any time on it is in the window.
-    end = None if until is None else until + timedelta(days=1)
-    earlier = later = 0
-    in_window = []
-    for m in metrics:
-        when = _parse_date(m.published_at)
-        if since is not None and (when is None or when < since):
-            earlier += 1
-        elif end is not None and (when is None or when >= end):
-            later += 1
-        else:
-            in_window.append(m)
+    in_window, earlier, later = _in_window(metrics, since, until)
     unplaced = [m.post_id for m in in_window if arm_by_post.get(m.post_id) is None]
     placed = {
         arm: [m for m in in_window if arm_by_post.get(m.post_id) == arm]
@@ -1025,4 +1037,65 @@ def readout_by_arm(
             f"  breakouts (day {day} at {breakout_multiple:g}x the pooled median "
             f"{pooled_median:g} or more): {', '.join(parts)}"
         )
+    return lines
+
+
+def posting_time_readout(
+    metrics: list[PostMetrics],
+    arm_by_post: dict[str, str],
+    *,
+    arms: Sequence[str],
+    since: datetime | None,
+    platforms: list[str],
+    min_posts: int,
+    until: datetime | None = None,
+) -> list[str]:
+    """Day-N view medians by posting-time arm, per platform (REQ-PUB-171).
+
+    `arms` names the configured arms, so one that has no post yet still
+    counts; an arm only the records name follows them. A platform's day-N
+    line prints medians once every arm has `min_posts` posts with that
+    figure, and the counts alone until then: a median over a handful of
+    posts reads as a result and is not one. Nothing is printed when no arm
+    is configured and no post in the window carries one.
+    """
+    in_window, _, _ = _in_window(metrics, since, until)
+    placed: dict[str, list[PostMetrics]] = {arm: [] for arm in arms}
+    for m in in_window:
+        arm = arm_by_post.get(m.post_id)
+        if arm:
+            placed.setdefault(arm, []).append(m)
+    names = [*arms, *sorted(set(placed) - set(arms))]
+    if not names:
+        return []
+    lines = [
+        "Posting-time readout by arm"
+        + (f" since {since.date().isoformat()}" if since else "")
+        + (f" until {until.date().isoformat()}" if until else "")
+        + ": "
+        + ", ".join(f"{arm} {len(placed[arm])} post(s)" for arm in names)
+    ]
+    for platform in platforms:
+        for day in LAUNCH_DAYS:
+            values = {
+                arm: [
+                    v
+                    for m in placed[arm]
+                    if (v := _views_on(m, [platform], day)) is not None
+                ]
+                for arm in names
+            }
+            if len(names) < 2:
+                shown = f"{names[0]} n={len(values[names[0]])}; one arm, no comparison"
+            elif any(len(v) < min_posts for v in values.values()):
+                shown = (
+                    ", ".join(f"{arm} n={len(values[arm])}" for arm in names)
+                    + f"; no comparison below {min_posts} post(s) per arm"
+                )
+            else:
+                shown = ", ".join(
+                    f"{arm} median {_fmt(_median(values[arm]))} (n={len(values[arm])})"
+                    for arm in names
+                )
+            lines.append(f"  {platform} day {day} views: {shown}")
     return lines

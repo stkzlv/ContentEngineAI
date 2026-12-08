@@ -32,6 +32,7 @@ from late import LateError, LateRateLimitError
 from src.publisher.analytics import (
     duration_band,
     load_metrics,
+    posting_time_readout,
     publish_time,
     quality_metrics,
     rank_by_durability,
@@ -252,6 +253,56 @@ def _log_arm_readout(
         breakout_multiple=analytics_config.breakout_multiple,
     ):
         logger.info("%s", line)
+
+
+def _log_posting_time_readout(
+    outputs_dir: Path,
+    since: datetime | None,
+    analytics_config,
+    slots,
+    until: datetime | None = None,
+) -> None:
+    """The posting-time section of the `--by-arm` readout (REQ-PUB-171)."""
+    arms = list(dict.fromkeys(arm.name for slot in slots for arm in slot.time_arms))
+    for line in posting_time_readout(
+        load_metrics(outputs_dir),
+        _load_time_arm_map(outputs_dir),
+        arms=arms,
+        since=since,
+        until=until,
+        platforms=analytics_config.readout_platforms,
+        min_posts=analytics_config.min_posts_per_arm,
+    ):
+        logger.info("%s", line)
+
+
+def _load_time_arm_map(outputs_dir: Path) -> dict[str, str]:
+    """Map post id to the posting-time arm recorded for it (best effort).
+
+    From publish_history.json, then schedule.json, for the reason
+    `_load_product_map` reads both: a `--force` republish overwrites the
+    history row, and the schedule keeps one entry per post.
+    """
+    from src.publisher.tracking import get_tracking_path
+
+    out: dict[str, str] = {}
+    try:
+        posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
+        for value in posts.values():
+            if value.get("post_id") and value.get("time_arm"):
+                out[value["post_id"]] = value["time_arm"]
+    except (OSError, KeyError, ValueError, AttributeError):
+        pass
+    try:
+        schedule = json.loads(
+            durable_state_path(outputs_dir, "schedule.json").read_text()
+        )["entries"]
+        for entry in schedule:
+            if entry.get("post_id") and entry.get("time_arm"):
+                out.setdefault(entry["post_id"], entry["time_arm"])
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
+        pass
+    return out
 
 
 def _load_product_map(outputs_dir: Path) -> dict[str, str]:
@@ -708,6 +759,13 @@ async def cmd_analytics(
             outputs_dir,
             args.since,
             config.analytics_config,
+            until=args.until,
+        )
+        _log_posting_time_readout(
+            outputs_dir,
+            args.since,
+            config.analytics_config,
+            config.schedule_config.slots,
             until=args.until,
         )
 

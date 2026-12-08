@@ -479,6 +479,8 @@ Day-2 and day-7 figures can be captured only while a post is inside the provider
 
    The readout prints the median day-2 and day-7 views per arm over `analytics.readout_platforms`, the topic-over-product ratio with its verdict, the median durability ratio per arm, the ids of posts it could not place, then per-platform medians and breakout counts that do not change the verdict.
 
+   Where a slot lists `time_arms`, the same command ends with the posting-time section: the post count per arm, then one line per platform and day with each arm's median views. A line shows counts and no medians until every arm has `analytics.min_posts_per_arm` posts (default 10) with that day's figure, so two arms on one weekly slot need about 20 weeks. The figures are views, which follow how widely a platform showed the post; read a difference as a lead, not a result.
+
 2. Install the daily timer:
 
    ```bash
