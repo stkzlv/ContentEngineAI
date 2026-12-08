@@ -323,9 +323,12 @@ def _use_phrase_breaks(builder: Any) -> None:
         splitters[index] = _PhraseBoundarySplitter(max_limit, min_limit)
 
 
-# How long a segment's last word stays on screen before the next segment may
-# replace it, when the next one's start was moved earlier than that.
-_MIN_LAST_WORD_SEC = 0.2
+# How long a segment stays on screen before the next one may replace it, when
+# the next one's start was moved earlier than that.
+_MIN_SEGMENT_SEC = 0.2
+# The shortest time a word or a segment is readable: what a cut leaves the
+# outgoing segment's last word and the incoming segment.
+_MIN_READABLE_SEC = 0.1
 
 
 class _SegmentEndClamp:
@@ -334,31 +337,44 @@ class _SegmentEndClamp:
     REQ-VID-171. The timing smoother starts each word early (the opening
     words much earlier) and holds a sentence's last word, so a segment can
     end after the next one starts, and pycaps draws both until it does. The
-    two are cut at one point: the next segment's start, but no sooner than
-    `_MIN_LAST_WORD_SEC` after the outgoing segment's last word starts and
-    no later than the outgoing segment's end. Words inside a segment keep
-    the overlap that leads the highlight.
+    two are cut at one point: the next segment's start, but not before the
+    outgoing segment has had `_MIN_SEGMENT_SEC` and its last word
+    `_MIN_READABLE_SEC`, and no later than the outgoing segment's end. A pair
+    whose cut would leave the incoming segment under `_MIN_READABLE_SEC` is
+    left alone. Words inside a segment keep the overlap that leads the
+    highlight.
     """
 
     def split(self, document: Any) -> None:
         segments = list(document.segments)
         moved = 0
-        for segment, following in zip(segments, segments[1:], strict=False):
-            if segment.time.end <= following.time.start:
-                continue
-            words = segment.get_words()
-            last_start = words[-1].time.start if words else segment.time.start
-            cut = min(
-                segment.time.end,
-                max(following.time.start, last_start + _MIN_LAST_WORD_SEC),
-            )
-            if cut >= following.time.end:
-                continue
-            self._end_at(segment, cut)
-            self._start_at(following, cut)
-            moved += 1
+        for index, segment in enumerate(segments):
+            # A pair left alone still leaves this segment over the one after.
+            for following in segments[index + 1 :]:
+                if segment.time.end <= following.time.start:
+                    break
+                cut = self._cut(segment, following)
+                if cut is None:
+                    continue
+                self._end_at(segment, cut)
+                self._start_at(following, cut)
+                moved += 1
+                break
         if moved:
             logger.info("Caption segment breaks moved to keep two apart: %d", moved)
+
+    @staticmethod
+    def _cut(segment: Any, following: Any) -> float | None:
+        """Where two overlapping segments are cut, or None to leave them."""
+        words = segment.get_words()
+        last_start = words[-1].time.start if words else segment.time.start
+        floor = max(
+            segment.time.start + _MIN_SEGMENT_SEC, last_start + _MIN_READABLE_SEC
+        )
+        cut = min(segment.time.end, max(following.time.start, floor))
+        if following.time.end - cut < _MIN_READABLE_SEC:
+            return None
+        return float(cut)
 
     @staticmethod
     def _end_at(segment: Any, cut: float) -> None:

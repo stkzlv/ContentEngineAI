@@ -156,6 +156,44 @@ class TestTheClamp:
 
         assert _spans(document) == [(0.0, 0.90), (0.10, 0.18)]
 
+    def test_a_tight_sentence_boundary_does_not_delay_the_next_caption(self) -> None:
+        # The outgoing segment has had its time, so only its last word's
+        # readable minimum holds the next caption back.
+        document = _document(
+            [("Do", 4.70, 5.00), ("it.", 5.00, 5.34)], [("Lamps", 5.10, 5.50)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(4.70, 5.10), (5.10, 5.50)]
+
+    def test_the_last_word_keeps_a_readable_minimum(self) -> None:
+        document = _document(
+            [("a", 0.0, 0.30), ("desk", 0.30, 0.64)], [("lamp", 0.32, 0.90)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(0.0, 0.40), (0.40, 0.90)]
+
+    def test_an_incoming_segment_is_not_cut_below_a_readable_length(self) -> None:
+        # Cutting "go" and "on" at 1.20 would draw "on" for 0.02 s, so that
+        # pair is left alone and "go" is cut against the segment after it.
+        document = _document(
+            [("go", 1.00, 1.30)], [("on", 1.10, 1.22)], [("then", 1.18, 1.60)]
+        )
+
+        _clamp(document)
+
+        assert _drawn(document) == [(1.00, 1.20), (1.10, 1.22), (1.22, 1.60)]
+
+    def test_an_incoming_segment_left_a_readable_length_is_cut(self) -> None:
+        document = _document([("go", 1.00, 1.30)], [("on", 1.10, 1.32)])
+
+        _clamp(document)
+
+        assert _drawn(document) == [(1.00, 1.20), (1.20, 1.32)]
+
     def test_the_log_counts_the_breaks_moved(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
