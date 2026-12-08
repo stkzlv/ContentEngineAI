@@ -30,6 +30,7 @@ from dotenv import load_dotenv
 from late import LateError, LateRateLimitError
 
 from src.publisher.analytics import (
+    TRIAL_PLATFORM,
     duration_band,
     first_comment_readout,
     load_metrics,
@@ -42,6 +43,7 @@ from src.publisher.analytics import (
     segment_quality,
     summarize_post,
     timeline_resource,
+    trial_posts,
 )
 from src.publisher.audience import (
     instagram_profile_views_per_1k,
@@ -231,6 +233,7 @@ def _log_arm_readout(
     since: datetime | None,
     analytics_config,
     until: datetime | None = None,
+    trial: frozenset[str] = frozenset(),
 ) -> None:
     """The reach-test readout over stored metrics (REQ-PUB-150)."""
     from src.publisher.product_registry import load_registry
@@ -252,6 +255,7 @@ def _log_arm_readout(
         until=until,
         platforms=analytics_config.readout_platforms,
         breakout_multiple=analytics_config.breakout_multiple,
+        trial=trial,
     ):
         logger.info("%s", line)
 
@@ -262,6 +266,7 @@ def _log_posting_time_readout(
     analytics_config,
     slots,
     until: datetime | None = None,
+    trial: frozenset[str] = frozenset(),
 ) -> None:
     """The posting-time section of the `--by-arm` readout (REQ-PUB-171)."""
     arms = list(dict.fromkeys(arm.name for slot in slots for arm in slot.time_arms))
@@ -273,6 +278,7 @@ def _log_posting_time_readout(
         until=until,
         platforms=analytics_config.readout_platforms,
         min_posts=analytics_config.min_posts_per_arm,
+        trial=trial,
     ):
         logger.info("%s", line)
 
@@ -283,6 +289,7 @@ def _log_first_comment_readout(
     analytics_config,
     first_comment_config,
     until: datetime | None = None,
+    trial: frozenset[str] = frozenset(),
 ) -> None:
     """The first-comment section of the `--by-arm` readout (REQ-PUB-173)."""
     for line in first_comment_readout(
@@ -295,6 +302,7 @@ def _log_first_comment_readout(
         since=since,
         until=until,
         min_posts=analytics_config.min_posts_per_arm,
+        trial=trial,
     ):
         logger.info("%s", line)
 
@@ -328,6 +336,30 @@ def _load_variant_map(outputs_dir: Path) -> dict[tuple[str, str], str]:
             and name
         ):
             out[(post_id, platform)] = name
+    return out
+
+
+def _load_trial_posts(outputs_dir: Path) -> set[str]:
+    """The posts whose Instagram history row is marked a trial reel.
+
+    From publish_history.json alone: the schedule keeps one entry per post,
+    not per platform, so it holds no mark. Values are checked as text, since
+    the file can be edited by hand.
+    """
+    from src.publisher.tracking import get_tracking_path
+
+    try:
+        posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
+        rows = list(posts.values())
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
+        return set()
+    out: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict) or row.get("platform") != TRIAL_PLATFORM:
+            continue
+        post_id, mark = row.get("post_id"), row.get("trial_reel")
+        if isinstance(post_id, str) and post_id and isinstance(mark, str) and mark:
+            out.add(post_id)
     return out
 
 
@@ -748,6 +780,7 @@ async def cmd_analytics(
         attempted = len(posts[:limit])
         quota = _YouTubeQuota()
         stored = {m.post_id: m for m in load_metrics(outputs_dir)}
+        marked = _load_trial_posts(outputs_dir)
         for post in posts[:limit]:
             post_id = post.get("id") or post.get("_id")
             if not post_id:
@@ -773,6 +806,7 @@ async def cmd_analytics(
                 logger.warning("No timeline for %s: %s", post_id, exc)
                 continue
             measured = summarize_post(post_id, publish_time(post), rows)
+            measured = replace(measured, trial_reel=post_id in marked)
             # The per-platform figures come from a second call. Its failure
             # keeps the views: an empty dict merges as "nothing new".
             platforms = None
@@ -842,12 +876,15 @@ async def cmd_analytics(
         logger.info("Captured metrics for %d post(s) in %s", len(metrics), outputs_dir)
 
     _log_quality_segments(outputs_dir, config.analytics_config.duration_bands_sec)
+    # The stored rows too: a mark outlives the history row it came from.
+    trial = trial_posts(load_metrics(outputs_dir), _load_trial_posts(outputs_dir))
     if args.by_arm:
         _log_arm_readout(
             outputs_dir,
             args.since,
             config.analytics_config,
             until=args.until,
+            trial=trial,
         )
         _log_posting_time_readout(
             outputs_dir,
@@ -855,6 +892,7 @@ async def cmd_analytics(
             config.analytics_config,
             config.schedule_config.slots,
             until=args.until,
+            trial=trial,
         )
         _log_first_comment_readout(
             outputs_dir,
@@ -862,18 +900,20 @@ async def cmd_analytics(
             config.analytics_config,
             config.first_comment_config,
             until=args.until,
+            trial=trial,
         )
 
     logger.info("%-26s %8s %8s %8s %10s", "post", "day2", "day7", "total", "durability")
     for m in rank_by_durability(metrics):
         ratio = "-" if m.durability_ratio is None else f"{m.durability_ratio:.2f}"
         logger.info(
-            "%-26s %8s %8s %8s %10s",
+            "%-26s %8s %8s %8s %10s%s",
             m.post_id[:26],
             m.views_day_2 if m.views_day_2 is not None else "-",
             m.views_day_7 if m.views_day_7 is not None else "-",
             m.views_total if m.views_total is not None else "-",
             ratio,
+            "  trial" if m.post_id in trial else "",
         )
 
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.276.0] - 2026-12-08
+
+### Added
+
+- `analytics --by-arm` leaves an Instagram trial reel out of every Instagram figure it prints (the per-platform medians, the posting-time medians, the first-comment rate, and a gate that counts Instagram) and says how many posts it left out; the ranking marks such a post `trial`, and the mark is kept with the post's stored figures.
+
 ## [0.275.0] - 2026-12-08
 
 ### Added

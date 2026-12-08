@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -149,6 +149,9 @@ class PostMetrics:
     # count only the platforms a protocol names (REQ-PUB-149). None when that
     # platform had no row by the cutoff.
     views_by_platform: dict[str, dict[str, int | None]] = field(default_factory=dict)
+    # The Instagram leg went out as a trial reel (REQ-PUB-180). Kept here
+    # because a republish overwrites the history row that says so.
+    trial_reel: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -773,6 +776,8 @@ def _combine(stored: PostMetrics, fresh: PostMetrics) -> PostMetrics:
         views_by_platform=_combine_quality(
             stored.views_by_platform, fresh.views_by_platform
         ),
+        # Never unmarked: a post does not stop having been a trial.
+        trial_reel=stored.trial_reel or fresh.trial_reel,
     )
     return _withdraw_lagged(merged)
 
@@ -888,13 +893,41 @@ def _median(values: Sequence[float]) -> float | None:
     return (ordered[mid - 1] + ordered[mid]) / 2
 
 
-def _views_on(m: PostMetrics, platforms: list[str], day: int) -> int | None:
+TRIAL_PLATFORM = "instagram"
+
+
+def trial_posts(
+    metrics: Iterable[PostMetrics], marked: Iterable[str]
+) -> frozenset[str]:
+    """The posts whose Instagram leg was a trial reel (REQ-PUB-180).
+
+    `marked` is what the publish history says today; the stored mark covers a
+    post whose history row a republish has since overwritten.
+    """
+    return frozenset(marked) | {m.post_id for m in metrics if m.trial_reel is True}
+
+
+def _trial_note(in_window: list[PostMetrics], trial: Collection[str]) -> list[str]:
+    count = sum(m.post_id in trial for m in in_window)
+    if not count:
+        return []
+    return [
+        f"  Instagram trial reels left out of the Instagram figures: {count} post(s)"
+    ]
+
+
+def _views_on(
+    m: PostMetrics, platforms: list[str], day: int, trial: Collection[str] = ()
+) -> int | None:
     """A post's day-N views on the named platforms, or None if any is missing.
 
     A post missing one platform's figure is left out rather than counted on
     the others: a partial sum ranks it below an identical post for a reason
-    that is not reach.
+    that is not reach. A trial reel's Instagram figure counts as missing: it
+    was shown to a different audience (REQ-PUB-180).
     """
+    if TRIAL_PLATFORM in platforms and m.post_id in trial:
+        return None
     total = 0
     for platform in platforms:
         value = m.views_by_platform.get(platform, {}).get(f"day_{day}")
@@ -947,6 +980,7 @@ def readout_by_arm(
     platforms: list[str],
     breakout_multiple: float,
     until: datetime | None = None,
+    trial: Collection[str] = (),
 ) -> list[str]:
     """The reach-test readout: day-N medians by format arm and their ratio.
 
@@ -978,7 +1012,9 @@ def readout_by_arm(
         parts = []
         for day in LAUNCH_DAYS:
             values = [
-                v for m in posts if (v := _views_on(m, platforms, day)) is not None
+                v
+                for m in posts
+                if (v := _views_on(m, platforms, day, trial)) is not None
             ]
             medians[(arm, day)] = _median(values)
             parts.append(
@@ -1013,7 +1049,9 @@ def readout_by_arm(
         parts = []
         for arm, posts in placed.items():
             values = [
-                v for m in posts if (v := _views_on(m, [platform], day)) is not None
+                v
+                for m in posts
+                if (v := _views_on(m, [platform], day, trial)) is not None
             ]
             parts.append(f"{arm} {_fmt(_median(values))} (n={len(values)})")
         lines.append(f"  {platform} day {day} median: {', '.join(parts)}")
@@ -1021,7 +1059,7 @@ def readout_by_arm(
         v
         for posts in placed.values()
         for m in posts
-        if (v := _views_on(m, platforms, day)) is not None
+        if (v := _views_on(m, platforms, day, trial)) is not None
     ]
     pooled_median = _median(pooled)
     if pooled_median:
@@ -1029,7 +1067,9 @@ def readout_by_arm(
         parts = []
         for arm, posts in placed.items():
             values = [
-                v for m in posts if (v := _views_on(m, platforms, day)) is not None
+                v
+                for m in posts
+                if (v := _views_on(m, platforms, day, trial)) is not None
             ]
             hits = sum(v >= threshold for v in values)
             parts.append(f"{arm} {hits} of {len(values)}")
@@ -1037,6 +1077,7 @@ def readout_by_arm(
             f"  breakouts (day {day} at {breakout_multiple:g}x the pooled median "
             f"{pooled_median:g} or more): {', '.join(parts)}"
         )
+    lines.extend(_trial_note(in_window, trial))
     return lines
 
 
@@ -1049,6 +1090,7 @@ def posting_time_readout(
     platforms: list[str],
     min_posts: int,
     until: datetime | None = None,
+    trial: Collection[str] = (),
 ) -> list[str]:
     """Day-N view medians by posting-time arm, per platform (REQ-PUB-171).
 
@@ -1081,7 +1123,7 @@ def posting_time_readout(
                 arm: [
                     v
                     for m in placed[arm]
-                    if (v := _views_on(m, [platform], day)) is not None
+                    if (v := _views_on(m, [platform], day, trial)) is not None
                 ]
                 for arm in names
             }
@@ -1098,6 +1140,8 @@ def posting_time_readout(
                     for arm in names
                 )
             lines.append(f"  {platform} day {day} views: {shown}")
+    if TRIAL_PLATFORM in platforms:
+        lines.extend(_trial_note(in_window, trial))
     return lines
 
 
@@ -1122,6 +1166,7 @@ def first_comment_readout(
     since: datetime | None,
     min_posts: int,
     until: datetime | None = None,
+    trial: Collection[str] = (),
 ) -> list[str]:
     """Comments per 1,000 views by first-comment variant (REQ-PUB-173).
 
@@ -1143,6 +1188,8 @@ def first_comment_readout(
     for m in in_window:
         for (post_id, platform), name in variant_by_leg.items():
             if post_id != m.post_id:
+                continue
+            if platform == TRIAL_PLATFORM and post_id in trial:
                 continue
             legs = placed.setdefault(platform, {}).setdefault(name, [])
             figures = _comment_figures(m, platform)
@@ -1183,4 +1230,6 @@ def first_comment_readout(
                 for name in names
             )
         lines.append(f"  {platform} comments per 1,000 views: {shown}")
+    if TRIAL_PLATFORM in placed:
+        lines.extend(_trial_note(in_window, trial))
     return lines
