@@ -171,6 +171,13 @@ subtitle_settings:
     # its number of lines.
     phrase_line_breaks: true
 
+    # Keep two caption segments out of the same frame (REQ-VID-171): the
+    # timing smoother starts words early and holds a sentence's last word, so
+    # a segment could end after the next one started, and pycaps drew both.
+    # Both are cut at the next segment's start, but no sooner than 0.2 s into
+    # the outgoing segment's last word.
+    separate_segments: true
+
     # Caption motion (REQ-VID-155): an entrance runs at most 0.25 s, and a
     # caption leaves with a hard cut or a fade of at most 0.08 s, per
     # docs/explanation/captions.md. `explosive` ships a 0.4 s slide-in and a

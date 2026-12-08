@@ -465,6 +465,16 @@ class PycapsSettings(BaseModel):
             "pycaps' greedy wrap by width."
         ),
     )
+    separate_segments: bool = Field(
+        default=False,
+        description=(
+            "Keep two caption segments out of the same frame. The timing "
+            "smoother starts words early and holds a sentence's last word, "
+            "so a segment can end after the next one starts and pycaps "
+            "draws both. Both are cut at the next segment's start, but no "
+            "sooner than 0.2 s into the outgoing segment's last word."
+        ),
+    )
     max_entrance_sec: float | None = Field(
         default=None,
         ge=0,

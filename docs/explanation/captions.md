@@ -99,6 +99,8 @@ Captions are timed from the voiceover by vanilla `openai-whisper`. Before either
 
 The first `hook_lead_word_count: 3` words get an extra `hook_lead_sec: 0.20` on top of the base lead (`REQ-VID-061`), so a muted viewer reads the opening before any audio cue, in step with the hook overlay. Set `hook_lead_sec` to 0 to turn it off.
 
+The lead leaves each word ending just after the next one starts, the hook lead pulls the opening words much earlier, and the hold keeps a sentence's last word on screen. Inside a caption segment the overlap is the highlight lead; across a segment break the pycaps engine keeps the two segments apart (`subtitle_settings.pycaps.separate_segments`, `REQ-VID-171`) by cutting both at the next segment's start, but no sooner than 0.2 s after the outgoing segment's last word starts and no later than the outgoing segment's end.
+
 Why:
 
 - Under 0.6 s even a one-word caption doesn't register; past 2.5 s the viewer has read it and scanned ahead, and the caption feels stale.

@@ -323,6 +323,74 @@ def _use_phrase_breaks(builder: Any) -> None:
         splitters[index] = _PhraseBoundarySplitter(max_limit, min_limit)
 
 
+# How long a segment's last word stays on screen before the next segment may
+# replace it, when the next one's start was moved earlier than that.
+_MIN_LAST_WORD_SEC = 0.2
+
+
+class _SegmentEndClamp:
+    """Keep two caption segments out of the same frame.
+
+    REQ-VID-171. The timing smoother starts each word early (the opening
+    words much earlier) and holds a sentence's last word, so a segment can
+    end after the next one starts, and pycaps draws both until it does. The
+    two are cut at one point: the next segment's start, but no sooner than
+    `_MIN_LAST_WORD_SEC` after the outgoing segment's last word starts and
+    no later than the outgoing segment's end. Words inside a segment keep
+    the overlap that leads the highlight.
+    """
+
+    def split(self, document: Any) -> None:
+        segments = list(document.segments)
+        moved = 0
+        for segment, following in zip(segments, segments[1:], strict=False):
+            if segment.time.end <= following.time.start:
+                continue
+            words = segment.get_words()
+            last_start = words[-1].time.start if words else segment.time.start
+            cut = min(
+                segment.time.end,
+                max(following.time.start, last_start + _MIN_LAST_WORD_SEC),
+            )
+            if cut >= following.time.end:
+                continue
+            self._end_at(segment, cut)
+            self._start_at(following, cut)
+            moved += 1
+        if moved:
+            logger.info("Caption segment breaks moved to keep two apart: %d", moved)
+
+    @staticmethod
+    def _end_at(segment: Any, cut: float) -> None:
+        segment.time.end = cut
+        for line in segment.lines:
+            line.time.start = min(line.time.start, cut)
+            line.time.end = min(line.time.end, cut)
+            for word in line.words:
+                word.time.start = min(word.time.start, cut)
+                word.time.end = min(word.time.end, cut)
+
+    @staticmethod
+    def _start_at(segment: Any, cut: float) -> None:
+        segment.time.start = cut
+        for line in segment.lines:
+            line.time.start = max(line.time.start, cut)
+            line.time.end = max(line.time.end, cut)
+            for word in line.words:
+                word.time.start = max(word.time.start, cut)
+                word.time.end = max(word.time.end, cut)
+
+
+def _separate_segments(builder: Any) -> None:
+    """Run the segment-end clamp after the template's splitters."""
+    pipeline = getattr(builder, "_caps_pipeline", None)
+    splitters = getattr(pipeline, "_segment_splitters", None)
+    if splitters is None:
+        logger.debug("no pycaps splitter list; segment ends left alone")
+        return
+    splitters.append(_SegmentEndClamp())
+
+
 def _phrase_line_splitter(layout_options: Any) -> Any:
     """The pycaps `LineSplitter` with each line's end chosen by `line_ends`.
 
@@ -808,6 +876,8 @@ class PycapsRenderer:
             _use_phrase_breaks(builder)
         if settings.phrase_line_breaks:
             _use_phrase_line_breaks(builder)
+        if settings.separate_segments:
+            _separate_segments(builder)
         if settings.max_entrance_sec is not None or settings.max_exit_sec is not None:
             _limit_template_motion(
                 builder, settings.max_entrance_sec, settings.max_exit_sec
