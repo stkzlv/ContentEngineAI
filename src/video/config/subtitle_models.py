@@ -465,6 +465,15 @@ class PycapsSettings(BaseModel):
             "pycaps' greedy wrap by width."
         ),
     )
+    separate_segments: bool = Field(
+        default=False,
+        description=(
+            "End each caption segment no later than the next one starts. The "
+            "timing smoother leaves a word ending just after the next word "
+            "starts, and across a segment break pycaps draws both segments "
+            "for that frame. Words inside a segment are not moved."
+        ),
+    )
     max_entrance_sec: float | None = Field(
         default=None,
         ge=0,

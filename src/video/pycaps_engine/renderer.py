@@ -323,6 +323,44 @@ def _use_phrase_breaks(builder: Any) -> None:
         splitters[index] = _PhraseBoundarySplitter(max_limit, min_limit)
 
 
+class _SegmentEndClamp:
+    """End each caption segment no later than the next one starts.
+
+    REQ-VID-171. The timing smoother starts each word a little early and
+    leaves ends alone, so a segment's last word ends after the next segment's
+    first word starts, and pycaps draws both segments for that frame. Only
+    the last word of a segment moves; words inside a segment keep the overlap
+    that leads the highlight.
+    """
+
+    def split(self, document: Any) -> None:
+        segments = list(document.segments)
+        clamped = 0
+        for segment, following in zip(segments, segments[1:], strict=False):
+            limit = following.time.start
+            if segment.time.end <= limit or limit <= segment.time.start:
+                continue
+            segment.time.end = limit
+            for line in segment.lines:
+                line.time.end = min(line.time.end, limit)
+                for word in line.words:
+                    if word.time.end > limit:
+                        word.time.end = max(limit, word.time.start)
+            clamped += 1
+        if clamped:
+            logger.info("Caption segments ended at the next one's start: %d", clamped)
+
+
+def _separate_segments(builder: Any) -> None:
+    """Run the segment-end clamp after the template's splitters."""
+    pipeline = getattr(builder, "_caps_pipeline", None)
+    splitters = getattr(pipeline, "_segment_splitters", None)
+    if splitters is None:
+        logger.debug("no pycaps splitter list; segment ends left alone")
+        return
+    splitters.append(_SegmentEndClamp())
+
+
 def _phrase_line_splitter(layout_options: Any) -> Any:
     """The pycaps `LineSplitter` with each line's end chosen by `line_ends`.
 
@@ -808,6 +846,8 @@ class PycapsRenderer:
             _use_phrase_breaks(builder)
         if settings.phrase_line_breaks:
             _use_phrase_line_breaks(builder)
+        if settings.separate_segments:
+            _separate_segments(builder)
         if settings.max_entrance_sec is not None or settings.max_exit_sec is not None:
             _limit_template_motion(
                 builder, settings.max_entrance_sec, settings.max_exit_sec

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.268.0] - 2026-12-08
+
+### Fixed
+
+- pycaps captions no longer show two segments in one frame where a segment break falls between two overlapping words; `subtitle_settings.pycaps.separate_segments: false` restores the old timing.
+
 ## [0.267.0] - 2026-12-08
 
 ### Fixed

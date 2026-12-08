@@ -171,6 +171,11 @@ subtitle_settings:
     # its number of lines.
     phrase_line_breaks: true
 
+    # End a caption segment where the next one starts (REQ-VID-171): the
+    # timing smoother leaves a word ending 0.04 s after the next word starts,
+    # and across a segment break pycaps drew both segments for one frame.
+    separate_segments: true
+
     # Caption motion (REQ-VID-155): an entrance runs at most 0.25 s, and a
     # caption leaves with a hard cut or a fade of at most 0.08 s, per
     # docs/explanation/captions.md. `explosive` ships a 0.4 s slide-in and a
