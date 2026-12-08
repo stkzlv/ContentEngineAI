@@ -330,6 +330,28 @@ Each product draws one of the names, the same on every run, and the publisher po
 
 To read the comparison, run `analytics --by-arm`: its first-comment section prints, per platform, each variant's comments per 1,000 views, and the counts alone until every variant has `analytics.min_posts_per_arm` measured posts (default 10). The rate pools a variant's posts, so one widely seen post weighs on it, and the platform's comment count can include the first comment itself; read a difference as a lead, not a result.
 
+## Send an Instagram post as a trial reel
+
+A trial reel is shown to people who don't follow the account first. To send one post's Instagram leg as a trial, add the field to the post's `metadata.json` before publishing:
+
+```json
+{
+  "title": "Three reasons to pick the smaller one",
+  "description": "A short comparison.",
+  "instagram_trial_reel": true
+}
+```
+
+To send every post that way, turn the switch on in your publisher config or its overlay, and set a post's field to `false` to keep it out:
+
+```yaml
+instagram_trial_reel:
+  enabled: true
+  graduation_strategy: MANUAL
+```
+
+With `MANUAL` you share the reel with followers yourself, in the Instagram app; with `SS_PERFORMANCE` Instagram shares it when it performs well. The publish history records the strategy in the Instagram row as `trial_reel`. The post's other platforms are not affected.
+
 ## Check delivery and first comments
 
 The provider reports a post accepted, not delivered, and a first comment can fail without an error. After a batch goes live:

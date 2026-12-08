@@ -840,6 +840,9 @@ class PublisherConfig:
     first_comment_config: "FirstCommentConfig" = field(
         default_factory=lambda: FirstCommentConfig()
     )
+    instagram_trial_reel_config: "InstagramTrialReelConfig" = field(
+        default_factory=lambda: InstagramTrialReelConfig()
+    )
     blob_retention_config: "BlobRetentionConfig" = field(
         default_factory=lambda: BlobRetentionConfig()
     )
@@ -1738,6 +1741,32 @@ class TikTokContentSettings:
             "mediaType": "video",
             "commercialContentType": self.commercial_content_type,
         }
+
+
+TRIAL_GRADUATION_STRATEGIES = ("MANUAL", "SS_PERFORMANCE")
+
+
+@dataclass
+class InstagramTrialReelConfig:
+    """Instagram trial reels (REQ-PUB-174).
+
+    A trial reel is shown to people who don't follow the account first.
+    `graduation_strategy` says how it reaches followers: `MANUAL` leaves that
+    to the account owner in the app, `SS_PERFORMANCE` lets Instagram share it
+    when it performs well.
+    """
+
+    enabled: bool = False
+    graduation_strategy: str = "MANUAL"
+
+    def __post_init__(self) -> None:
+        """Refuse a strategy the provider does not take."""
+        if self.graduation_strategy not in TRIAL_GRADUATION_STRATEGIES:
+            raise ValueError(
+                "instagram_trial_reel.graduation_strategy must be one of "
+                f"{', '.join(TRIAL_GRADUATION_STRATEGIES)}, "
+                f"got {self.graduation_strategy!r}"
+            )
 
 
 @dataclass

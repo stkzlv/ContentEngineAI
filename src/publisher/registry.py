@@ -193,6 +193,7 @@ def create_publisher_from_config(
         max_retries=config.max_retries,
         tiktok_settings=config.tiktok_settings,
         first_comment_config=config.first_comment_config,
+        instagram_trial_reel=config.instagram_trial_reel_config,
         synthetic_media_disclosure=config.synthetic_media_disclosure,
         instagram_ai_label=config.instagram_ai_label is True,
         instagram_paid_partnership=config.instagram_paid_partnership is True,

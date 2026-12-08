@@ -49,7 +49,7 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 
 ## As built
 
-**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171), **first-comment variants (REQ-PUB-172)** and their readout (REQ-PUB-173) are built; the other parts are not.
+**Posting-time arms (REQ-PUB-170)**, their readout (REQ-PUB-171), **first-comment variants (REQ-PUB-172)**, their readout (REQ-PUB-173) and **trial reels (REQ-PUB-174)** are built; the turn by sentence is not.
 
 - The arm of a date is read from the slot (`RecurringSlot.arm_for`), and the slot's next occurrence is that arm's time, so every finder path (`single`, `schedule`, the global batch, the conflict alternatives) gets the arm with no change of its own, and keeps the content-kind filter of design 0043.
 - Today's date is still ahead while its arm's time is. The plain `time` plays no part in that on a slot with arms: the arm is when the post would go out.
@@ -69,6 +69,12 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - A variant's rate pools its posts on a platform: their comments over their views, times 1,000, from each post's latest readings. Comments are too few per post for a median of per-post rates to say anything; the cost is that one widely seen post weighs on its variant's rate.
 - A post counts once it holds a comment reading and a view reading above zero on the platform, and the minimum is counted on those posts. The comment count is the platform's own, so it includes the first comment itself where the platform counts the owner's comments.
 - The variant is read from the publish history alone, by post id and platform. A republished product's earlier post loses its row, and with it its variant.
+- A trial is decided per post (`trial_strategy`): the post's `metadata.json` field `instagram_trial_reel`, when it is a JSON `true` or `false`, wins over the switch in either direction; any other value is logged and ignored. A post with no Instagram leg is never a trial.
+- The strategy travels in the Instagram entry of the per-platform contents, and the provider client turns it into `trialParams`, so the standalone command, the scheduler and the global batch send it through the one call they already share.
+- An unknown `graduation_strategy` is reported at load and leaves trial reels off, rather than sending a value the platform refuses when the post goes out.
+- The publish history keeps the strategy as `trial_reel` on the Instagram row only; a leg that was no trial has no such key.
+- The provider's post record carries `isTrialReel` and `trialGraduationStrategy`, which state what the post was created with. Neither says whether the reel has since been shared with followers, so the history can't follow graduation.
+- The analytics readouts still count a trial leg like any other Instagram leg.
 
 ## Alternatives considered
 
@@ -85,5 +91,4 @@ Remove the switch when: never. Each is a lasting option, since the answer differ
 
 ## Open questions
 
-- Does the provider return whether a trial reel graduated, so the publish history can follow it?
 - Is 10 posts per arm the right default, given how wide the spread between posts on a small account is?

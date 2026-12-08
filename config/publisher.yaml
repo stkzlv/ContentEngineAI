@@ -266,6 +266,15 @@ first_comment:
   # read through the publish history; with no URL yet it names the title.
   correction_template: "Corrects: {original_title} {original_url}"
 
+# Instagram trial reels (REQ-PUB-174). On, each post's Instagram leg goes
+# out as a trial reel, shown to people who don't follow the account first.
+# graduation_strategy: MANUAL (the owner shares it with followers in the
+# app) or SS_PERFORMANCE (Instagram shares it when it performs well).
+# A post's metadata.json can set "instagram_trial_reel": true or false.
+instagram_trial_reel:
+  enabled: false
+  graduation_strategy: MANUAL
+
 # Retention for the Vercel Blob store that stages large video uploads
 # (LATE_VERCEL_TOKEN). Zernio fetches the video from the blob URL when a
 # scheduled post goes live; after that the blob is dead weight. Without

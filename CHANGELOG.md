@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.274.0] - 2026-12-08
+
+### Added
+
+- `instagram_trial_reel` sends a post's Instagram leg as a trial reel, shown to people who don't follow the account first, with a `graduation_strategy` of `MANUAL` or `SS_PERFORMANCE`; it ships off, a post's `metadata.json` can turn it on or off for that post, and the publish history records the strategy as `trial_reel`.
+
 ## [0.273.1] - 2026-12-08
 
 ### Fixed

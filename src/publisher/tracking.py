@@ -65,12 +65,14 @@ def record_publish(
     outputs_dir: Path = DEFAULT_OUTPUTS_DIR,
     time_arm: str | None = None,
     first_comment_variant: str | None = None,
+    trial_reel: str | None = None,
 ) -> None:
     """Record a successful publish to prevent duplicates.
 
     `time_arm` names the posting-time arm the slot took (REQ-PUB-170), and
     `first_comment_variant` the first-comment variant this platform's
-    comment used (REQ-PUB-172).
+    comment used (REQ-PUB-172). `trial_reel` is the graduation strategy of a
+    leg sent as an Instagram trial reel (REQ-PUB-174).
     """
     tracking = load_tracking(outputs_dir)
     if "posts" not in tracking:
@@ -104,6 +106,8 @@ def record_publish(
         row["time_arm"] = time_arm
     if first_comment_variant:
         row["first_comment_variant"] = first_comment_variant
+    if trial_reel:
+        row["trial_reel"] = trial_reel
     tracking["posts"][key] = row
     save_tracking(tracking, outputs_dir)
     logger.info("Recorded publish: %s -> %s", key, post_id)
@@ -288,13 +292,15 @@ def record_publish_results(
     result is recorded for its own platform. Each write is wrapped so a
     tracking write that fails for one platform doesn't drop the others.
     A result's `first_comment_variants` names, per platform, the variant
-    its first comment used. Returns the number of platforms recorded
+    its first comment used, and its `trial_reel` the strategy of an Instagram
+    leg sent as a trial. Returns the number of platforms recorded
     successfully.
     """
     recorded = 0
     for pub_result in publish_results:
         result_data = pub_result["result"]
         variants = pub_result.get("first_comment_variants") or {}
+        trial = pub_result.get("trial_reel")
         post_id = str(result_data.get("post_id", ""))
         logger.info(
             "Published: post_id=%s, status=%s",
@@ -316,6 +322,7 @@ def record_publish_results(
                     outputs_dir,
                     time_arm=time_arm,
                     first_comment_variant=variants.get(plat),
+                    trial_reel=trial if plat == "instagram" else None,
                 )
                 recorded += 1
             except OSError as e:

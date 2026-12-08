@@ -15,6 +15,7 @@ from src.publisher.first_comment import (
 from src.publisher.metadata import METADATA_PLATFORM_ORDER, load_platform_metadata
 from src.publisher.models import Platform
 from src.publisher.series_queue import series_groups, with_playlist
+from src.publisher.trial_reel import trial_strategy, with_trial
 from src.publisher.youtube_caption import youtube_metadata
 
 if TYPE_CHECKING:
@@ -164,6 +165,8 @@ async def publish_product(
         List of publish results. Each item has:
             - "result": dict from publisher.publish()
             - "platform": platform name or "all" for unified mode
+            - "trial_reel": the graduation strategy when the Instagram leg
+              went out as a trial reel, else None
             - "first_comment_variants": platform -> the variant its first
               comment used, for the platforms that drew one
 
@@ -253,13 +256,20 @@ async def _publish_unified(
         metadata_by_platform={p["platform"]: metadata for p in platforms},
     )
 
+    trial = trial_strategy(
+        getattr(publisher, "instagram_trial_reel", None),
+        product_id,
+        outputs_dir,
+        [p["platform"] for p in platforms],
+    )
     result = await publisher.publish(
         media_id=media_id,
         platforms=platforms,
         content=content,
         scheduled_time=schedule_time,
-        platform_contents=with_playlist(
-            platform_contents, series_groups(product_id, outputs_dir)
+        platform_contents=with_trial(
+            with_playlist(platform_contents, series_groups(product_id, outputs_dir)),
+            trial,
         ),
         carries_affiliate_content=metadata.carries_affiliate_content,
     )
@@ -268,6 +278,7 @@ async def _publish_unified(
         {
             "result": result,
             "platform": "all",
+            "trial_reel": trial,
             "first_comment_variants": _variants_sent(
                 publisher, platform_contents, product_id, outputs_dir, correction_links
             ),
@@ -341,13 +352,22 @@ async def _publish_platform_specific(
 
         logger.info("Publishing to %s (platform-specific post)...", platform_name)
 
+        trial = trial_strategy(
+            getattr(publisher, "instagram_trial_reel", None),
+            product_id,
+            outputs_dir,
+            [platform_name],
+        )
         result = await publisher.publish(
             media_id=media_id,
             platforms=[p_info],
             content=content,
             scheduled_time=schedule_time,
-            platform_contents=with_playlist(
-                platform_contents, series_groups(product_id, outputs_dir)
+            platform_contents=with_trial(
+                with_playlist(
+                    platform_contents, series_groups(product_id, outputs_dir)
+                ),
+                trial,
             ),
             carries_affiliate_content=metadata.carries_affiliate_content,
         )
@@ -356,6 +376,7 @@ async def _publish_platform_specific(
             {
                 "result": result,
                 "platform": platform_name,
+                "trial_reel": trial,
                 "first_comment_variants": _variants_sent(
                     publisher,
                     platform_contents,
