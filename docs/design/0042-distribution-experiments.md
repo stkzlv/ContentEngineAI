@@ -71,7 +71,7 @@ Tests pin: the arm index across a month end, a year and a timezone boundary, for
 - The variant is read from the publish history alone, by post id and platform. A republished product's earlier post loses its row, and with it its variant.
 - A trial is decided per post (`trial_strategy`): the post's `metadata.json` field `instagram_trial_reel`, when it is a JSON `true` or `false`, wins over the switch in either direction; any other value is logged and ignored. A post with no Instagram leg is never a trial.
 - The strategy travels in the Instagram entry of the per-platform contents, and the provider client turns it into `trialParams`, so the standalone command, the scheduler and the global batch send it through the one call they already share.
-- An unknown `graduation_strategy` is reported at load and leaves trial reels off, rather than sending a value the platform refuses when the post goes out.
+- An unknown `graduation_strategy` is reported at load and the section reads as its defaults, the switch off and `MANUAL`, rather than sending a value the platform refuses when the post goes out. A post whose `metadata.json` asks for a trial still gets one, as `MANUAL`.
 - The publish history keeps the strategy as `trial_reel` on the Instagram row only; a leg that was no trial has no such key.
 - The provider's post record carries `isTrialReel` and `trialGraduationStrategy`, which state what the post was created with. Neither says whether the reel has since been shared with followers, so the history can't follow graduation.
 - The analytics readouts still count a trial leg like any other Instagram leg.

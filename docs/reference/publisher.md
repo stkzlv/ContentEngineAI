@@ -342,7 +342,7 @@ The Lnk.Bio protocol is described in [the Lnk.Bio API notes](lnkbio-api.md).
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool | `false` | Send each post's Instagram leg as a trial reel, which Instagram shows to people who don't follow the account first. A post's `metadata.json` can set `instagram_trial_reel` to turn it on or off for that post. |
-| `graduation_strategy` | str | `MANUAL` | `MANUAL` leaves sharing the reel with followers to the account owner, in the Instagram app; `SS_PERFORMANCE` lets Instagram share it when it performs well. Any other value is reported at load and leaves trial reels off. |
+| `graduation_strategy` | str | `MANUAL` | `MANUAL` leaves sharing the reel with followers to the account owner, in the Instagram app; `SS_PERFORMANCE` lets Instagram share it when it performs well. Any other value is reported at load, and the section then reads as its defaults: the switch off and `MANUAL`, which a post that asks for a trial itself still gets. |
 
 ### `first_comment`
 

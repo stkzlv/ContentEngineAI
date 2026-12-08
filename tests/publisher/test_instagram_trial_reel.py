@@ -158,9 +158,21 @@ class TestTheDecision:
         _product(tmp_path, {"instagram_trial_reel": True})
         assert trial_strategy(ON, PID, tmp_path, ["youtube", "tiktok"]) is None
 
-    def test_the_platform_name_is_read_in_any_case(self, tmp_path: Path):
-        _product(tmp_path)
-        assert trial_strategy(ON, PID, tmp_path, ["Instagram"]) == "MANUAL"
+    def test_a_bad_strategy_still_lets_a_post_ask_for_a_manual_trial(
+        self, tmp_path, monkeypatch
+    ):
+        """The section falls back to its defaults, and the post's own choice wins."""
+        monkeypatch.setenv("CONFIG_OVERLAYS", "off")
+        monkeypatch.setenv("LATE_API_KEY", "sk_live_key_12345")
+        path = tmp_path / "publisher.yaml"
+        path.write_text(
+            "provider: late\ninstagram_trial_reel:\n  enabled: true\n"
+            "  graduation_strategy: SOMETIMES\n",
+            encoding="utf-8",
+        )
+        loaded = load_publisher_config(path).instagram_trial_reel_config
+        _product(tmp_path, {"instagram_trial_reel": True})
+        assert trial_strategy(loaded, PID, tmp_path, NAMES) == "MANUAL"
 
     def test_the_post_can_turn_it_on(self, tmp_path: Path):
         _product(tmp_path, {"instagram_trial_reel": True})

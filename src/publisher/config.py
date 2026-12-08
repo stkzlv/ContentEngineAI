@@ -538,7 +538,7 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
         )
     except (ValueError, TypeError) as e:
         logger.warning(
-            "Failed to parse instagram_trial_reel config: %s, trial reels off", e
+            "Failed to parse instagram_trial_reel config: %s, using defaults", e
         )
         result["instagram_trial_reel_config"] = InstagramTrialReelConfig()
 

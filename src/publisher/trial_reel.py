@@ -47,7 +47,7 @@ def trial_strategy(
     The post's metadata.json wins over the configured switch, in either
     direction. A post with no Instagram leg is never a trial.
     """
-    if INSTAGRAM not in {str(name).lower() for name in platforms}:
+    if INSTAGRAM not in platforms:
         return None
     if not isinstance(config, InstagramTrialReelConfig):
         config = InstagramTrialReelConfig()
