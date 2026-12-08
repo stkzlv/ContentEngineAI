@@ -62,7 +62,11 @@ async def run_publishing_phase(
     from src.pipeline.global_batch import _publisher_settings
     from src.publisher.late.client import LatePublisher
     from src.publisher.registry import create_publisher_from_config
-    from src.publisher.schedule import ScheduleManager, resolve_schedule_time
+    from src.publisher.schedule import (
+        NoSlotForKindError,
+        ScheduleManager,
+        resolve_schedule_time,
+    )
 
     phase_start = time.monotonic()
 
@@ -238,9 +242,19 @@ async def run_publishing_phase(
                     try:
                         product_schedule_time, product_slot_index = (
                             schedule_manager.next_free_slot(
-                                product_id, datetime.now(UTC), 0, occupied_slot_times
+                                product_id,
+                                datetime.now(UTC),
+                                0,
+                                occupied_slot_times,
+                                schedule_manager.kind_of(
+                                    product_id, batch_config.outputs_dir
+                                ),
                             )
                         )
+                    except NoSlotForKindError:
+                        # Counted as a failed product below. Publishing on
+                        # the spot would put it out at an unplanned time.
+                        raise
                     except ValueError:
                         logger.warning(
                             "All slots occupied for %s. Publishing immediately.",

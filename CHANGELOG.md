@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.269.0] - 2026-12-08
+
+### Added
+
+- A recurring slot can list `kinds`, the content kinds it accepts, so two kinds of content on one day each take a slot of their own in `single`, `schedule` and the global batch; a post whose kind no slot accepts is not scheduled, and `calendar` lists each slot's kinds.
+- Loading the publisher config warns when the recurring slots post more in five weeks than `analytics.limit` measures.
+
 ## [0.268.1] - 2026-12-08
 
 ### Fixed

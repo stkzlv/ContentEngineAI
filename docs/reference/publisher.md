@@ -44,7 +44,7 @@ python -m src.publisher.late single <product_id> [options]
 | `--no-link-in-bio` | from config | Skip the link-in-bio update. Wins over `--link-in-bio`. |
 | `--platform-specific` | off | Create one post per platform with that platform's metadata. Same as `use_platform_specific_content: true`. |
 
-With neither `--schedule` nor `--immediate`, the command schedules the post into the next free slot from `recurring_schedule.slots`, and fails if no slot is configured.
+With neither `--schedule` nor `--immediate`, the command schedules the post into the next free slot from `recurring_schedule.slots`, and fails if no slot is configured. Where slots list `kinds`, it takes the next free slot that accepts the post's kind, and fails if none does (`REQ-PUB-176`).
 
 When every requested platform is already published and `--force` is not passed, the command refreshes the product's link-in-bio entry (unless link-in-bio is off) and exits without uploading.
 
@@ -73,11 +73,11 @@ python -m src.publisher.late schedule [auto] [options]
 
 Each product is posted once, even when it has renders under several profiles: the scanner picks one render per product, honouring `profiles`. Scheduled mode creates one unified post, or one per platform with `use_platform_specific_content`; immediate mode creates one post per platform, each with that platform's metadata, or another platform's where it has none. Both attach the first comment and, where `affiliate_disclosure` is on, the program phrase, and write each post to the publish history. `--dry-run` with `--retry-failed` lists the retry queue.
 
-The command exits with status 1 when any product fails. `recurring_schedule.enabled: false` or an empty slot list stops scheduled mode with an error.
+The command exits with status 1 when any product fails. `recurring_schedule.enabled: false` or an empty slot list stops scheduled mode with an error. A product whose kind no slot accepts fails, and the rest are scheduled.
 
 ### `calendar`
 
-Lists the posts in the local schedule (`outputs/state/schedule.json`). `calendar` and `calendar list` are the same command.
+Lists the posts in the local schedule (`outputs/state/schedule.json`). `calendar` and `calendar list` are the same command. Where any recurring slot lists `kinds`, it first lists each slot with its kinds.
 
 ```bash
 python -m src.publisher.late calendar [list] [options]
@@ -298,7 +298,7 @@ default_account: production
 |---|---|---|---|---|
 | `enabled` | bool | `false` | `true` | `schedule` refuses to run in scheduled mode when off. `single` reads the slots either way. |
 | `timezone` | string | `UTC` | `UTC` | IANA timezone for the slots. |
-| `slots` | list | `[]` | one example slot, Wednesday at `17:00:00`; an installation lists its own in its overlay | Each slot has `day_of_week` (`monday` to `sunday`), `time` (`HH:MM:SS`, 24-hour) and an optional `timezone` that defaults to the section's. An invalid slot is skipped with a warning (`REQ-PUB-013`). |
+| `slots` | list | `[]` | one example slot, Wednesday at `17:00:00`; an installation lists its own in its overlay | Each slot has `day_of_week` (`monday` to `sunday`), `time` (`HH:MM:SS`, 24-hour), an optional `timezone` that defaults to the section's, and an optional `kinds` list: the content kinds the slot accepts (`product`, `tutorial`, or a topic's own kind: `commentary`, `correction`, `reply`). A slot without `kinds` accepts every kind. An invalid slot is skipped with a warning (`REQ-PUB-013`). When the slots times five weeks exceed `analytics.limit`, loading warns (`REQ-PUB-178`). |
 
 The number of alternatives suggested on a conflict is fixed at 5 and is not read from the file.
 

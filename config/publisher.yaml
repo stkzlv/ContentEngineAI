@@ -133,6 +133,13 @@ recurring_schedule:
   # Each slot defines a day and time for automated posting
   # Times are in 24-hour format (HH:MM:SS) in specified timezone
   # Algorithm selects nearest available slot for each video
+  # Optional per slot: `kinds`, the content kinds the slot accepts. A kind is
+  # a topic's own kind (commentary, correction, reply), `tutorial` for a
+  # topic without one, or `product`. A slot without `kinds` accepts every
+  # kind. A post whose kind no slot accepts is not scheduled; pass --schedule.
+  #   - day_of_week: wednesday
+  #     time: "10:00:00"
+  #     kinds: [commentary]
   # One example slot. An installation lists its own in
   # config/publisher.private.yaml (see publisher.private.yaml.example).
   slots:

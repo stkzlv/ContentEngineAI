@@ -20,6 +20,7 @@ from src.publisher.constants import (
     SCHEDULE_ALTERNATIVE_SEARCH_MULTIPLIER,
     SCHEDULE_MAX_SLOT_SEARCH_ATTEMPTS,
 )
+from src.publisher.content_kind import content_kind_for
 from src.publisher.first_comment import build_first_comment, resolve_correction_links
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.metadata import METADATA_PLATFORM_ORDER
@@ -225,6 +226,10 @@ def record_scheduled_posts(
     return recorded
 
 
+class NoSlotForKindError(ValueError):
+    """No recurring slot accepts the post's content kind."""
+
+
 class _VideoOutcome(NamedTuple):
     """What happened to one video, for the caller to tally.
 
@@ -392,7 +397,11 @@ class ScheduleManager:
             raise
 
     def get_next_slot(
-        self, slots: list[RecurringSlot], after: datetime, slot_index: int = 0
+        self,
+        slots: list[RecurringSlot],
+        after: datetime,
+        slot_index: int = 0,
+        kind: str | None = None,
     ) -> tuple[datetime, int]:
         """Get next available recurring slot.
 
@@ -404,6 +413,8 @@ class ScheduleManager:
             slots: List of recurring slots to check
             after: Reference datetime to calculate from (timezone-aware)
             slot_index: Starting slot index (default: 0)
+            kind: Content kind of the post; slots that name other kinds are
+                skipped, and None takes any slot
 
         Returns:
         -------
@@ -436,6 +447,9 @@ class ScheduleManager:
                 f"slot_index must be between 0 and {len(slots) - 1}, got {slot_index}"
             )
 
+        if not any(slot.accepts(kind) for slot in slots):
+            raise NoSlotForKindError(f"no recurring slot accepts kind '{kind}'")
+
         # Calculate next occurrence for each slot starting from slot_index
         # Find the earliest next occurrence
         min_time = None
@@ -445,6 +459,8 @@ class ScheduleManager:
         for i in range(len(slots)):
             idx = (slot_index + i) % len(slots)
             slot = slots[idx]
+            if not slot.accepts(kind):
+                continue
 
             try:
                 next_time = slot.next_occurrence(after)
@@ -471,6 +487,7 @@ class ScheduleManager:
         platforms: list[Platform],
         occupied_slots: set[datetime],
         count: int | None = None,
+        kind: str | None = None,
     ) -> ConflictResolution:
         """Find alternative slots when preferred time has a conflict.
 
@@ -483,6 +500,7 @@ class ScheduleManager:
             platforms: Platforms to check for conflicts
             occupied_slots: Set of already-occupied slot times
             count: Number of alternatives to find (defaults to config value)
+            kind: Content kind of the post; slots for other kinds are skipped
 
         Returns:
         -------
@@ -543,6 +561,7 @@ class ScheduleManager:
                     slots=self.config.slots,
                     after=search_time,
                     slot_index=current_slot,
+                    kind=kind,
                 )
 
                 # Normalize for comparison
@@ -601,6 +620,7 @@ class ScheduleManager:
         platforms: list[Platform],
         occupied_slots: set[datetime],
         auto_resolve: bool = False,
+        kind: str | None = None,
     ) -> ConflictResolution:
         """Resolve a scheduling conflict with optional auto-resolution.
 
@@ -612,6 +632,7 @@ class ScheduleManager:
             platforms: Platforms to check for conflicts
             occupied_slots: Set of already-occupied slot times
             auto_resolve: If True, automatically use first available alternative
+            kind: Content kind of the post; slots for other kinds are skipped
 
         Returns:
         -------
@@ -634,6 +655,7 @@ class ScheduleManager:
             preferred_time=preferred_time,
             platforms=platforms,
             occupied_slots=occupied_slots,
+            kind=kind,
         )
 
         if auto_resolve and resolution.alternatives:
@@ -808,17 +830,28 @@ class ScheduleManager:
 
         return occupied_slot_times
 
+    def kind_of(self, product_id: str, outputs_dir: Path | None) -> str | None:
+        """The post's content kind, read only when a slot names kinds.
+
+        None takes any slot, which is every post while no slot names one.
+        """
+        if not any(slot.kinds for slot in self.config.slots):
+            return None
+        return content_kind_for(product_id, outputs_dir or DEFAULT_OUTPUTS_DIR)
+
     def next_free_slot(
         self,
         product_id: str,
         current_time: datetime,
         current_slot: int,
         occupied_slot_times: set[datetime],
+        kind: str | None = None,
     ) -> tuple[datetime, int]:
-        """The next slot no post already holds.
+        """The next slot no post already holds and that accepts `kind`.
 
         Raises ValueError once the search budget is spent, which the caller
-        counts as a failed product rather than aborting the run.
+        counts as a failed product rather than aborting the run, and
+        NoSlotForKindError when no slot names the kind.
         """
         search_time = current_time
         attempts = 0
@@ -828,6 +861,7 @@ class ScheduleManager:
                 slots=self.config.slots,
                 after=search_time,
                 slot_index=current_slot,
+                kind=kind,
             )
 
             if next_time.replace(second=0, microsecond=0) not in occupied_slot_times:
@@ -852,6 +886,7 @@ class ScheduleManager:
         platforms: list[Platform],
         occupied_slot_times: set[datetime],
         auto_resolve: bool,
+        kind: str | None = None,
     ) -> tuple[datetime, bool] | None:
         """Validate the slot, resolving a conflict when asked to.
 
@@ -883,6 +918,7 @@ class ScheduleManager:
                 platforms=platforms,
                 occupied_slots=occupied_slot_times,
                 auto_resolve=True,
+                kind=kind,
             )
             if resolution.auto_resolved and resolution.resolved_time:
                 logger.info(
@@ -911,6 +947,7 @@ class ScheduleManager:
             preferred_time=next_time,
             platforms=platforms,
             occupied_slots=occupied_slot_times,
+            kind=kind,
         )
         if resolution.alternatives:
             logger.info(
@@ -1421,6 +1458,7 @@ class ScheduleManager:
         outputs_dir: Path | None,
         cleanup_manager: Any,
         link_in_bio_config: LinkInBioConfig | None,
+        kind: str | None = None,
     ) -> "_VideoOutcome":
         """Place one video: skip check, slot, conflict, then publish.
 
@@ -1450,7 +1488,7 @@ class ScheduleManager:
 
         try:
             next_time, next_idx = self.next_free_slot(
-                product_id, current_time, current_slot, occupied_slot_times
+                product_id, current_time, current_slot, occupied_slot_times, kind
             )
         except (ValueError, KeyError) as e:
             logger.error("Failed to calculate next slot: %s", e)
@@ -1463,6 +1501,7 @@ class ScheduleManager:
             platforms,
             occupied_slot_times,
             auto_resolve,
+            kind,
         )
         if settled is None:
             return _VideoOutcome("failed")
@@ -1475,6 +1514,9 @@ class ScheduleManager:
                 next_time,
                 next_idx,
             )
+            # Held in memory only, so a later video of another kind is not
+            # shown at a time this one would take.
+            occupied_slot_times.add(next_time.replace(second=0, microsecond=0))
             return _VideoOutcome(
                 "scheduled",
                 conflict_resolved=was_resolved,
@@ -1615,16 +1657,21 @@ class ScheduleManager:
             cleanup_manager = CleanupManager(outputs_dir, cleanup_config, publisher)
             logger.info("Cleanup enabled - will cleanup after successful scheduling")
 
-        current_slot = start_slot  # Wraps around
+        # One cursor per content kind: a post placed in an evening slot must
+        # not move a post of another kind past that day's morning slot. While
+        # no slot names kinds every post has the kind None, and one cursor.
+        cursors: dict[str | None, tuple[datetime, int]] = {}
 
         for video in videos:
+            kind = self.kind_of(video.parent.name, outputs_dir)
+            cursor_time, cursor_slot = cursors.get(kind, (current_time, start_slot))
             try:
                 outcome = await self._schedule_video(
                     video=video,
                     platforms=platforms,
                     publisher=publisher,
-                    current_time=current_time,
-                    current_slot=current_slot,
+                    current_time=cursor_time,
+                    current_slot=cursor_slot,
                     occupied_slot_times=occupied_slot_times,
                     dry_run=dry_run,
                     force=force,
@@ -1632,6 +1679,7 @@ class ScheduleManager:
                     outputs_dir=outputs_dir,
                     cleanup_manager=cleanup_manager,
                     link_in_bio_config=link_in_bio_config,
+                    kind=kind,
                 )
             except Exception as e:  # Per-video boundary
                 logger.error("Unexpected error processing %s: %s", video, e)
@@ -1656,8 +1704,10 @@ class ScheduleManager:
                 # Only a scheduled product moves the cursor: a skip or a
                 # failure leaves the slot for the next video, as before.
                 scheduled_time, slot_index = outcome.slot
-                current_slot = (slot_index + 1) % len(self.config.slots)
-                current_time = scheduled_time
+                cursors[kind] = (
+                    scheduled_time,
+                    (slot_index + 1) % len(self.config.slots),
+                )
 
         summary_parts = [
             f"scheduled={scheduled_count}",
