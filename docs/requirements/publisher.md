@@ -46,7 +46,7 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-022** `shipped` When `--immediate` is passed, the `schedule` command publishes those products at once instead of scheduling them.
 - **REQ-PUB-023** `shipped` The `schedule` command posts each product once, even when the product has renders under several profiles.
 - **REQ-PUB-024** `shipped` When `--dry-run` is passed, the `schedule` command shows the slot each product would take and publishes nothing.
-- **REQ-PUB-025** `shipped` A slot counts as taken when either the provider or the local schedule holds a post at that time.
+- **REQ-PUB-025** `shipped` A slot counts as taken when either the provider or the local schedule holds a post at that time; a slot with `time_arms` counts as taken at any of its times that day (`REQ-PUB-170`).
 - **REQ-PUB-026** `shipped` If the provider's post list cannot be read, the publisher schedules around the local schedule alone.
 - **REQ-PUB-027** `shipped` When `--auto-resolve` is passed and the chosen slot fails schedule validation, the publisher moves the post to the first free alternative slot.
 - **REQ-PUB-028** `shipped` If the chosen slot fails schedule validation without `--auto-resolve`, the publisher reports alternative slots and skips the product.

@@ -31,7 +31,7 @@ Without `--immediate` or `--schedule`, the publisher schedules each post into th
 `schedule` in scheduled mode works through the backlog:
 
 1. It loads the recurring schedule and scans the outputs directory for products not already published to every target platform, one render per product (`REQ-PUB-021`, `REQ-PUB-023`).
-2. It reads the occupied slots from the provider's whole post list, with no date horizon, and from the local schedule; a slot is taken when either holds a post at that time (`REQ-PUB-025`). If the provider's list can't be read, it schedules around the local schedule alone (`REQ-PUB-026`).
+2. It reads the occupied slots from the provider's whole post list, with no date horizon, and from the local schedule; a slot is taken when either holds a post at that time (`REQ-PUB-025`), or, for a slot with posting-time arms, at its plain time or any arm's time that day (`REQ-PUB-170`). If the provider's list can't be read, it schedules around the local schedule alone (`REQ-PUB-026`).
 3. It assigns each product the first free slot and creates one unified post, or one post per platform in platform-specific mode, all at the same time.
 4. A product that finds no slot within the search limit (100 slots) counts as failed. The command does not fall back to publishing at once.
 5. It reports the scheduled times and slot assignments.
