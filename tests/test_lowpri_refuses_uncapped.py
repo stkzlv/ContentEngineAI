@@ -30,11 +30,15 @@ def path_without_systemd_run(tmp_path: Path) -> str:
         if not folder.is_dir():
             continue
         for entry in folder.iterdir():
-            target = shims / entry.name
-            # `exists()` follows links, so it misses a shim that points at a
-            # dangling link, and the same name in a later directory collides.
-            if entry.name != "systemd-run" and not os.path.lexists(target):
-                target.symlink_to(entry)
+            # A dangling link is no command: skip it, so it neither shadows a
+            # live one later on PATH nor collides with its own second copy.
+            if (
+                entry.name == "systemd-run"
+                or not entry.exists()
+                or os.path.lexists(shims / entry.name)
+            ):
+                continue
+            (shims / entry.name).symlink_to(entry)
     return str(shims)
 
 
@@ -49,20 +53,39 @@ def run_target(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_a_dangling_link_named_in_two_path_directories_is_shimmed_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A CI runner's PATH held one, in `/bin` and again in `/usr/bin`."""
-    for name in ("first", "second"):
-        folder = tmp_path / name
+def _path_of(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
+    """Two PATH directories, each with a `systemd-run` and a dangling link."""
+    folders = (tmp_path / "first", tmp_path / "second")
+    for folder in folders:
         folder.mkdir()
         (folder / "gone-tool").symlink_to(tmp_path / "no-such-file")
         (folder / "systemd-run").write_text("", encoding="utf-8")
-    monkeypatch.setenv("PATH", f"{tmp_path / 'first'}{os.pathsep}{tmp_path / 'second'}")
+    monkeypatch.setenv("PATH", os.pathsep.join(str(folder) for folder in folders))
+    return folders
+
+
+def test_a_dangling_link_in_two_path_directories_is_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A CI runner's PATH held one, in `/bin` and again in `/usr/bin`."""
+    _path_of(tmp_path, monkeypatch)
+
+    shims = Path(path_without_systemd_run(tmp_path))
+
+    assert list(shims.iterdir()) == []
+
+
+def test_a_dangling_link_does_not_shadow_a_live_command_later_on_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, second = _path_of(tmp_path, monkeypatch)
+    (second / "gone-tool").unlink()
+    (second / "gone-tool").write_text("", encoding="utf-8")
 
     shims = Path(path_without_systemd_run(tmp_path))
 
     assert [entry.name for entry in shims.iterdir()] == ["gone-tool"]
+    assert (shims / "gone-tool").resolve() == second / "gone-tool"
 
 
 @pytest.mark.req("REQ-OPS-040")
