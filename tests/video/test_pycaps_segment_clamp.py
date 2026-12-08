@@ -240,6 +240,42 @@ class TestTheClamp:
             _flat([(1.00, 1.20), (1.01, 1.13), (1.20, 1.60)])
         )
 
+    def test_a_short_incoming_segment_is_cut_at_its_own_start(self) -> None:
+        # The cut takes nothing from "ok", so its length is no reason to
+        # leave the two drawn together.
+        document = _document([("lamp", 0.0, 0.50)], [("ok", 0.46, 0.55)])
+
+        _clamp(document)
+
+        assert _drawn(document) == [(0.0, 0.46), (0.46, 0.55)]
+
+    def test_the_earlier_cut_is_measured_from_the_last_word(self) -> None:
+        document = _document(
+            [("a", 0.0, 0.30), ("desk", 0.30, 0.70)],
+            [("on", 0.34, 0.50)],
+            [("then", 0.50, 0.90)],
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(0.0, 0.40), (0.40, 0.50), (0.50, 0.90)])
+        )
+
+    def test_the_earlier_cut_is_refused_inside_the_last_words_minimum(self) -> None:
+        # "on" would need a cut at 0.35, 0.05 s into "desk".
+        document = _document(
+            [("a", 0.0, 0.30), ("desk", 0.30, 0.70)],
+            [("on", 0.34, 0.45)],
+            [("then", 0.50, 0.90)],
+        )
+
+        _clamp(document)
+
+        assert _flat(_drawn(document)) == pytest.approx(
+            _flat([(0.0, 0.50), (0.34, 0.45), (0.50, 0.90)])
+        )
+
     def test_the_log_counts_the_breaks_moved(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:

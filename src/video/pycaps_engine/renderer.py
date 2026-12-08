@@ -376,7 +376,8 @@ class _SegmentEndClamp:
             segment.time.start + _MIN_SEGMENT_SEC, last_start + _MIN_READABLE_SEC
         )
         cut = min(segment.time.end, max(following.time.start, floor))
-        if following.time.end - cut >= readable:
+        # A cut at the incoming segment's own start takes nothing from it.
+        if following.time.end - cut >= readable or cut <= following.time.start:
             return float(cut)
         # The outgoing segment gives up part of its time, down to its last
         # word's minimum, when that is what leaves the incoming one readable.
