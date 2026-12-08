@@ -8,6 +8,7 @@ import json
 import logging
 import re
 from pathlib import Path
+from typing import Any
 
 from src.publisher.constants import DEFAULT_OUTPUTS_DIR
 from src.publisher.models import Platform, PublishMetadata, disclosure_from_record
@@ -98,6 +99,21 @@ def load_platform_metadata(
     return None
 
 
+def described(data: Any) -> str:
+    """A metadata record's description without its trailing hashtags.
+
+    Empty when the record has none. A `metadata.json` that holds only
+    per-post fields is no unified metadata, on any publishing path.
+    """
+    if not isinstance(data, dict):
+        return ""
+    raw = data.get("description") or ""
+    if not isinstance(raw, str):
+        return ""
+    # Trailing hashtags are stripped for legacy metadata.
+    return re.sub(r"(\s*#\w+)+\s*$", "", raw).strip()
+
+
 def _load_from_json(
     json_path: Path,
     platform: Platform,
@@ -123,14 +139,14 @@ def _load_from_json(
     try:
         with open(json_path, encoding="utf-8") as f:
             data = json.load(f)
+        if not isinstance(data, dict):
+            logger.error("Metadata in %s is not a mapping", json_path)
+            return None
 
         # Extract fields
         title = data.get("title")
-        description_raw = data.get("description", "")
         hashtags_raw = data.get("hashtags", [])
-
-        # Strip trailing hashtags from description (legacy metadata compatibility)
-        description = re.sub(r"(\s*#\w+)+\s*$", "", description_raw).strip()
+        description = described(data)
         keywords = data.get("keywords", [])
 
         # Normalize hashtags (remove # prefix if present)

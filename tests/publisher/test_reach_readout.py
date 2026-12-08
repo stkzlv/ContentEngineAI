@@ -295,6 +295,34 @@ class TestPostToProduct:
 
         assert _load_product_map(tmp_path) == {"new": "topic-x", "old": "topic-x"}
 
+    @pytest.mark.parametrize(
+        "row", [{"post_id": "p1"}, {"post_id": "p1", "product_id": 7}]
+    )
+    def test_a_history_row_without_a_product_defers_to_the_schedule(
+        self, tmp_path: Path, row: dict
+    ) -> None:
+        self._write(
+            tmp_path,
+            {"a": row, "b": {"post_id": "p2"}},
+            [{"product_id": "topic-x", "post_id": "p1"}],
+        )
+
+        assert _load_product_map(tmp_path) == {"p1": "topic-x", "p2": "p2"}
+
+    def test_a_later_history_row_names_a_post_an_earlier_one_did_not(
+        self, tmp_path: Path
+    ) -> None:
+        self._write(
+            tmp_path,
+            {
+                "a": {"post_id": "p1"},
+                "b": {"post_id": "p1", "product_id": "topic-y"},
+            },
+            [{"product_id": "topic-x", "post_id": "p1"}],
+        )
+
+        assert _load_product_map(tmp_path) == {"p1": "topic-y"}
+
     def test_a_missing_or_broken_file_reads_as_nothing(self, tmp_path: Path) -> None:
         (tmp_path / "state").mkdir()
         (tmp_path / "state" / "schedule.json").write_text("{not json")

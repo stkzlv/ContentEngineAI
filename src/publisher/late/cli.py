@@ -391,17 +391,22 @@ def _load_product_map(outputs_dir: Path) -> dict[str, str]:
 
     From publish_history.json, then schedule.json for posts history no longer
     names: a `--force` republish overwrites a product's history row with the
-    new post, while the schedule keeps one entry per post (REQ-PUB-151).
+    new post, while the schedule keeps one entry per post (REQ-PUB-151). A
+    history row with no usable product id leaves the post to the schedule,
+    and the post id stands in only when neither file names the product.
     """
     from src.publisher.tracking import get_tracking_path
 
     out: dict[str, str] = {}
+    unnamed: list[str] = []
     try:
         posts = json.loads(get_tracking_path(outputs_dir).read_text())["posts"]
         for value in posts.values():
             post_id, product_id = _post_and_product(value)
-            if post_id:
-                out[post_id] = product_id or post_id
+            if post_id and product_id:
+                out[post_id] = product_id
+            elif post_id:
+                unnamed.append(post_id)
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
     try:
@@ -414,6 +419,8 @@ def _load_product_map(outputs_dir: Path) -> dict[str, str]:
                 out.setdefault(post_id, product_id)
     except (OSError, KeyError, ValueError, TypeError, AttributeError):
         pass
+    for post_id in unnamed:
+        out.setdefault(post_id, post_id)
     return out
 
 

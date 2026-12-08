@@ -12,8 +12,11 @@ from pathlib import Path
 
 import pytest
 
+from src.publisher.first_comment import first_comment_override
+from src.publisher.metadata import load_platform_metadata
 from src.publisher.models import Platform, RecurringSlot, ScheduleConfig
 from src.publisher.schedule import ScheduleManager
+from src.publisher.trial_reel import trial_override
 
 PRODUCT = "B0FALLBACK"
 
@@ -114,3 +117,92 @@ def test_a_product_with_nothing_on_disk_records_no_material_connection(
 
     assert titles["instagram"] == f"Product video for {PRODUCT}"
     assert carries == {"instagram": False}
+
+
+FIELD_ONLY = [
+    {"instagram_trial_reel": True},
+    {"first_comment": {"youtube": "A question?"}},
+    {"title": "A title alone", "description": ""},
+    {"description": "#only #tags"},
+    {"description": None},
+    {"description": 7},
+    ["not", "a", "mapping"],
+]
+
+
+@pytest.mark.req("REQ-PUB-179")
+@pytest.mark.parametrize("unified", FIELD_ONLY)
+def test_a_unified_file_with_no_description_leaves_the_platform_files(
+    tmp_path: Path, unified
+) -> None:
+    video = product_with(
+        tmp_path,
+        {
+            "metadata.json": unified,
+            "metadata_youtube.json": record("YT title", "yt"),
+            "metadata_tiktok.json": record(None, "tt"),
+        },
+    )
+
+    metas, titles, _ = captions(tmp_path, video, [Platform.YOUTUBE, Platform.TIKTOK])
+
+    assert metas["youtube"].description == "yt"
+    assert metas["tiktok"].description == "tt"
+    assert titles["youtube"] == "YT title"
+
+
+@pytest.mark.req("REQ-PUB-179")
+def test_a_unified_file_with_no_description_and_no_platform_file_takes_the_listing(
+    tmp_path: Path,
+) -> None:
+    video = product_with(tmp_path, {"metadata.json": {"instagram_trial_reel": True}})
+
+    metas, titles, _ = captions(tmp_path, video, [Platform.YOUTUBE])
+
+    assert titles == {"youtube": "Raw scraped listing"}
+    assert "raw" in metas["youtube"].description
+
+
+@pytest.mark.req("REQ-PUB-099")
+def test_a_unified_file_with_a_description_still_wins(tmp_path: Path) -> None:
+    video = product_with(
+        tmp_path,
+        {
+            "metadata.json": record("Unified title", "one caption"),
+            "metadata_youtube.json": record("YT title", "yt"),
+        },
+    )
+
+    metas, titles, _ = captions(tmp_path, video, [Platform.YOUTUBE, Platform.TIKTOK])
+
+    assert {m.description for m in metas.values()} == {"one caption"}
+    assert titles["youtube"] == "Unified title"
+
+
+@pytest.mark.req("REQ-PUB-179", "REQ-PUB-161", "REQ-PUB-174")
+def test_a_field_only_file_gives_one_caption_on_both_readers_and_keeps_its_fields(
+    tmp_path: Path,
+) -> None:
+    targets = [Platform.YOUTUBE, Platform.TIKTOK, Platform.INSTAGRAM]
+    video = product_with(
+        tmp_path,
+        {
+            "metadata.json": {
+                "instagram_trial_reel": True,
+                "first_comment": {"youtube": "A question?"},
+            },
+            "metadata_youtube.json": record("YT title", "yt"),
+            "metadata_tiktok.json": record(None, "tt"),
+            "metadata_instagram.json": record(None, "ig"),
+        },
+    )
+
+    scheduled, _, _ = captions(tmp_path, video, targets)
+
+    for platform in targets:
+        loaded = load_platform_metadata(PRODUCT, platform, tmp_path)
+        assert loaded is not None
+        assert loaded.description == scheduled[platform.value].description
+        assert (loaded.title or "") == scheduled[platform.value].title
+    assert trial_override(video.parent) is True
+    assert first_comment_override(video.parent, "youtube") == (True, "A question?")

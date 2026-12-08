@@ -135,6 +135,33 @@ class TestLoadFromJson:
 
         assert result is None
 
+    @pytest.mark.req("REQ-PUB-179")
+    @pytest.mark.parametrize(
+        "unified",
+        [
+            {"instagram_trial_reel": True},
+            {"title": "A title alone", "description": ""},
+            {"description": "#only #tags"},
+            {"description": None},
+            {"description": 7},
+            ["not", "a", "mapping"],
+        ],
+    )
+    def test_a_unified_file_with_no_description_leaves_the_platform_file(
+        self, product_dir, unified
+    ):
+        (product_dir / "metadata.json").write_text(json.dumps(unified))
+        (product_dir / "metadata_youtube.json").write_text(
+            json.dumps({"title": "Platform", "description": "Platform desc"})
+        )
+
+        result = load_platform_metadata(
+            "B0TEST001", Platform.YOUTUBE, product_dir.parent
+        )
+
+        assert result is not None
+        assert result.description == "Platform desc"
+
     def test_missing_description_returns_none(self, tmp_path):
         """Returns None when description is empty."""
         no_desc = tmp_path / "no_desc.json"

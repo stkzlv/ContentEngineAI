@@ -451,7 +451,7 @@ profiles:
 
 For each platform, the publisher reads the first of these that it can load from `outputs/<product_id>/`:
 
-1. `metadata.json`, written by the producer in unified metadata mode (the default).
+1. `metadata.json`, written by the producer in unified metadata mode (the default). A file with no `description` is passed over on every publish path, and its per-post fields (`instagram_trial_reel`, `first_comment`) are still read.
 2. `metadata_<platform>.json`, written by the producer with `--metadata-mode optimized`.
 
 The producer's `UPLOAD_INSTRUCTIONS.txt` is a guide for uploading by hand; the publisher does not read it.

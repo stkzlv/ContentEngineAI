@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.274.2] - 2026-12-08
+
+### Fixed
+
+- `schedule` auto-scheduling no longer takes a `metadata.json` with no description as the post's metadata: it reads the per-platform files, as `single` and the batches do, so a file that holds only `instagram_trial_reel` or `first_comment` beside them keeps each platform's caption and title, and one with no per-platform file beside it posts the scraped listing.
+- `analytics --by-arm` places a post whose publish-history row names no product through the local schedule, and falls back to the post id only when neither file names the product.
+
 ## [0.274.1] - 2026-12-08
 
 ### Fixed
