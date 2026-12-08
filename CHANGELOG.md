@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.276.1] - 2026-12-08
+
+### Fixed
+
+- The analytics sweep writes to a stored figures file whose records carry a field it doesn't know, which it used to read and then refuse to overwrite, and a figures file that isn't a list of records reads as empty and is refused instead of raising.
+
 ## [0.276.0] - 2026-12-08
 
 ### Added

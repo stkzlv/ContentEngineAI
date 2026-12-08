@@ -490,7 +490,7 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 |---|---|
 | `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, `time_arm` where the slot took a posting-time arm, `first_comment_variant` where the platform's comment used a variant, and `trial_reel`, the graduation strategy, on an Instagram leg sent as a trial reel), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
 | `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
-| `post_metrics.json` | Figures captured by `analytics`, merged per field, with `trial_reel` true for a post whose Instagram leg was a trial reel. |
+| `post_metrics.json` | Figures captured by `analytics`, merged per field, with `trial_reel` true for a post whose Instagram leg was a trial reel. A key the running release doesn't know is dropped at the next sweep. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |
 | `published_products.json`, `published_products.csv` | The published-products registry. Each write keeps the previous file as `<name>.bak`. |
 

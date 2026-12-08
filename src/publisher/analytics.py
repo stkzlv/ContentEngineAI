@@ -525,21 +525,26 @@ def metrics_path(outputs_dir: Path) -> Path:
     return durable_state_path(outputs_dir, METRICS_FILENAME)
 
 
+def _parse_rows(raw: Any) -> list[PostMetrics]:
+    """Build the records of a parsed metrics file, for the load and the guard.
+
+    Unknown keys are dropped rather than raising, the way the published
+    registry does it: a file written by a newer release stays readable to an
+    older one, which would otherwise refuse to write and strand the history.
+    """
+    if not isinstance(raw, list) or not all(isinstance(row, dict) for row in raw):
+        raise TypeError("a metrics file holds a list of records")
+    known = {f.name for f in fields(PostMetrics)}
+    return [PostMetrics(**{k: v for k, v in row.items() if k in known}) for row in raw]
+
+
 def load_metrics(outputs_dir: Path) -> list[PostMetrics]:
     """Read stored per-post figures. Missing or unreadable reads as empty."""
     path = metrics_path(outputs_dir)
     if not path.exists():
         return []
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        # Unknown keys are dropped rather than raising, the way the published
-        # registry already does it. Without this a file written by a newer
-        # release is unreadable to an older one, which then refuses to write
-        # at all and the whole history is stuck behind a rollback.
-        known = {f.name for f in fields(PostMetrics)}
-        return [
-            PostMetrics(**{k: v for k, v in row.items() if k in known}) for row in raw
-        ]
+        return _parse_rows(json.loads(path.read_text(encoding="utf-8")))
     except (json.JSONDecodeError, OSError, TypeError, ValueError) as exc:
         logger.warning("Failed to load post metrics: %s", exc)
         return []
@@ -808,8 +813,7 @@ def _combine_quality(
 def _readable(path: Path) -> bool:
     """Whether an existing metrics file parses into records."""
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        [PostMetrics(**row) for row in raw]
+        _parse_rows(json.loads(path.read_text(encoding="utf-8")))
     except (json.JSONDecodeError, OSError, TypeError, ValueError):
         return False
     return True
