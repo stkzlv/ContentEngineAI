@@ -313,7 +313,7 @@ class TestTheCommand:
     async def test_the_sweep_stores_the_mark(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from src.publisher.late import cli
+        from src.publisher.late import cli as late_cli
 
         _history(
             tmp_path,
@@ -345,11 +345,15 @@ class TestTheCommand:
 
         publisher.authenticate = authenticate
         publisher.list_posts = list_posts
-        monkeypatch.setattr(cli, "_create_publisher_from_config", lambda *a: publisher)
-        monkeypatch.setattr(cli, "timeline_resource", lambda client: resource)
-        monkeypatch.setattr(cli, "_sweep_audience", lambda *a: None)
-        monkeypatch.setattr(cli, "_with_youtube_retention", lambda r, m, *a: m)
-        monkeypatch.setattr(cli, "_with_youtube_early_retention", lambda r, m, *a: m)
+        monkeypatch.setattr(
+            late_cli, "_create_publisher_from_config", lambda *a: publisher
+        )
+        monkeypatch.setattr(late_cli, "timeline_resource", lambda client: resource)
+        monkeypatch.setattr(late_cli, "_sweep_audience", lambda *a: None)
+        monkeypatch.setattr(late_cli, "_with_youtube_retention", lambda r, m, *a: m)
+        monkeypatch.setattr(
+            late_cli, "_with_youtube_early_retention", lambda r, m, *a: m
+        )
 
         await cmd_analytics(
             self._args(tmp_path, rank_only=False), self._config(), MagicMock()
