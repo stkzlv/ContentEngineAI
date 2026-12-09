@@ -454,12 +454,12 @@ class TestPlacement:
         assert validate_plan(plan, P_SCRIPT, P_SENTENCES, PERFORMED_TTS_TAGS, 4) == []
 
     def test_the_prompt_carries_the_rules_before_the_sentences(self):
-        from src.video.delivery_plan import PLACEMENT_RULES, plan_prompt
+        from src.video.delivery_plan import plan_prompt
 
         prompt = plan_prompt(P_SENTENCES, ["<sigh>"], 4, placement_rules=True)
-        assert PLACEMENT_RULES in prompt
-        assert prompt.index(PLACEMENT_RULES) < prompt.index("1. Your phone")
-        assert PLACEMENT_RULES not in plan_prompt(P_SENTENCES, ["<sigh>"], 4)
+        assert RULES_HEAD in prompt
+        assert prompt.index(RULES_HEAD) < prompt.index("1. Your phone")
+        assert RULES_HEAD not in plan_prompt(P_SENTENCES, ["<sigh>"], 4)
 
     def test_forbidden_tags_leave_the_allowed_set(self):
         from src.video.config.audio_models import PerformedDeliverySettings
@@ -523,18 +523,60 @@ class TestChangedWords:
 @pytest.mark.req("REQ-CNT-196")
 @pytest.mark.asyncio
 async def test_the_producer_prompt_carries_the_rules_and_no_forbidden_tag(ctx):
-    from src.video.delivery_plan import PLACEMENT_RULES
     from src.video.producer import steps
 
     with _llm(GOOD_REPLY) as call:
         await steps._write_delivery_plan(ctx)
     prompt = call.call_args.args[0]
-    assert PLACEMENT_RULES in prompt and "<cough>" not in prompt
+    assert RULES_HEAD in prompt and "<cough>" not in prompt
     ctx.config.tts_config.performed_delivery.placement_rules = False
     _plan_path(ctx).unlink()
     with _llm(GOOD_REPLY) as call:
         await steps._write_delivery_plan(ctx)
-    assert PLACEMENT_RULES not in call.call_args.args[0]
+    assert RULES_HEAD not in call.call_args.args[0]
+
+
+RULES_HEAD = "Place events the way a speaker would:"
+
+
+@pytest.mark.req("REQ-CNT-200")
+def test_a_forbidden_tag_is_never_in_the_plan_prompt():
+    from src.video.config.audio_models import PerformedDeliverySettings
+    from src.video.delivery_plan import plan_prompt
+
+    allowed = PerformedDeliverySettings(
+        forbidden_tags=["<cough>", "<throat-clearing>", "<gasp>", "<sigh>"]
+    ).allowed_tags()
+    prompt = plan_prompt(P_SENTENCES, sorted(allowed), 4, placement_rules=True)
+    assert "<sigh>" not in prompt and "A sigh only" not in prompt
+    assert '{"tag": "<short pause>", "before_word": 0} or null' in prompt
+    assert "A breath only" in prompt
+
+
+@pytest.mark.req("REQ-CNT-200")
+def test_the_example_event_with_no_allowed_tag_is_null():
+    from src.video.delivery_plan import example_event, plan_prompt
+
+    assert example_event([]) == "null"
+    assert example_event(["<laugh>", "<breath>"]) == (
+        '{"tag": "<breath>", "before_word": 0}'
+    )
+    assert '"event": null or null' in plan_prompt(P_SENTENCES, [], 0)
+
+
+@pytest.mark.req("REQ-CNT-200")
+def test_the_style_suffix_follows_every_segment_style():
+    from src.video.delivery_plan import with_style_suffix
+
+    segments = [
+        DeliverySegment(text="One.", style="Calm."),
+        DeliverySegment(text="Two.", style=""),
+    ]
+    out = with_style_suffix(segments, " No coughs. ")
+    assert [s.style for s in out] == ["Calm. No coughs.", "No coughs."]
+    assert [s.text for s in out] == ["One.", "Two."]
+    assert segments[0].style == "Calm."
+    assert with_style_suffix(segments, "  ") is segments
 
 
 @pytest.mark.req("REQ-CNT-197")
