@@ -95,7 +95,7 @@ Where people produce each sound in speech decides where a plan may put it (REQ-C
 - **Sighs:** before a resigned or frustrated opinion; a sigh reads as giving up (Teigen 2008). Placement by meaning is left to the prompt.
 - **Breaths:** only between sentences, never two in a row. Breaths in read speech fall at grammatical boundaries (Wang et al. 2010).
 - **Pauses:** a long pause follows a turning line or the closing question. Comic timing puts no pause before a punchline (Attardo and Pickering 2011).
-- **Never:** `performed_delivery.forbidden_tags`, bundled `<cough>`, `<throat-clearing>` and `<gasp>`, which have no evidence of helping narration, and the generated plans that used them placed them badly. Fillers lower a speaker's perceived certainty and stay out of the script. A forbidden tag is also kept out of the prompt's JSON example and its placement rule, since a prompt that shows a tag invites it. The voice can still add a cough or sigh nobody tagged; `performed_delivery.style_suffix` adds a line to every style asking it not to.
+- **Never:** `performed_delivery.forbidden_tags`, bundled `<cough>`, `<throat-clearing>` and `<gasp>`, which have no evidence of helping narration, and the generated plans that used them placed them badly. Fillers lower a speaker's perceived certainty and stay out of the script. A forbidden tag is also kept out of the prompt's JSON example, and a placement rule for that tag alone is dropped, since a prompt that shows a tag invites it. The voice can still add a cough or sigh nobody tagged; `performed_delivery.style_suffix` adds a line to every style asking it not to.
 - **Nothing after the last sentence.**
 
 ### Word check
