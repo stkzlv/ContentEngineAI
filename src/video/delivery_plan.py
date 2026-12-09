@@ -73,7 +73,7 @@ PLAN_PROMPT = (
     "segment and at most {max_events} in all, most segments none. Events must "
     "be one of: {tags}. Reply with JSON only:\n"
     '{{"segments": [{{"sentences": [1, 2], "style": "...", "event": '
-    '{{"tag": "<sigh>", "before_word": 0}} or null, "gap_after_ms": 300}}]}}\n'
+    '{example} or null, "gap_after_ms": 300}}]}}\n'
     "`sentences` lists the sentence numbers in order; every sentence appears "
     "exactly once. `before_word` is the 0-based index of a word in the "
     'segment\'s text; use "after_last": true instead to place the event at the '
@@ -82,21 +82,48 @@ PLAN_PROMPT = (
 )
 
 
-# Where people produce each sound in speech (REQ-CNT-196, design 0040).
-PLACEMENT_RULES = (
-    "Place events the way a speaker would:\n"
-    "- Nothing before or inside the first sentence.\n"
-    "- A short pause may go just before a key number; never a laugh, sigh or "
-    "breath in a sentence that states a number.\n"
-    "- A long pause goes after a turning line or the closing question, never "
-    "before a punchline.\n"
-    "- At most one laugh, at the end of a phrase right after the speaker's own "
-    "ironic remark; at most two laughs and sighs in all.\n"
-    "- A sigh only before a resigned or frustrated opinion line.\n"
-    "- A breath only between sentences, before a long one; never two in a "
-    "row.\n"
-    "- Nothing after the last sentence.\n"
+# Where people produce each sound in speech (REQ-CNT-196, design 0040). A
+# rule tied to a tag goes in the prompt only while the tag is allowed
+# (REQ-CNT-200), so the prompt never suggests a forbidden sound.
+PLACEMENT_RULES: tuple[tuple[str | None, str], ...] = (
+    (None, "- Nothing before or inside the first sentence.\n"),
+    (
+        None,
+        "- A short pause may go just before a key number; never a laugh, sigh "
+        "or breath in a sentence that states a number.\n",
+    ),
+    (
+        "<long pause>",
+        "- A long pause goes after a turning line or the closing question, "
+        "never before a punchline.\n",
+    ),
+    (
+        "<laugh>",
+        "- At most one laugh, at the end of a phrase right after the speaker's "
+        "own ironic remark; at most two laughs and sighs in all.\n",
+    ),
+    ("<sigh>", "- A sigh only before a resigned or frustrated opinion line.\n"),
+    (
+        "<breath>",
+        "- A breath only between sentences, before a long one; never two in a "
+        "row.\n",
+    ),
+    (None, "- Nothing after the last sentence.\n"),
 )
+
+
+def placement_rules_text(tags: list[str]) -> str:
+    """The placement rules for the allowed `tags`."""
+    lines = [line for tag, line in PLACEMENT_RULES if tag is None or tag in tags]
+    return "Place events the way a speaker would:\n" + "".join(lines)
+
+
+def example_event(tags: list[str]) -> str:
+    """The event in the prompt's JSON example, built from an allowed tag."""
+    if not tags:
+        return "null"
+    tag = "<short pause>" if "<short pause>" in tags else sorted(tags)[0]
+    return json.dumps({"tag": tag, "before_word": 0})
 
 
 def plan_prompt(
@@ -107,12 +134,28 @@ def plan_prompt(
 ) -> str:
     numbered = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(sentences))
     prompt = PLAN_PROMPT.format(
-        sentences=numbered, tags=", ".join(sorted(tags)), max_events=max_events
+        sentences=numbered,
+        tags=", ".join(sorted(tags)),
+        max_events=max_events,
+        example=example_event(tags),
     )
     if not placement_rules:
         return prompt
     head, _, body = prompt.rpartition("\n\n")
-    return f"{head}\n{PLACEMENT_RULES}\n{body}"
+    return f"{head}\n{placement_rules_text(tags)}\n{body}"
+
+
+def with_style_suffix(
+    segments: list[DeliverySegment], suffix: str
+) -> list[DeliverySegment]:
+    """Copies of `segments` with `suffix` after each style (REQ-CNT-200)."""
+    suffix = suffix.strip()
+    if not suffix:
+        return segments
+    return [
+        s.model_copy(update={"style": f"{s.style.strip()} {suffix}".strip()})
+        for s in segments
+    ]
 
 
 def parse_plan(reply: str, sentences: list[str]) -> DeliveryPlan | None:

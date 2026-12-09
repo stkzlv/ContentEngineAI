@@ -46,7 +46,12 @@ from src.video.config import (
 )
 
 # Configure module logger
-from src.video.delivery_plan import DeliveryPlan, DeliverySegment, segment_changes
+from src.video.delivery_plan import (
+    DeliveryPlan,
+    DeliverySegment,
+    segment_changes,
+    with_style_suffix,
+)
 from src.video.gemini_api_tts import GeminiApiTTSError, synthesize_segments
 from src.video.vocal_events import event_windows
 
@@ -928,6 +933,9 @@ class TTSManager:
             segments = plan.segments
         else:
             segments = [DeliverySegment(text=text, style=profile.style_prompt or "")]
+        segments = with_style_suffix(
+            segments, self.config.performed_delivery.style_suffix
+        )
         durations: list[float] = []
         check = None
         if transcribe is not None:

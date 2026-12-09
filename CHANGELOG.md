@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.277.0] - 2026-12-09
+
+### Added
+
+- `performed_delivery.style_suffix` adds a line after every voice style, so the voice can be asked not to cough or sigh where no tag placed it.
+
+### Fixed
+
+- The delivery-plan prompt no longer shows a forbidden tag in its JSON example or placement rules, which made a plan fail when `<sigh>` was forbidden.
+
 ## [0.276.2] - 2026-12-08
 
 ### Fixed

@@ -407,6 +407,9 @@ class PerformedDeliverySettings(BaseModel):
     # Transcribe each take and re-voice a segment whose words changed, once
     # (REQ-CNT-197).
     word_check: bool = Field(True)
+    # Appended to every segment's style, for sounds the voice adds untagged
+    # (REQ-CNT-200); empty sends each style as written.
+    style_suffix: str = Field("")
 
     @field_validator("forbidden_tags")
     @classmethod

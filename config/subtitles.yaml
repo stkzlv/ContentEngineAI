@@ -460,6 +460,9 @@ tts_config:
     # Transcribe each take; re-voice a segment whose words changed, once
     # (REQ-CNT-197).
     word_check: true
+    # Added after every segment's style, e.g. a request for no coughs or
+    # sighs the voice adds on its own (REQ-CNT-200). Empty: off.
+    style_suffix: ""
 
   # Google Cloud Text-to-Speech Settings
   # Setup: Requires GOOGLE_APPLICATION_CREDENTIALS environment variable

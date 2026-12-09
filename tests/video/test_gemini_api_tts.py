@@ -192,6 +192,27 @@ class TestTheManager:
         cloud.assert_awaited_once()
 
 
+@pytest.mark.req("REQ-CNT-200")
+@pytest.mark.asyncio
+async def test_the_style_suffix_reaches_every_request(tmp_path):
+    from src.video.config.audio_models import PerformedDeliverySettings
+
+    out = tmp_path / "v.wav"
+    manager = _manager(
+        PROFILE,
+        performed_delivery=PerformedDeliverySettings(style_suffix="No coughs."),
+    )
+    with patch("src.video.tts.synthesize_segments", new_callable=AsyncMock) as s:
+        s.return_value = out
+        await manager.generate_speech(SCRIPT, out, _plan())
+        sent = s.call_args.args[0]
+        assert [g.style for g in sent] == [
+            f"{g.style} No coughs.".strip() for g in _plan().segments
+        ]
+        await manager.generate_speech(SCRIPT, out)
+    assert s.call_args.args[0] == [DeliverySegment(text=SCRIPT, style="wry No coughs.")]
+
+
 @pytest.mark.req("REQ-CNT-184")
 class TestTagsStayInTheRequests:
     @pytest.mark.asyncio
