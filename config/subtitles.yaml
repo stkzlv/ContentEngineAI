@@ -455,14 +455,16 @@ tts_config:
     retry_on_invalid: 1
     # Placement rules in the plan prompt and its checks (REQ-CNT-196).
     placement_rules: true
-    # Tags a plan may never use.
-    forbidden_tags: ["<cough>", "<throat-clearing>", "<gasp>"]
+    # Tags a plan may never use. A sigh changed nearby words and turned up
+    # in transcripts as stray words.
+    forbidden_tags: ["<cough>", "<throat-clearing>", "<gasp>", "<sigh>"]
     # Transcribe each take; re-voice a segment whose words changed, once
     # (REQ-CNT-197).
     word_check: true
-    # Added after every segment's style, e.g. a request for no coughs or
-    # sighs the voice adds on its own (REQ-CNT-200). Empty: off.
-    style_suffix: ""
+    # Added after every segment's style: the voice adds coughs and sighs no
+    # tag placed, and only the style can ask it not to (REQ-CNT-200).
+    # Empty: each style is sent as written.
+    style_suffix: "No coughs, sighs, throat-clearing or other sounds the text doesn't contain."
 
   # Google Cloud Text-to-Speech Settings
   # Setup: Requires GOOGLE_APPLICATION_CREDENTIALS environment variable

@@ -465,7 +465,7 @@ class TestPlacement:
         from src.video.config.audio_models import PerformedDeliverySettings
 
         allowed = PerformedDeliverySettings().allowed_tags()
-        assert "<cough>" not in allowed and "<sigh>" in allowed
+        assert "<cough>" not in allowed and "<laugh>" in allowed
         plan = _placed((2, DeliveryEvent(tag="<cough>", before_word=0)))
         failures = validate_plan(plan, P_SCRIPT, P_SENTENCES, allowed, 4)
         assert "segment 3 uses '<cough>', not allowed" in failures
@@ -773,3 +773,33 @@ def test_one_and_half_are_not_numbers_for_placement():
         )
         == []
     )
+
+
+SUFFIX = "No coughs, sighs, throat-clearing or other sounds the text doesn't contain."
+
+
+def test_defaults_forbid_sighs_and_ask_for_a_clean_read():
+    """REQ-CNT-196, REQ-CNT-200: the shipped defaults keep sighs out of plans
+    and ask the voice for no untagged noises.
+    """
+    from src.video.config.audio_models import PerformedDeliverySettings
+
+    settings = PerformedDeliverySettings()
+    assert "<sigh>" in settings.forbidden_tags
+    assert "<sigh>" not in settings.allowed_tags()
+    assert settings.style_suffix == SUFFIX
+
+
+def test_bundled_config_matches_the_defaults(monkeypatch):
+    """REQ-CNT-196, REQ-CNT-200: the bundled YAML ships the same values."""
+    monkeypatch.setenv("CONFIG_OVERLAYS", "off")
+    from src.video.config import load_video_config_modular
+
+    delivery = load_video_config_modular().tts_config.performed_delivery
+    assert delivery.forbidden_tags == [
+        "<cough>",
+        "<throat-clearing>",
+        "<gasp>",
+        "<sigh>",
+    ]
+    assert delivery.style_suffix == SUFFIX
