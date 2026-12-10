@@ -406,14 +406,16 @@ class PerformedDeliverySettings(BaseModel):
     placement_rules: bool = Field(True)
     # Tags a plan may never use, taken out of the allowed set (REQ-CNT-196).
     forbidden_tags: list[str] = Field(
-        default_factory=lambda: ["<cough>", "<throat-clearing>", "<gasp>"]
+        default_factory=lambda: ["<cough>", "<throat-clearing>", "<gasp>", "<sigh>"]
     )
     # Transcribe each take and re-voice a segment whose words changed, once
     # (REQ-CNT-197).
     word_check: bool = Field(True)
     # Appended to every segment's style, for sounds the voice adds untagged
     # (REQ-CNT-200); empty sends each style as written.
-    style_suffix: str = Field("")
+    style_suffix: str = Field(
+        "No coughs, sighs, throat-clearing or other sounds the text " "doesn't contain."
+    )
 
     @field_validator("forbidden_tags")
     @classmethod

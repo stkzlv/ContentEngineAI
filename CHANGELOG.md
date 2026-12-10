@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.279.0] - 2026-12-10
+
+### Changed
+
+- Performed delivery forbids `<sigh>` by default and ships a `style_suffix` asking the voice for no coughs, sighs or other vocal noises; neither applies until `performed_delivery.enabled` is on.
+
 ## [0.278.0] - 2026-12-10
 
 ### Added

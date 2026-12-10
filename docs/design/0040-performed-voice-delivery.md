@@ -97,7 +97,7 @@ Where people produce each sound in speech decides where a plan may put it (REQ-C
 - **Sighs:** before a resigned or frustrated opinion; a sigh reads as giving up (Teigen 2008). Placement by meaning is left to the prompt.
 - **Breaths:** only between sentences, never two in a row. Breaths in read speech fall at grammatical boundaries (Wang et al. 2010).
 - **Pauses:** a long pause follows a turning line or comes just before the closing question. Comic timing puts no pause before a punchline (Attardo and Pickering 2011).
-- **Never:** `performed_delivery.forbidden_tags`, bundled `<cough>`, `<throat-clearing>` and `<gasp>`, which have no evidence of helping narration, and the generated plans that used them placed them badly. Fillers lower a speaker's perceived certainty and stay out of the script. A forbidden tag is also kept out of the prompt's JSON example, and a placement rule for that tag alone is dropped, since a prompt that shows a tag invites it. The voice can still add a cough or sigh nobody tagged; `performed_delivery.style_suffix` adds a line to every style asking it not to.
+- **Never:** `performed_delivery.forbidden_tags`, bundled `<cough>`, `<throat-clearing>`, `<gasp>` and `<sigh>`. The first three have no evidence of helping narration, and the generated plans that used them placed them badly; a sigh changed nearby words, came out in transcripts as stray words, and a listening test preferred takes without it. Fillers lower a speaker's perceived certainty and stay out of the script. A forbidden tag is also kept out of the prompt's JSON example, and a placement rule for that tag alone is dropped, since a prompt that shows a tag invites it. The voice can still add a cough or sigh nobody tagged; `performed_delivery.style_suffix`, bundled with such a request, adds a line to every style asking it not to.
 - **Nothing after the last sentence.**
 
 ### Word check
@@ -106,7 +106,7 @@ A segment voiced with an event can change a word near it (REQ-CNT-197). The voic
 
 ### Config
 
-- `tts_config.performed_delivery.enabled` (false), `.max_events` (4), `.retry_on_invalid` (1), `.placement_rules` (true), `.forbidden_tags` (cough, throat-clearing, gasp), `.word_check` (true), `.style_suffix` (empty).
+- `tts_config.performed_delivery.enabled` (false), `.max_events` (4), `.retry_on_invalid` (1), `.placement_rules` (true), `.forbidden_tags` (cough, throat-clearing, gasp, sigh), `.word_check` (true), `.style_suffix` (a request for no vocal noises).
 - `tts_config.send_style_prompt` (false).
 - A voice profile with `provider: gemini_api`, and its `base_style` (empty).
 

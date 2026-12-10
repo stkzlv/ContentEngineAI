@@ -17,6 +17,7 @@ from src.video import gemini_api_tts
 from src.video.config.audio_models import (
     GoogleCloudTTSSettings,
     GoogleCloudVoiceCriteria,
+    PerformedDeliverySettings,
     TTSConfig,
     VoiceProfileConfig,
 )
@@ -133,6 +134,8 @@ class TestTheJoin:
 
 
 def _manager(profile: VoiceProfileConfig, secrets=None, **extra) -> TTSManager:
+    # No suffix unless a test asks for one, so styles compare as written.
+    extra.setdefault("performed_delivery", PerformedDeliverySettings(style_suffix=""))
     config = TTSConfig(
         **extra,
         provider_order=["google_cloud"],
