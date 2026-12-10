@@ -16,13 +16,16 @@ whether the transcripts agree, the written form's duration over the spoken
 form's, then both transcripts. Whisper writes a unit back as its
 abbreviation or spells it out either way, so a disagreement with a ratio
 near 1 is usually the transcriber; a misreading also changes the length.
-Costs two TTS calls per case and repeat.
+Costs two TTS calls per case and repeat. A `provider: gemini_api` profile
+is voiced through the Gemini API with its base style, as a render without a
+plan would voice it; it needs GEMINI_API_KEY.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import re
 import wave
 from pathlib import Path
@@ -31,7 +34,10 @@ import whisper
 from dotenv import load_dotenv
 
 from src.utils.outputs_paths import get_project_root
+from src.video.config.audio_models import TTSConfig, VoiceProfileConfig
 from src.video.config_adapter import load_video_config_modular
+from src.video.delivery_plan import DeliverySegment
+from src.video.gemini_api_tts import GeminiApiTTSError, synthesize_segments
 from src.video.tts import _generate_gemini_speech
 
 FRAME = "It has {} and fits in a pocket."
@@ -52,6 +58,31 @@ CASES = [
 ]
 
 
+async def _voice(
+    text: str, path: Path, tts: TTSConfig, profile: VoiceProfileConfig
+) -> Path | None:
+    if profile.provider != "gemini_api":
+        if tts.google_cloud is None:
+            raise SystemExit("No google_cloud TTS settings in the config.")
+        voiced, _ = await _generate_gemini_speech(text, path, tts.google_cloud, profile)
+        return voiced
+    settings = tts.gemini_api
+    style = profile.base_style or profile.style_prompt or ""
+    try:
+        return await synthesize_segments(
+            [DeliverySegment(text=text, style=style)],
+            path,
+            api_key=os.environ.get(settings.api_key_env_var, ""),
+            model=profile.gemini_model_name,
+            voice=profile.voice_name,
+            endpoint=settings.endpoint,
+            timeout_sec=settings.api_timeout_sec,
+        )
+    except GeminiApiTTSError as e:
+        print(f"  voice failed: {e}")
+        return None
+
+
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower().replace(",", ""))
 
@@ -60,8 +91,6 @@ async def _probe(profile_name: str, out_dir: Path, repeat: int) -> None:
     config = load_video_config_modular()
     tts = config.tts_config
     profile = tts.voice_profiles[profile_name]
-    if tts.google_cloud is None:
-        raise SystemExit("No google_cloud TTS settings in the config.")
     model = whisper.load_model(config.whisper_settings.model_size)
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"profile={profile_name} model={profile.gemini_model_name}")
@@ -72,10 +101,10 @@ async def _probe(profile_name: str, out_dir: Path, repeat: int) -> None:
             heard = []
             seconds = []
             for kind, text in (("written", written), ("spoken", spoken)):
-                path, _ = await _generate_gemini_speech(
+                path = await _voice(
                     FRAME.format(text),
                     out_dir / f"{slug}_{kind}_{n}.wav",
-                    tts.google_cloud,
+                    tts,
                     profile,
                 )
                 if not path:

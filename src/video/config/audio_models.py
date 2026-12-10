@@ -356,6 +356,10 @@ class VoiceProfileConfig(BaseModel):
     voice_criteria: list[GoogleCloudVoiceCriteria] | None = Field(None)
     # The voice a `provider: gemini_api` profile asks for by name (REQ-CNT-181).
     voice_name: str | None = Field(None)
+    # The narrator's register for a `gemini_api` profile, in descriptive form:
+    # given to the plan prompt and put before every segment's style
+    # (REQ-CNT-201). Empty: off.
+    base_style: str = Field("")
     speaking_rate: float | None = Field(None)
     pitch: float | None = Field(None)
     markup_rules: list[TextMarkupRule] = Field(default_factory=list)

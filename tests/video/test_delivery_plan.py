@@ -549,7 +549,7 @@ def test_a_forbidden_tag_is_never_in_the_plan_prompt():
     ).allowed_tags()
     prompt = plan_prompt(P_SENTENCES, sorted(allowed), 4, placement_rules=True)
     assert "<sigh>" not in prompt and "A sigh only" not in prompt
-    assert '{"tag": "<short pause>", "before_word": 0} or null' in prompt
+    assert '{"tag": "<short pause>", "after_last": true} or null' in prompt
     assert "A breath only" in prompt
 
 
@@ -559,7 +559,7 @@ def test_the_example_event_with_no_allowed_tag_is_null():
 
     assert example_event([]) == "null"
     assert example_event(["<laugh>", "<breath>"]) == (
-        '{"tag": "<breath>", "before_word": 0}'
+        '{"tag": "<breath>", "after_last": true}'
     )
     assert '"event": null or null' in plan_prompt(P_SENTENCES, [], 0)
 
@@ -577,6 +577,129 @@ def test_the_style_suffix_follows_every_segment_style():
     assert [s.text for s in out] == ["One.", "Two."]
     assert segments[0].style == "Calm."
     assert with_style_suffix(segments, "  ") is segments
+
+
+@pytest.mark.req("REQ-CNT-201")
+def test_the_example_event_sits_at_the_segment_end():
+    from src.video.delivery_plan import plan_prompt
+
+    prompt = plan_prompt(P_SENTENCES, ["<short pause>"], 4, placement_rules=True)
+    assert '"before_word": 0' not in prompt
+    assert '{"tag": "<short pause>", "after_last": true}' in prompt
+
+
+@pytest.mark.req("REQ-CNT-201")
+def test_the_number_rule_names_only_allowed_sounds():
+    from src.video.delivery_plan import placement_rules_text
+
+    pauses = placement_rules_text(["<long pause>", "<short pause>"])
+    assert "- A short pause may go just before a key number.\n" in pauses
+    assert "never a" not in pauses and "sigh" not in pauses
+    assert "never a laugh or breath in a sentence" in placement_rules_text(
+        ["<breath>", "<laugh>", "<short pause>"]
+    )
+    assert "never a laugh, sigh or breath in" in placement_rules_text(
+        ["<breath>", "<laugh>", "<sigh>"]
+    )
+
+
+@pytest.mark.req("REQ-CNT-201")
+def test_the_base_style_is_in_the_plan_prompt_only_when_set():
+    from src.video.delivery_plan import plan_prompt
+
+    prompt = plan_prompt(P_SENTENCES, ["<short pause>"], 4, base_style="Calm.")
+    assert "The narrator keeps one voice throughout: Calm. Each" in prompt
+    assert "one voice throughout" not in plan_prompt(P_SENTENCES, [], 4)
+
+
+@pytest.mark.req("REQ-CNT-201")
+def test_the_base_style_goes_before_every_segment_style():
+    from src.video.delivery_plan import with_base_style
+
+    segments = [
+        DeliverySegment(text="One.", style="Slower."),
+        DeliverySegment(text="Two.", style=""),
+    ]
+    out = with_base_style(segments, " Calm and warm ")
+    assert [s.style for s in out] == ["Calm and warm. Slower.", "Calm and warm."]
+    assert segments[0].style == "Slower."
+    assert with_base_style(segments, "") is segments
+
+
+@pytest.mark.req("REQ-CNT-201")
+@pytest.mark.asyncio
+async def test_the_producer_gives_the_plan_prompt_the_voice_base_style(ctx):
+    from src.video.config.audio_models import VoiceProfileConfig
+    from src.video.producer import steps
+
+    tts = ctx.config.tts_config
+    tts.voice_profiles["narrator"] = VoiceProfileConfig(
+        provider="gemini_api", base_style="Dry and unhurried"
+    )
+    tts.default_voice_profile = "narrator"
+    tts.voice_profile_pool = []
+    with _llm(GOOD_REPLY) as call:
+        await steps._write_delivery_plan(ctx)
+    assert "one voice throughout: Dry and unhurried." in call.call_args.args[0]
+
+
+@pytest.mark.req("REQ-CNT-201")
+def test_events_at_the_script_edges_are_dropped():
+    from src.video.delivery_plan import trim_edge_events
+
+    plan = DeliveryPlan(
+        segments=[
+            DeliverySegment(
+                text=" ".join(P_SENTENCES[:2]),
+                events=[DeliveryEvent(tag="<short pause>", before_word=2)],
+            ),
+            DeliverySegment(
+                text=P_SENTENCES[2],
+                events=[DeliveryEvent(tag="<short pause>", after_last=True)],
+            ),
+            DeliverySegment(
+                text=P_SENTENCES[3],
+                events=[DeliveryEvent(tag="<long pause>", after_last=True)],
+            ),
+        ]
+    )
+    assert trim_edge_events(plan, P_SENTENCES) == 2
+    assert [len(s.events) for s in plan.segments] == [0, 1, 0]
+    tags = frozenset({"<short pause>", "<long pause>"})
+    assert validate_plan(plan, P_SCRIPT, P_SENTENCES, tags, 4, True) == []
+    # A pause right after the first sentence stays.
+    kept = DeliveryPlan(
+        segments=[
+            DeliverySegment(
+                text=" ".join(P_SENTENCES),
+                events=[DeliveryEvent(tag="<short pause>", before_word=5)],
+            )
+        ]
+    )
+    assert trim_edge_events(kept, P_SENTENCES) == 0
+
+
+@pytest.mark.req("REQ-CNT-201")
+@pytest.mark.asyncio
+async def test_a_generated_plan_is_trimmed_not_rejected(ctx):
+    from src.video.producer import steps
+
+    reply = json.dumps(
+        {
+            "segments": [
+                {"sentences": [1, 2], "style": "dry", "event": None},
+                {
+                    "sentences": [3],
+                    "style": "leaning in",
+                    "event": {"tag": "<long pause>", "after_last": True},
+                },
+            ]
+        }
+    )
+    with _llm(reply) as call:
+        plan = await steps._write_delivery_plan(ctx)
+    assert call.call_count == 1
+    assert plan is not None and plan.segments[-1].events == []
 
 
 @pytest.mark.req("REQ-CNT-197")

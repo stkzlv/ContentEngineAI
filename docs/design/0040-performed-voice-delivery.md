@@ -44,6 +44,8 @@ A JSON file beside the script, `delivery_plan.json`:
   - `gap_after_ms`: the silence before the next segment.
 - `version`: the schema version.
 
+Generated styles drift: each segment's style is written for its own lines, so without a shared register the narrator can sound like a different speaker from one segment to the next. A `gemini_api` profile's `base_style` is that register, in descriptive form ("Calm and confident, warm but grounded"). The plan prompt tells the model every style varies pace, mood and energy within it, and the voice puts it before every segment's style, hand-written plans included. Without a plan the script is voiced in `base_style` alone, in place of the instruction-form `style_prompt`. The prompt's JSON example places its event at the segment's end, since an example at word 0 drew events into the first sentence. Generated plans still broke the two edge rules most often, an end example drawing a pause after the last sentence in five of six trial plans, so a generated plan has those events dropped before it is checked rather than being rejected; a hand-written plan is checked as written.
+
 ### Alignment check
 
 Validation rejects a plan before TTS when:
@@ -94,7 +96,7 @@ Where people produce each sound in speech decides where a plan may put it (REQ-C
 - **Laughter:** at most one, at a phrase end right after the speaker's own remark, the place speakers laugh in conversation (Provine 1993). At most two laughs and sighs in a take.
 - **Sighs:** before a resigned or frustrated opinion; a sigh reads as giving up (Teigen 2008). Placement by meaning is left to the prompt.
 - **Breaths:** only between sentences, never two in a row. Breaths in read speech fall at grammatical boundaries (Wang et al. 2010).
-- **Pauses:** a long pause follows a turning line or the closing question. Comic timing puts no pause before a punchline (Attardo and Pickering 2011).
+- **Pauses:** a long pause follows a turning line or comes just before the closing question. Comic timing puts no pause before a punchline (Attardo and Pickering 2011).
 - **Never:** `performed_delivery.forbidden_tags`, bundled `<cough>`, `<throat-clearing>` and `<gasp>`, which have no evidence of helping narration, and the generated plans that used them placed them badly. Fillers lower a speaker's perceived certainty and stay out of the script. A forbidden tag is also kept out of the prompt's JSON example, and a placement rule for that tag alone is dropped, since a prompt that shows a tag invites it. The voice can still add a cough or sigh nobody tagged; `performed_delivery.style_suffix` adds a line to every style asking it not to.
 - **Nothing after the last sentence.**
 
@@ -106,7 +108,7 @@ A segment voiced with an event can change a word near it (REQ-CNT-197). The voic
 
 - `tts_config.performed_delivery.enabled` (false), `.max_events` (4), `.retry_on_invalid` (1), `.placement_rules` (true), `.forbidden_tags` (cough, throat-clearing, gasp), `.word_check` (true), `.style_suffix` (empty).
 - `tts_config.send_style_prompt` (false).
-- A voice profile with `provider: gemini_api`.
+- A voice profile with `provider: gemini_api`, and its `base_style` (empty).
 
 ### Tests
 

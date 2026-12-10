@@ -65,7 +65,7 @@ PLAN_FILE = "delivery_plan.json"
 
 PLAN_PROMPT = (
     "Below is a short video script, one numbered sentence per line. Plan how "
-    "to perform it. Group consecutive whole sentences into segments, starting "
+    "to perform it.{voice} Group consecutive whole sentences into segments, starting "
     "a new segment only where the meaning or mood changes. For each segment "
     "write a short style describing how to read those lines (pace, mood, "
     "energy), never quoting or restating them. Add a vocal event only where a "
@@ -87,15 +87,12 @@ PLAN_PROMPT = (
 # (REQ-CNT-200), so the prompt never suggests a forbidden sound.
 PLACEMENT_RULES: tuple[tuple[str | None, str], ...] = (
     (None, "- Nothing before or inside the first sentence.\n"),
-    (
-        None,
-        "- A short pause may go just before a key number; never a laugh, sigh "
-        "or breath in a sentence that states a number.\n",
-    ),
+    # The number rule is built from the allowed sounds: see _number_rule.
+    (None, ""),
     (
         "<long pause>",
-        "- A long pause goes after a turning line or the closing question, "
-        "never before a punchline.\n",
+        "- A long pause goes after a turning line or just before the closing "
+        "question, never before a punchline.\n",
     ),
     (
         "<laugh>",
@@ -112,18 +109,41 @@ PLACEMENT_RULES: tuple[tuple[str | None, str], ...] = (
 )
 
 
+_NUMBER_SOUNDS = ("<laugh>", "<sigh>", "<breath>")
+
+
+def _number_rule(tags: list[str]) -> str:
+    """The number rule, naming only the allowed sounds (REQ-CNT-201)."""
+    sounds = [t.strip("<>") for t in _NUMBER_SOUNDS if t in tags]
+    rule = "- A short pause may go just before a key number"
+    if not sounds:
+        return rule + ".\n"
+    names = sounds[0] if len(sounds) == 1 else ", ".join(sounds[:-1])
+    if len(sounds) > 1:
+        names += " or " + sounds[-1]
+    return f"{rule}; never a {names} in a sentence that states a number.\n"
+
+
 def placement_rules_text(tags: list[str]) -> str:
     """The placement rules for the allowed `tags`."""
-    lines = [line for tag, line in PLACEMENT_RULES if tag is None or tag in tags]
+    lines = [
+        line or _number_rule(tags)
+        for tag, line in PLACEMENT_RULES
+        if tag is None or tag in tags
+    ]
     return "Place events the way a speaker would:\n" + "".join(lines)
 
 
 def example_event(tags: list[str]) -> str:
-    """The event in the prompt's JSON example, built from an allowed tag."""
+    """The event in the prompt's JSON example, built from an allowed tag.
+
+    At the segment's end, where the first rule allows it: an example at
+    word 0 drew events into the first sentence (REQ-CNT-201).
+    """
     if not tags:
         return "null"
     tag = "<short pause>" if "<short pause>" in tags else sorted(tags)[0]
-    return json.dumps({"tag": tag, "before_word": 0})
+    return json.dumps({"tag": tag, "after_last": True})
 
 
 def plan_prompt(
@@ -131,18 +151,47 @@ def plan_prompt(
     tags: list[str],
     max_events: int,
     placement_rules: bool = False,
+    base_style: str = "",
 ) -> str:
+    """The plan prompt; `base_style` is the narrator's register, which every
+    segment style varies within (REQ-CNT-201).
+    """
+    base_style = base_style.strip().rstrip(".")
+    voice = (
+        f" The narrator keeps one voice throughout: {base_style}. Each "
+        "segment's style varies pace, mood and energy within that voice."
+        if base_style
+        else ""
+    )
     numbered = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(sentences))
     prompt = PLAN_PROMPT.format(
         sentences=numbered,
         tags=", ".join(sorted(tags)),
         max_events=max_events,
         example=example_event(tags),
+        voice=voice,
     )
     if not placement_rules:
         return prompt
     head, _, body = prompt.rpartition("\n\n")
     return f"{head}\n{placement_rules_text(tags)}\n{body}"
+
+
+def with_base_style(
+    segments: list[DeliverySegment], base: str
+) -> list[DeliverySegment]:
+    """Copies of `segments` with the narrator's `base` style before each
+    segment's own style (REQ-CNT-201).
+    """
+    base = base.strip()
+    if not base:
+        return segments
+    if base[-1] not in ".!?":
+        base += "."
+    return [
+        s.model_copy(update={"style": f"{base} {s.style.strip()}".strip()})
+        for s in segments
+    ]
 
 
 def with_style_suffix(
@@ -315,6 +364,30 @@ def placement_failures(plan: DeliveryPlan, sentences: list[str]) -> list[str]:
     if last and any(e.after_last for e in last.events):
         failures.append("an event after the last sentence")
     return failures
+
+
+def trim_edge_events(plan: DeliveryPlan, sentences: list[str]) -> int:
+    """Drop events a generated plan puts after the last sentence or before or
+    inside the first, which the rules forbid; returns how many (REQ-CNT-201).
+
+    Generated plans broke these two rules more than any other, and a
+    rejected plan costs a retry or the whole plan; a hand-written plan is
+    still checked as written.
+    """
+    if not plan.segments:
+        return 0
+    dropped = 0
+    hook_words = len(sentences[0].split()) if sentences else 0
+    first, last = plan.segments[0], plan.segments[-1]
+    kept = [
+        e for e in first.events if e.after_last or (e.before_word or 0) >= hook_words
+    ]
+    dropped += len(first.events) - len(kept)
+    first.events = kept
+    kept = [e for e in last.events if not e.after_last]
+    dropped += len(last.events) - len(kept)
+    last.events = kept
+    return dropped
 
 
 def changed_words(expected: str, heard: list[str]) -> list[str]:
