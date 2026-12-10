@@ -936,9 +936,10 @@ class TTSManager:
             return None
         if plan is not None and plan.segments:
             segments = with_base_style(plan.segments, profile.base_style)
+        elif profile.base_style.strip():
+            segments = with_base_style([DeliverySegment(text=text)], profile.base_style)
         else:
-            style = profile.base_style or profile.style_prompt or ""
-            segments = [DeliverySegment(text=text, style=style)]
+            segments = [DeliverySegment(text=text, style=profile.style_prompt or "")]
         segments = with_style_suffix(
             segments, self.config.performed_delivery.style_suffix
         )

@@ -234,7 +234,7 @@ async def test_the_base_style_leads_every_request(tmp_path):
         await manager.generate_speech(SCRIPT, out)
     # Without a plan the base style replaces the instruction-form prompt.
     assert s.call_args.args[0] == [
-        DeliverySegment(text=SCRIPT, style="Calm No coughs.")
+        DeliverySegment(text=SCRIPT, style="Calm. No coughs.")
     ]
 
 

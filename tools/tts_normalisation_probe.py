@@ -36,7 +36,11 @@ from dotenv import load_dotenv
 from src.utils.outputs_paths import get_project_root
 from src.video.config.audio_models import TTSConfig, VoiceProfileConfig
 from src.video.config_adapter import load_video_config_modular
-from src.video.delivery_plan import DeliverySegment
+from src.video.delivery_plan import (
+    DeliverySegment,
+    with_base_style,
+    with_style_suffix,
+)
 from src.video.gemini_api_tts import GeminiApiTTSError, synthesize_segments
 from src.video.tts import _generate_gemini_speech
 
@@ -67,10 +71,14 @@ async def _voice(
         voiced, _ = await _generate_gemini_speech(text, path, tts.google_cloud, profile)
         return voiced
     settings = tts.gemini_api
-    style = profile.base_style or profile.style_prompt or ""
+    if profile.base_style.strip():
+        segments = with_base_style([DeliverySegment(text=text)], profile.base_style)
+    else:
+        segments = [DeliverySegment(text=text, style=profile.style_prompt or "")]
+    segments = with_style_suffix(segments, tts.performed_delivery.style_suffix)
     try:
         return await synthesize_segments(
-            [DeliverySegment(text=text, style=style)],
+            segments,
             path,
             api_key=os.environ.get(settings.api_key_env_var, ""),
             model=profile.gemini_model_name,

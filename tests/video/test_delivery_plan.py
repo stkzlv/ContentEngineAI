@@ -609,7 +609,9 @@ def test_the_base_style_is_in_the_plan_prompt_only_when_set():
 
     prompt = plan_prompt(P_SENTENCES, ["<short pause>"], 4, base_style="Calm.")
     assert "The narrator keeps one voice throughout: Calm. Each" in prompt
-    assert "one voice throughout" not in plan_prompt(P_SENTENCES, [], 4)
+    for base, shown in (("Calm", "Calm."), ("Calm!", "Calm!")):
+        prompt = plan_prompt(P_SENTENCES, [], 4, base_style=base)
+        assert f"throughout: {shown} Each" in prompt
 
 
 @pytest.mark.req("REQ-CNT-201")
@@ -700,6 +702,12 @@ async def test_a_generated_plan_is_trimmed_not_rejected(ctx):
         plan = await steps._write_delivery_plan(ctx)
     assert call.call_count == 1
     assert plan is not None and plan.segments[-1].events == []
+    # Without placement rules nothing is trimmed.
+    ctx.config.tts_config.performed_delivery.placement_rules = False
+    _plan_path(ctx).unlink()
+    with _llm(reply):
+        plan = await steps._write_delivery_plan(ctx)
+    assert plan is not None and plan.segments[-1].events[0].after_last
 
 
 @pytest.mark.req("REQ-CNT-197")

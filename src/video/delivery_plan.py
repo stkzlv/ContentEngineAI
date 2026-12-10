@@ -156,9 +156,11 @@ def plan_prompt(
     """The plan prompt; `base_style` is the narrator's register, which every
     segment style varies within (REQ-CNT-201).
     """
-    base_style = base_style.strip().rstrip(".")
+    base_style = base_style.strip()
+    if base_style and base_style[-1] not in ".!?":
+        base_style += "."
     voice = (
-        f" The narrator keeps one voice throughout: {base_style}. Each "
+        f" The narrator keeps one voice throughout: {base_style} Each "
         "segment's style varies pace, mood and energy within that voice."
         if base_style
         else ""
