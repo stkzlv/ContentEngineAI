@@ -50,6 +50,7 @@ from src.video.delivery_plan import (
     DeliveryPlan,
     DeliverySegment,
     segment_changes,
+    with_base_style,
     with_style_suffix,
 )
 from src.video.gemini_api_tts import GeminiApiTTSError, synthesize_segments
@@ -818,6 +819,10 @@ class TTSManager:
         self.profile_pinned = False
         self._voice_error: str | None = None
 
+    def voice_profile(self) -> VoiceProfileConfig | None:
+        """The profile this manager would voice with."""
+        return self._select_voice_profile()[1]
+
     def _select_voice_profile(self) -> tuple[str | None, VoiceProfileConfig | None]:
         """Select a voice profile, deterministic by product_id when available."""
         if not self.config.voice_profiles_enabled or not self.config.voice_profiles:
@@ -930,7 +935,9 @@ class TTSManager:
             logger.warning("Gemini API voice skipped: %s", self._voice_error)
             return None
         if plan is not None and plan.segments:
-            segments = plan.segments
+            segments = with_base_style(plan.segments, profile.base_style)
+        elif profile.base_style.strip():
+            segments = with_base_style([DeliverySegment(text=text)], profile.base_style)
         else:
             segments = [DeliverySegment(text=text, style=profile.style_prompt or "")]
         segments = with_style_suffix(

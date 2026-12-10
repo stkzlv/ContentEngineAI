@@ -213,6 +213,31 @@ async def test_the_style_suffix_reaches_every_request(tmp_path):
     assert s.call_args.args[0] == [DeliverySegment(text=SCRIPT, style="wry No coughs.")]
 
 
+@pytest.mark.req("REQ-CNT-201")
+@pytest.mark.asyncio
+async def test_the_base_style_leads_every_request(tmp_path):
+    from src.video.config.audio_models import PerformedDeliverySettings
+
+    out = tmp_path / "v.wav"
+    profile = PROFILE.model_copy(update={"base_style": "Calm"})
+    manager = _manager(
+        profile,
+        performed_delivery=PerformedDeliverySettings(style_suffix="No coughs."),
+    )
+    with patch("src.video.tts.synthesize_segments", new_callable=AsyncMock) as s:
+        s.return_value = out
+        await manager.generate_speech(SCRIPT, out, _plan())
+        assert [g.style for g in s.call_args.args[0]] == [
+            "Calm. dry No coughs.",
+            "Calm. leaning in No coughs.",
+        ]
+        await manager.generate_speech(SCRIPT, out)
+    # Without a plan the base style replaces the instruction-form prompt.
+    assert s.call_args.args[0] == [
+        DeliverySegment(text=SCRIPT, style="Calm. No coughs.")
+    ]
+
+
 @pytest.mark.req("REQ-CNT-184")
 class TestTagsStayInTheRequests:
     @pytest.mark.asyncio

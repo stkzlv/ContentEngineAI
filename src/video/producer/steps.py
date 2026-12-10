@@ -38,6 +38,7 @@ from src.video.delivery_plan import (
     DeliveryPlan,
     parse_plan,
     plan_prompt,
+    trim_edge_events,
     validate_plan,
 )
 from src.video.producer.artifact_registry import register_artifact_loader
@@ -898,11 +899,18 @@ async def _write_delivery_plan(ctx: PipelineContext) -> DeliveryPlan | None:
     digest_file = path.with_name(PLAN_FILE + ".digest")
     path.unlink(missing_ok=True)
     digest_file.unlink(missing_ok=True)
+    profile = TTSManager(
+        ctx.config.tts_config,
+        ctx.secrets,
+        product_id=ctx.product.asin,
+        voice_profile_override=ctx.cli_overrides.get("voice_profile"),
+    ).voice_profile()
     prompt = plan_prompt(
         sentences,
         sorted(settings.allowed_tags()),
         settings.max_events,
         settings.placement_rules,
+        base_style=profile.base_style if profile else "",
     )
     for attempt in range(settings.retry_on_invalid + 1):
         try:
@@ -920,6 +928,12 @@ async def _write_delivery_plan(ctx: PipelineContext) -> DeliveryPlan | None:
             logger.warning("Delivery plan not written: %s", e)
             return None
         plan = parse_plan(reply, sentences)
+        if plan and settings.placement_rules:
+            dropped = trim_edge_events(plan, sentences)
+            if dropped:
+                logger.info(
+                    "Dropped %d delivery event(s) at the script's edges", dropped
+                )
         failures = (
             validate_plan(
                 plan,

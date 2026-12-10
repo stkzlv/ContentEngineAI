@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.278.0] - 2026-12-10
+
+### Added
+
+- A `gemini_api` voice profile's `base_style` sets the narrator's register: the delivery-plan prompt keeps every segment style within it, and the voice puts it before each style.
+- `tools/tts_normalisation_probe.py` probes a `gemini_api` profile through the Gemini API.
+
+### Fixed
+
+- A generated delivery plan drops an event after the last sentence or inside the first instead of being rejected, and its prompt's example event, number rule and long-pause rule no longer contradict the placement rules.
+
 ## [0.277.0] - 2026-12-09
 
 ### Added
