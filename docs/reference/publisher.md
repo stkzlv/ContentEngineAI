@@ -261,6 +261,25 @@ python -m src.publisher.late inbox reply --platform PLATFORM --post POST_ID --co
 | `--dry-run` | off | Run every guard and stop before sending. |
 | `--outputs-dir` | `outputs` | Directory holding the action log. |
 
+### `inbox hide`, `inbox unhide`, `inbox hold`
+
+Moderate one comment from `inbox comments`. `hide` and `unhide` work on Instagram and TikTok and need the comment's `can_hide` flag; `hold` sends a YouTube comment to the held-for-review queue, and `hold --release` publishes it again. Each reads the post's comments first and refuses, naming the guard, the account's own comment, a platform the action doesn't apply to, a comment the platform won't hide, and a hide of a hidden comment or an unhide of a visible one. `--release` skips that read, since a held comment may leave the listing. Each write is logged to `state/engagement_actions.jsonl` and doesn't count toward the reply limits. Exit codes: 0 sent or a clean dry run, 1 a failed login, a failed send or no single account to act from, 3 refused.
+
+```bash
+python -m src.publisher.late inbox hide|unhide --platform instagram|tiktok --post POST_ID --comment COMMENT_ID [--account-id ID] [--dry-run]
+python -m src.publisher.late inbox hold --platform youtube --post VIDEO_ID --comment COMMENT_ID [--release] [--account-id ID] [--dry-run]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--platform` | required | The comment's platform. |
+| `--post` | required | The post id from `inbox comments`. |
+| `--comment` | required | The comment id from `inbox comments`. |
+| `--release` | off | `hold` only: publish a held comment instead of holding it. |
+| `--account-id` | the platform's only connected account | The provider account to act from. |
+| `--dry-run` | off | Run every guard and stop before sending. |
+| `--outputs-dir` | `outputs` | Directory holding the action log. |
+
 ### `verify-delivery`
 
 Checks the most recent posts and warns on every post whose status is `partial` or `failed`, naming the failing platform and its error.

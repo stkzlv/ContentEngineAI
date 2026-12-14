@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.282.0] - 2026-12-14
+
+### Added
+
+- The publisher's `inbox hide` and `inbox unhide` commands hide one Instagram or TikTok comment or show it again, and `inbox hold` sends one YouTube comment to the held-for-review queue or, with `--release`, publishes it, each guarded, logged and with a dry run.
+
 ## [0.281.0] - 2026-12-14
 
 ### Added

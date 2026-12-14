@@ -80,7 +80,7 @@ No switch. `inbox changes` is read-only and changes no output; nothing runs it u
 
 `inbox changes` shipped as designed (REQ-PUB-182 to REQ-PUB-187). On a live inbox it paged every post in a few pages per platform and reported a TikTok account connected without inbox access as `missing scope: inbox`.
 
-`inbox comments` and `inbox reply` shipped as designed (REQ-PUB-188 to REQ-PUB-191, REQ-PUB-193, REQ-PUB-194); the moderation commands (REQ-PUB-192) are still planned. Three details the design left open:
+`inbox comments` and `inbox reply` shipped as designed (REQ-PUB-188 to REQ-PUB-191, REQ-PUB-193, REQ-PUB-194); the moderation commands (REQ-PUB-192) followed. Hiding is Instagram and TikTok only and holding YouTube only, as the provider documents; a hide also refuses the account's own comment, `canHide: false`, and a comment already in the wanted state. A held YouTube comment may leave the inbox listing, so `inbox hold --release` sets it `published` without looking it up. Three details the design left open:
 
 - A thread whose inline replies fall short of its reply count is left out of the listing and refused by `inbox reply`, since an unread reply may be the account's own; the listing names the platform under `skipped`. The provider's re-read by comment id was not used: YouTube ignores the id and lists the post's top-level comments again. Reading these threads whole is #929.
 - A reply to a reply goes under the top-level comment, since the platforms nest one level.
