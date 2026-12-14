@@ -26,7 +26,7 @@ Rollout names what ships off, the setting that turns it on and the condition for
 | `Implemented` | The feature has shipped. |
 | `Superseded by NNNN` | A later design doc replaces this one. |
 
-The pull request that builds a feature behind an off switch sets its design doc to `Held` and appends an `As built` section: what the code does where it differs from the design, and the measurements taken. The pull request that turns the switch on, or ships a feature with no switch, sets the doc to `Implemented` and its requirements to `shipped`. The doc is frozen from then on, and a later change to the feature gets a design doc of its own that supersedes it. A correction that makes the record true (a stale rollout line, a renamed function) is not a change to the feature and may be made in place. `tools/check_docs.py` checks each status against the requirements the doc names.
+The pull request that builds a feature behind an off switch sets its design doc to `Held` and appends an `As built` section: what the code does where it differs from the design, and the measurements taken. The pull request that turns the switch on, or ships a feature with no switch, sets the doc to `Implemented` and its requirements to `shipped`. The doc is frozen from then on, and a later change to the feature gets a design doc of its own that supersedes it. A correction that makes the record true (a stale rollout line, a renamed function) is not a change to the feature and may be made in place. `tools/check_docs.py` checks each status against the requirements the doc names and against the doc's row in the index below.
 
 ## Rules that apply to every design
 
@@ -98,7 +98,7 @@ The evidence was gathered in September 2026. The tutorial designs draw on [the t
 | [0037](0037-scraper-block-resilience.md) | Scraper block resilience | #812 | Implemented |
 | [0038](0038-music-lift.md) | Music that rises between voice lines | #592 | Held |
 | [0039](0039-instagram-paid-partnership.md) | Instagram's paid-partnership label from the material connection | #789 | Held |
-| [0040](0040-performed-voice-delivery.md) | Performed voice delivery aligned with the script | #855 | Implemented |
+| [0040](0040-performed-voice-delivery.md) | Performed voice delivery aligned with the script | #855 | Held |
 | [0041](0041-signature-style-and-series.md) | Signature style and recurring series | #857 | Accepted |
 | [0042](0042-distribution-experiments.md) | Distribution experiments | #894 | Accepted |
 | [0043](0043-slots-per-content-kind.md) | Slots per content kind | #897 | Implemented |

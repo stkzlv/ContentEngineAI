@@ -12,6 +12,9 @@ script can see are checked here:
   commits, exists.
 - A pull request that adds, changes or removes a CLI flag or a config key also
   changes the page that documents it, or says `Docs: none` and why.
+- A design doc's row in the design index carries the doc's own status.
+- Each issue that a `planned` requirement's status or a `partial`
+  requirement's `Gap:` line cites is linked from `docs/roadmap.md`.
 
 It also answers whether a diff touches only documentation, which CI uses to
 skip the full test suite for such a pull request.
@@ -37,7 +40,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools.requirements_coverage import REPO, requirements
+from tools.requirements_coverage import REPO, Requirement, requirements
 
 DESIGN = REPO / "docs" / "design"
 REQ_ID = re.compile(r"\bREQ-[A-Z]{3}-\d{3}\b")
@@ -147,6 +150,76 @@ def design_findings(
                 "design to Held"
             )
     return problems
+
+
+DESIGN_INDEX = DESIGN / "README.md"
+INDEX_ROW = re.compile(
+    r"^\| \[(\d{4})\]\(([^)]+)\) \|.*\| ([^|]+?) \|\s*$", re.MULTILINE
+)
+
+
+def index_findings(
+    docs: list[Design] | None = None, index: str | None = None
+) -> list[str]:
+    """The design index row's status disagrees with the doc's own header."""
+    docs = designs() if docs is None else docs
+    if index is None:
+        index = DESIGN_INDEX.read_text(encoding="utf-8")
+    rows = {m.group(2): m.group(3).strip() for m in INDEX_ROW.finditer(index)}
+    problems = []
+    for doc in docs:
+        name = doc.path.name
+        if name.endswith(".private.md"):
+            continue
+        if name not in rows:
+            problems.append(f"{name}: no row in the design index")
+        elif rows[name] != doc.status:
+            problems.append(
+                f"{name}: the design index says {rows[name]}, the doc says "
+                f"{doc.status}; make them agree"
+            )
+    return problems
+
+
+ROADMAP = REPO / "docs" / "roadmap.md"
+ISSUE_REF = re.compile(r"#(\d+)\b")
+# `#N` in roadmap prose, not the start of a heading anchor such as `(#410-...)`.
+ROADMAP_ISSUE = re.compile(r"(?<![\w(&/])#(\d+)\b")
+
+
+def open_issue_refs(reqs: list[Requirement] | None = None) -> dict[str, list[str]]:
+    """Issue number -> the planned or partial requirements that cite it."""
+    reqs = requirements() if reqs is None else reqs
+    cited: dict[str, list[str]] = {}
+    for req in reqs:
+        if req.status.startswith("planned"):
+            texts = [req.status]
+        elif req.status == "partial":
+            texts = [b for b in req.sub_bullets if b.startswith("Gap:")]
+        else:
+            continue
+        for text in texts:
+            for issue in ISSUE_REF.findall(text):
+                ids = cited.setdefault(issue, [])
+                if req.req_id not in ids:
+                    ids.append(req.req_id)
+    return cited
+
+
+def roadmap_findings(
+    cited: dict[str, list[str]] | None = None, roadmap: str | None = None
+) -> list[str]:
+    """An issue a planned or partial requirement cites has no roadmap item."""
+    cited = open_issue_refs() if cited is None else cited
+    if roadmap is None:
+        roadmap = ROADMAP.read_text(encoding="utf-8")
+    linked = set(ROADMAP_ISSUE.findall(roadmap))
+    return [
+        f"#{issue}: cited by open requirements {ids} but linked from no roadmap "
+        "item; add one"
+        for issue, ids in sorted(cited.items(), key=lambda kv: int(kv[0]))
+        if issue not in linked
+    ]
 
 
 def git(*args: str) -> str:
@@ -344,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    problems = design_findings()
+    problems = design_findings() + index_findings() + roadmap_findings()
     if args.base:
         body = (
             Path(args.body_file).read_text(encoding="utf-8")
