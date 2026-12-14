@@ -573,3 +573,154 @@ async def test_a_timed_out_send_still_locks_other_text(tmp_path):
         await _reply(source, tmp_path, text="One")
     with pytest.raises(ReplyRefusedError, match="different reply"):
         await _reply(source, tmp_path, text="Two")
+
+
+# REQ-PUB-192: moderation
+
+
+class ModSource(CliSource):
+    """A provider that records moderation calls."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.moderated: list[tuple] = []
+
+    async def hide_inbox_comment(self, post_id, comment_id, account_id, hidden):
+        self.moderated.append(("hide" if hidden else "unhide", comment_id))
+        return {"success": True}
+
+    async def set_comment_moderation(self, post_id, comment_id, account_id, status):
+        self.moderated.append((status, comment_id))
+        return {"success": True}
+
+
+async def _moderate(source, tmp_path, action, **kw):
+    return await inbox_comments.moderate(
+        source,
+        tmp_path / "actions.jsonl",
+        action=action,
+        platform=source.platform,
+        account_id=ACCOUNT,
+        post_id=POST,
+        comment_id=kw.pop("comment_id", "c1"),
+        **kw,
+    )
+
+
+@pytest.mark.parametrize(
+    ("action", "hidden", "call"),
+    [("hide", False, ("hide", "c1")), ("unhide", True, ("unhide", "c1"))],
+)
+async def test_hide_and_unhide_send_and_log(tmp_path, action, hidden, call):
+    source = ModSource(
+        [_c("c1", 2, canHide=True, isHidden=hidden)], platform="instagram"
+    )
+    result = await _moderate(source, tmp_path, action)
+    assert result.status == "sent"
+    assert source.moderated == [call]
+    row = json.loads((tmp_path / "actions.jsonl").read_text())
+    assert (row["action"], row["comment_id"], row["outcome"]) == (action, "c1", "sent")
+
+
+@pytest.mark.parametrize(
+    ("platform", "action", "comment", "reason"),
+    [
+        ("instagram", "hide", _c("c1", 2, canHide=False), "cannot be hidden"),
+        ("instagram", "hide", _c("c1", 2, canHide=True, isHidden=True), "already"),
+        ("instagram", "unhide", _c("c1", 2, canHide=True), "not hidden"),
+        ("instagram", "hide", _c("c1", 2, owner=True, canHide=True), "own"),
+        ("youtube", "hide", _c("c1", 2, canHide=True), "use hold"),
+        ("instagram", "hold", _c("c1", 2), "only youtube"),
+        ("tiktok", "release", _c("c1", 2), "only youtube"),
+        ("youtube", "hold", _c("c1", 2, owner=True), "own"),
+        ("instagram", "hide", _c("c1", 2, canHide=True, **{"from": {}}), "author"),
+        ("youtube", "hold", {**_c("c1", 2), "from": None}, "author"),
+    ],
+)
+async def test_moderation_refuses_and_names_the_reason(
+    tmp_path, platform, action, comment, reason
+):
+    source = ModSource([comment], platform=platform)
+    with pytest.raises(ReplyRefusedError, match=reason):
+        await _moderate(source, tmp_path, action)
+    assert source.moderated == []
+    assert not (tmp_path / "actions.jsonl").exists()
+
+
+async def test_hold_and_release_set_the_youtube_status(tmp_path):
+    source = ModSource([_c("c1", 2)])
+    await _moderate(source, tmp_path, "hold")
+    # A held comment may be gone from the listing: release does not look it up.
+    source.comments[POST] = []
+    await _moderate(source, tmp_path, "release")
+    assert source.moderated == [("heldForReview", "c1"), ("published", "c1")]
+
+
+async def test_moderation_dry_run_sends_nothing(tmp_path):
+    source = ModSource([_c("c1", 2, canHide=True)], platform="instagram")
+    result = await _moderate(source, tmp_path, "hide", dry_run=True)
+    assert result.status == "dry-run"
+    assert source.moderated == []
+
+
+async def test_a_moderation_of_a_missing_comment_is_refused(tmp_path):
+    source = ModSource([_c("c1", 2, canHide=True)], platform="instagram")
+    with pytest.raises(ReplyRefusedError, match="not found"):
+        await _moderate(source, tmp_path, "hide", comment_id="nope")
+
+
+async def test_moderation_does_not_count_toward_the_reply_limits(tmp_path):
+    source = ModSource([_c("c1", 2, canHide=True), _c("c2", 1)], platform="instagram")
+    await _moderate(source, tmp_path, "hide")
+    config = _config(max_replies_per_hour={"instagram": 1})
+    result = await _reply(source, tmp_path, comment_id="c2", config=config)
+    assert result.status == "sent"
+
+
+async def test_cli_hold_release_and_refusal_exit(tmp_path, monkeypatch):
+    from src.publisher.late import cli
+
+    source = ModSource([_c("c1", 0, createdTime=datetime.now(UTC).isoformat())])
+    _patch(monkeypatch, source)
+    argv = ["--platform", "youtube", "--post", POST, "--comment", "c1"]
+    argv += ["--outputs-dir", str(tmp_path)]
+    await cli.cmd_inbox_moderate(_cli_args("hold", *argv, "--release"), _Config(), None)
+    assert source.moderated == [("published", "c1")]
+    with pytest.raises(SystemExit) as exit_:
+        await cli.cmd_inbox_moderate(_cli_args("hide", *argv), _Config(), None)
+    assert exit_.value.code == 3
+
+
+# The client wrappers pass the SDK what it expects
+
+
+@pytest.mark.parametrize(
+    ("hidden", "method"),
+    [(True, "ahide_inbox_comment"), (False, "aunhide_inbox_comment")],
+)
+async def test_client_hide_calls_the_matching_sdk_method(hidden, method):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from src.publisher.late.client import LatePublisher
+
+    publisher = LatePublisher(api_key="k" * 40)
+    publisher.client = MagicMock()
+    sdk = AsyncMock(return_value={"success": True})
+    setattr(publisher.client.comments, method, sdk)
+    assert await publisher.hide_inbox_comment("p", "c", "a", hidden) == {
+        "success": True
+    }
+    sdk.assert_awaited_once_with("p", "c", "a")
+
+
+async def test_client_moderation_names_youtube_and_the_status():
+    from unittest.mock import AsyncMock, MagicMock
+
+    from src.publisher.late.client import LatePublisher
+
+    publisher = LatePublisher(api_key="k" * 40)
+    publisher.client = MagicMock()
+    sdk = AsyncMock(return_value={"success": True})
+    publisher.client.comments.aset_comment_moderation = sdk
+    await publisher.set_comment_moderation("p", "c", "a", "heldForReview")
+    sdk.assert_awaited_once_with("p", "c", "a", "youtube", "heldForReview")

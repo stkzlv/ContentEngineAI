@@ -66,6 +66,18 @@ class CommentSource(Protocol):
     ) -> dict[str, Any]: ...
 
 
+class ModerationSource(CommentSource, Protocol):
+    """The provider calls the moderation commands make."""
+
+    async def hide_inbox_comment(
+        self, post_id: str, comment_id: str, account_id: str, hidden: bool
+    ) -> dict[str, Any]: ...
+
+    async def set_comment_moderation(
+        self, post_id: str, comment_id: str, account_id: str, status: str
+    ) -> dict[str, Any]: ...
+
+
 @dataclass(frozen=True)
 class InboxComment:
     """One comment, top-level or a reply, with what the platform allows."""
@@ -86,6 +98,7 @@ class InboxComment:
     can_like: bool
     can_delete: bool
     is_hidden: bool
+    owner_known: bool = True
 
     @property
     def thread_id(self) -> str:
@@ -145,6 +158,7 @@ def _item(
         can_like=bool(raw.get("canLike")),
         can_delete=bool(raw.get("canDelete")),
         is_hidden=bool(raw.get("isHidden")),
+        owner_known=_owner_known(raw),
     )
 
 
@@ -477,28 +491,47 @@ async def reply(
         await sleep(wait)
 
     ours_before = {i.comment_id for i in thread.items if i.is_owner}
+    await _logged_send(
+        log_path,
+        {
+            "platform": platform,
+            "action": "reply",
+            "post_id": post_id,
+            "comment_id": comment_id,
+            "text": text.strip(),
+            "idempotency_key": key,
+        },
+        source.reply_to_inbox_comment(
+            post_id, account_id, text.strip(), comment.thread_id, key
+        ),
+    )
+
+    reply_id = await _confirm(
+        source, platform, account_id, post_id, comment, text, ours_before, sleep
+    )
+    return ReplyResult("sent", comment, reply_id, wait)
+
+
+async def _logged_send(
+    log_path: Path, row: dict[str, Any], call: Awaitable[dict[str, Any]]
+) -> dict[str, Any]:
+    """Await one platform write and log it whatever happens (REQ-PUB-193)."""
     answer: dict[str, Any] | str = "not sent"
     failure: BaseException | None = None
     try:
-        answer = await source.reply_to_inbox_comment(
-            post_id, account_id, text.strip(), comment.thread_id, key
-        )
+        answer = await call
+        return answer
     except READ_ERRORS as exc:
         answer = f"error: {exc}"
         failure = exc
         raise
     finally:
-        # Logged whatever happened: a failed send may still have landed.
+        # A failed send may still have landed, so it is logged too.
         append_action(
             log_path,
             {
                 "time": datetime.now(UTC).isoformat(),
-                "platform": platform,
-                "action": "reply",
-                "post_id": post_id,
-                "comment_id": comment_id,
-                "text": text.strip(),
-                "idempotency_key": key,
+                **row,
                 "answer": answer,
                 "outcome": "unknown"
                 if answer == "not sent"
@@ -506,10 +539,88 @@ async def reply(
             },
         )
 
-    reply_id = await _confirm(
-        source, platform, account_id, post_id, comment, text, ours_before, sleep
+
+MODERATION_ACTIONS = ("hide", "unhide", "hold", "release")
+
+
+@dataclass
+class ModerationResult:
+    """What a moderation command did: `dry-run` or `sent`."""
+
+    status: str
+    action: str
+    comment_id: str
+
+
+def check_moderation(action: str, platform: str, comment: InboxComment | None) -> None:
+    """Refuse a moderation action the comment or platform rules out (REQ-PUB-192)."""
+    if action in ("hold", "release"):
+        if platform != "youtube":
+            raise ReplyRefusedError(
+                f"{platform} has no held-for-review queue; only youtube does"
+            )
+    elif platform == "youtube":
+        raise ReplyRefusedError("youtube comments can't be hidden; use hold")
+    if comment is None:
+        return
+    if comment.is_owner:
+        raise ReplyRefusedError("the comment is the account's own")
+    if not comment.owner_known:
+        raise ReplyRefusedError("the comment's author can't be confirmed as a viewer")
+    if action in ("hide", "unhide") and not comment.can_hide:
+        raise ReplyRefusedError(
+            f"{platform} reports the comment cannot be hidden or unhidden"
+        )
+    if action == "hide" and comment.is_hidden:
+        raise ReplyRefusedError("the comment is already hidden")
+    if action == "unhide" and not comment.is_hidden:
+        raise ReplyRefusedError("the comment is not hidden")
+
+
+async def moderate(
+    source: ModerationSource,
+    log_path: Path,
+    *,
+    action: str,
+    platform: str,
+    account_id: str,
+    post_id: str,
+    comment_id: str,
+    dry_run: bool = False,
+) -> ModerationResult:
+    """Hide, unhide, hold or release one comment, logged (REQ-PUB-192, 193).
+
+    A held YouTube comment may leave the inbox listing, so `release` does not
+    look the comment up first.
+    """
+    if action not in MODERATION_ACTIONS:
+        raise ValueError(f"unknown moderation action {action!r}")
+    check_moderation(action, platform, None)
+    if action != "release":
+        threads = await read_threads(source, platform, account_id, post_id)
+        _, comment = find(threads, comment_id)
+        check_moderation(action, platform, comment)
+    if dry_run:
+        return ModerationResult("dry-run", action, comment_id)
+    call: Awaitable[dict[str, Any]]
+    if action in ("hide", "unhide"):
+        call = source.hide_inbox_comment(
+            post_id, comment_id, account_id, action == "hide"
+        )
+    else:
+        status = "heldForReview" if action == "hold" else "published"
+        call = source.set_comment_moderation(post_id, comment_id, account_id, status)
+    await _logged_send(
+        log_path,
+        {
+            "platform": platform,
+            "action": action,
+            "post_id": post_id,
+            "comment_id": comment_id,
+        },
+        call,
     )
-    return ReplyResult("sent", comment, reply_id, wait)
+    return ModerationResult("sent", action, comment_id)
 
 
 async def _confirm(

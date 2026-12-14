@@ -78,6 +78,7 @@ from src.publisher.inbox_comments import (
     ReplyUnconfirmedError,
     list_unanswered,
     listing_json,
+    moderate,
 )
 from src.publisher.inbox_comments import reply as inbox_reply
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
@@ -1128,6 +1129,43 @@ async def cmd_inbox_reply(
     logger.info("Reply posted and read back: %s", result.reply_id)
 
 
+async def cmd_inbox_moderate(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+) -> None:
+    """Hide, unhide, hold or release one comment (REQ-PUB-192).
+
+    Exit codes: 0 sent (or a clean dry run), 3 refused by a guard.
+    """
+    action = args.inbox_command
+    if action == "hold" and args.release:
+        action = "release"
+    publisher = await _authenticated_publisher(config, session)
+    account_id = await _account_for(publisher, args.platform, args.account_id)
+    try:
+        result = await moderate(
+            publisher,
+            durable_state_path(args.outputs_dir, ACTIONS_LOG),
+            action=action,
+            platform=args.platform,
+            account_id=account_id,
+            post_id=args.post,
+            comment_id=args.comment,
+            dry_run=args.dry_run,
+        )
+    except ReplyRefusedError as exc:
+        logger.error("Refused: %s", exc)
+        sys.exit(3)
+    if result.status == "dry-run":
+        logger.info(
+            "Dry run: every guard passed; would %s %s on %s",
+            action,
+            args.comment,
+            args.platform,
+        )
+        return
+    logger.info("%s sent for %s on %s", action, args.comment, args.platform)
+
+
 async def cmd_inbox_changes(
     args: argparse.Namespace, config, session: aiohttp.ClientSession
 ) -> None:
@@ -2159,6 +2197,12 @@ Examples:
   python -m src.publisher.late inbox comments --json
   python -m src.publisher.late inbox reply --platform youtube --post VIDEO_ID \\
       --comment COMMENT_ID --text "Thanks for asking." --dry-run
+
+  # Hide an Instagram comment; hold a YouTube one for review, then release it
+  python -m src.publisher.late inbox hide --platform instagram --post POST_ID \\
+      --comment COMMENT_ID --dry-run
+  python -m src.publisher.late inbox hold --platform youtube --post VIDEO_ID \\
+      --comment COMMENT_ID --release
         """,
     )
 
@@ -2662,6 +2706,51 @@ Examples:
         "--debug", action="store_true", help="Enable debug logging"
     )
 
+    for action, help_text in (
+        ("hide", "Hide one comment (Instagram, TikTok)"),
+        ("unhide", "Unhide one hidden comment (Instagram, TikTok)"),
+        ("hold", "Hold one YouTube comment for review, or --release it"),
+    ):
+        moderation_parser = inbox_sub.add_parser(action, help=help_text)
+        moderation_parser.add_argument(
+            "--platform",
+            choices=["youtube", "instagram", "tiktok"],
+            required=True,
+            help="The comment's platform",
+        )
+        moderation_parser.add_argument(
+            "--post", required=True, help="The platform post id from inbox comments"
+        )
+        moderation_parser.add_argument(
+            "--comment", required=True, help="The comment id from inbox comments"
+        )
+        moderation_parser.add_argument(
+            "--account-id",
+            default=None,
+            help="Provider account id (default: the platform's only connected one)",
+        )
+        if action == "hold":
+            moderation_parser.add_argument(
+                "--release",
+                action="store_true",
+                help="Publish a held comment instead of holding it",
+            )
+        moderation_parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Run every guard and stop before sending",
+        )
+        moderation_parser.add_argument(
+            "--outputs-dir",
+            type=Path,
+            default=None,
+            help="Directory holding state/engagement_actions.jsonl "
+            "(default: outputs)",
+        )
+        moderation_parser.add_argument(
+            "--debug", action="store_true", help="Enable debug logging"
+        )
+
     changes_parser = inbox_sub.add_parser(
         "changes",
         help="Report per platform whether comments or messages changed",
@@ -2852,6 +2941,9 @@ async def main():
                 "changes": cmd_inbox_changes,
                 "comments": cmd_inbox_comments,
                 "reply": cmd_inbox_reply,
+                "hide": cmd_inbox_moderate,
+                "unhide": cmd_inbox_moderate,
+                "hold": cmd_inbox_moderate,
             }[args.inbox_command]
             await handler(args, config, session)
 

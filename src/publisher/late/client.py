@@ -1045,6 +1045,32 @@ class LatePublisher(BasePublisher):
             )
         )
 
+    async def hide_inbox_comment(
+        self, post_id: str, comment_id: str, account_id: str, hidden: bool
+    ) -> dict[str, Any]:
+        """Hide or unhide one comment (Instagram, TikTok Business)."""
+        method = (
+            self.client.comments.ahide_inbox_comment
+            if hidden
+            else self.client.comments.aunhide_inbox_comment
+        )
+        return dict(await self._call_sdk(method, post_id, comment_id, account_id))
+
+    async def set_comment_moderation(
+        self, post_id: str, comment_id: str, account_id: str, status: str
+    ) -> dict[str, Any]:
+        """Set a YouTube comment's moderation status."""
+        return dict(
+            await self._call_sdk(
+                self.client.comments.aset_comment_moderation,
+                post_id,
+                comment_id,
+                account_id,
+                "youtube",
+                status,
+            )
+        )
+
     async def get_accounts_health(self) -> dict[str, Any]:
         """Token and connection health of every connected account."""
         return dict(await self._call_sdk(self.client.accounts.aget_all_accounts_health))
