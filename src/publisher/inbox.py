@@ -42,7 +42,7 @@ CHANGED, UNCHANGED, UNKNOWN = "changed", "unchanged", "unknown"
 
 # What a failed read can raise: the SDK wraps timeouts and refused connections
 # only, so other transport errors and a non-JSON body arrive unwrapped.
-_READ_ERRORS = (PublisherError, LateError, httpx.HTTPError, OSError, ValueError)
+READ_ERRORS = (PublisherError, LateError, httpx.HTTPError, OSError, ValueError)
 
 
 Read = Callable[..., Awaitable[dict[str, Any]]]
@@ -88,7 +88,7 @@ class _Listing:
     error: str = ""
 
 
-async def _call(
+async def call_once_on_rate_limit(
     fn: Callable[..., Awaitable[dict[str, Any]]], *args: Any
 ) -> dict[str, Any]:
     """Run one provider call, waiting once on a 429 (REQ-PUB-187)."""
@@ -108,7 +108,7 @@ async def _call(
         return await fn(*args)
 
 
-async def _read_listing(fn: Read) -> _Listing:
+async def read_listing(fn: Read) -> _Listing:
     """Page through one listing; a failed or unfinished read sets `error`."""
     items: list[dict[str, Any]] = []
     failed: dict[str, str] = {}
@@ -116,7 +116,7 @@ async def _read_listing(fn: Read) -> _Listing:
     cursor: str | None = None
     try:
         for _ in range(MAX_PAGES):
-            page = await _call(fn, cursor, PAGE_SIZE)
+            page = await call_once_on_rate_limit(fn, cursor, PAGE_SIZE)
             items.extend(page.get("data") or [])
             meta = page.get("meta") or {}
             for row in meta.get("failedAccounts") or []:
@@ -132,7 +132,7 @@ async def _read_listing(fn: Read) -> _Listing:
                 error = "the listing reported more pages without a cursor"
                 return _Listing(items, failed, skipped, error)
         return _Listing(items, failed, skipped, f"more than {MAX_PAGES} pages")
-    except _READ_ERRORS as exc:
+    except READ_ERRORS as exc:
         return _Listing(items, failed, skipped, str(exc))
 
 
@@ -251,14 +251,14 @@ async def check_changes(
     rather than dropping out (REQ-PUB-186).
     """
     now = now or datetime.now(UTC)
-    comments = await _read_listing(source.list_inbox_comment_posts)
-    conversations = await _read_listing(source.list_inbox_conversations)
+    comments = await read_listing(source.list_inbox_comment_posts)
+    conversations = await read_listing(source.list_inbox_conversations)
     try:
-        health = await _call(source.get_accounts_health)
-        accounts = await _call(source.list_connected_accounts)
+        health = await call_once_on_rate_limit(source.get_accounts_health)
+        accounts = await call_once_on_rate_limit(source.list_connected_accounts)
         states = account_states(health, accounts, now)
         health_error = ""
-    except _READ_ERRORS as exc:
+    except READ_ERRORS as exc:
         states, health_error = {}, str(exc)
 
     platforms = sorted(

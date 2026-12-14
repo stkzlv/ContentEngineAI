@@ -72,6 +72,14 @@ from src.publisher.inbox import (
     save_state,
     to_json,
 )
+from src.publisher.inbox_comments import (
+    ACTIONS_LOG,
+    ReplyRefusedError,
+    ReplyUnconfirmedError,
+    list_unanswered,
+    listing_json,
+)
+from src.publisher.inbox_comments import reply as inbox_reply
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.models import Platform, PublisherConfig
 from src.publisher.partial_post_sweep import (
@@ -1023,6 +1031,101 @@ async def cmd_comments(
                 comment.author or "(no handle)",
                 comment.text,
             )
+
+
+async def _authenticated_publisher(config, session: aiohttp.ClientSession):
+    publisher = _create_publisher_from_config(config, session)
+    if not await publisher.authenticate():
+        logger.error("Authentication failed - check your API key")
+        sys.exit(1)
+    return publisher
+
+
+async def cmd_inbox_comments(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+) -> None:
+    """List viewer comments no reply from the account follows (REQ-PUB-188).
+
+    Read-only.
+    """
+    publisher = await _authenticated_publisher(config, session)
+    checked_at = datetime.now(UTC)
+    listing = await list_unanswered(
+        publisher, config.engagement_config, checked_at, args.platform
+    )
+    if args.json:
+        print(listing_json(listing, checked_at))
+        return
+    logger.info("%d unanswered viewer comment(s)", len(listing.comments))
+    for c in listing.comments:
+        logger.info(
+            "  %s %s post=%s comment=%s%s %s: %s",
+            c.created_at,
+            c.platform,
+            c.post_id,
+            c.comment_id,
+            f" (reply in {c.parent_id})" if c.parent_id else "",
+            c.author or "(no handle)",
+            c.text,
+        )
+    for platform, reason in sorted(listing.skipped.items()):
+        logger.warning("%s: not fully read, %s", platform, reason)
+
+
+async def _account_for(publisher, platform: str, account_id: str | None) -> str:
+    """The connected account to answer from: given, or the platform's only one."""
+    if account_id:
+        return account_id
+    rows = (await publisher.list_connected_accounts()).get("accounts") or []
+    ids = [
+        str(row.get("_id") or row.get("id"))
+        for row in rows
+        if str(row.get("platform") or "").lower() == platform
+    ]
+    if len(ids) != 1:
+        logger.error("%d connected %s accounts; pass --account-id", len(ids), platform)
+        sys.exit(1)
+    return ids[0]
+
+
+async def cmd_inbox_reply(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+) -> None:
+    """Answer one viewer comment once, guarded (REQ-PUB-189 to REQ-PUB-194).
+
+    Exit codes: 0 sent (or a clean dry run), 2 sent but not read back,
+    3 refused by a guard.
+    """
+    publisher = await _authenticated_publisher(config, session)
+    account_id = await _account_for(publisher, args.platform, args.account_id)
+    log_path = durable_state_path(args.outputs_dir, ACTIONS_LOG)
+    try:
+        result = await inbox_reply(
+            publisher,
+            config.engagement_config,
+            log_path,
+            platform=args.platform,
+            account_id=account_id,
+            post_id=args.post,
+            comment_id=args.comment,
+            text=args.text,
+            dry_run=args.dry_run,
+        )
+    except ReplyRefusedError as exc:
+        logger.error("Refused: %s", exc)
+        sys.exit(3)
+    except ReplyUnconfirmedError as exc:
+        logger.error("%s", exc)
+        sys.exit(2)
+    if result.status == "dry-run":
+        logger.info(
+            "Dry run: every guard passed; would reply to %s on %s%s",
+            result.comment.comment_id,
+            args.platform,
+            f" after waiting {result.waited_sec:.0f}s" if result.waited_sec else "",
+        )
+        return
+    logger.info("Reply posted and read back: %s", result.reply_id)
 
 
 async def cmd_inbox_changes(
@@ -2051,6 +2154,11 @@ Examples:
 
   # Did comments or messages change since the last check? (read-only)
   python -m src.publisher.late inbox changes --since-state inbox.json --save --json
+
+  # Unanswered viewer comments, then one guarded reply (try it with --dry-run)
+  python -m src.publisher.late inbox comments --json
+  python -m src.publisher.late inbox reply --platform youtube --post VIDEO_ID \\
+      --comment COMMENT_ID --text "Thanks for asking." --dry-run
         """,
     )
 
@@ -2500,6 +2608,60 @@ Examples:
     )
     inbox_sub = inbox_parser.add_subparsers(dest="inbox_command")
     inbox_sub.required = True
+    comments_inbox_parser = inbox_sub.add_parser(
+        "comments",
+        help="List viewer comments the account has not answered",
+    )
+    comments_inbox_parser.add_argument(
+        "--platform",
+        choices=["youtube", "instagram", "tiktok"],
+        default=None,
+        help="One platform only (default: every connected platform)",
+    )
+    comments_inbox_parser.add_argument(
+        "--json", action="store_true", help="Print one JSON document"
+    )
+    comments_inbox_parser.add_argument(
+        "--debug", action="store_true", help="Enable debug logging"
+    )
+
+    reply_parser = inbox_sub.add_parser(
+        "reply",
+        help="Answer one viewer comment, with guards against a repeat",
+    )
+    reply_parser.add_argument(
+        "--platform",
+        choices=["youtube", "instagram", "tiktok"],
+        required=True,
+        help="The comment's platform",
+    )
+    reply_parser.add_argument(
+        "--post", required=True, help="The platform post id from inbox comments"
+    )
+    reply_parser.add_argument(
+        "--comment", required=True, help="The comment id from inbox comments"
+    )
+    reply_parser.add_argument("--text", required=True, help="The reply text")
+    reply_parser.add_argument(
+        "--account-id",
+        default=None,
+        help="Provider account id (default: the platform's only connected one)",
+    )
+    reply_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Run every guard and stop before sending",
+    )
+    reply_parser.add_argument(
+        "--outputs-dir",
+        type=Path,
+        default=None,
+        help="Directory holding state/engagement_actions.jsonl (default: outputs)",
+    )
+    reply_parser.add_argument(
+        "--debug", action="store_true", help="Enable debug logging"
+    )
+
     changes_parser = inbox_sub.add_parser(
         "changes",
         help="Report per platform whether comments or messages changed",
@@ -2568,7 +2730,7 @@ async def main():
         if args.platforms:
             args.platforms = [Platform[p.upper()] for p in args.platforms]
 
-    elif args.command == "inbox":
+    elif args.command == "inbox" and args.inbox_command == "changes":
         if args.save and not args.since_state:
             parser.error("--save needs --since-state")
 
@@ -2686,7 +2848,12 @@ async def main():
         elif args.command == "verify-delivery":
             await cmd_verify_delivery(args, config, session)
         elif args.command == "inbox":
-            await cmd_inbox_changes(args, config, session)
+            handler = {
+                "changes": cmd_inbox_changes,
+                "comments": cmd_inbox_comments,
+                "reply": cmd_inbox_reply,
+            }[args.inbox_command]
+            await handler(args, config, session)
 
 
 if __name__ == "__main__":

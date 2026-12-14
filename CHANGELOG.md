@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.281.0] - 2026-12-14
+
+### Added
+
+- The publisher's `inbox comments` command lists the viewer comments the account has not answered, and `inbox reply` answers one of them with an idempotency key, guards against a repeat or an old, own or answered comment, per-platform pacing from the new `engagement` config, a log line per write and a read-back of the reply.
+
 ## [0.280.0] - 2026-12-14
 
 ### Added
