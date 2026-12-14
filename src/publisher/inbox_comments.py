@@ -193,12 +193,11 @@ async def _thread(
                 None,
                 top.comment_id,
             )
-            fetched = [
-                r
-                for c in more.get("comments") or []
-                for r in ([c] if str(c.get("id")) != top.comment_id else [])
-                + list(c.get("replies") or [])
-            ]
+            listed = list(more.get("comments") or [])
+            nested = [c for c in listed if str(c.get("id")) == top.comment_id]
+            # YouTube ignores the comment id and lists the post's top-level
+            # comments again: then only the thread's own replies count.
+            fetched = list(nested[0].get("replies") or []) if nested else listed
             if len(fetched) >= len(replies):
                 replies = fetched
             complete = len(replies) >= int(raw.get("replyCount") or 0)
@@ -210,7 +209,16 @@ async def _thread(
         for r in replies
         if str(r.get("id") or "") != top.comment_id
     ]
+    raws = [raw, *replies]
+    if any(not _owner_known(r) for r in raws):
+        # Without `from.isOwner` an item may be the account's own reply.
+        complete = False
     return Thread(items, complete)
+
+
+def _owner_known(raw: dict[str, Any]) -> bool:
+    sender = raw.get("from")
+    return isinstance(sender, dict) and "isOwner" in sender
 
 
 def unanswered(thread: Thread, now: datetime, max_age: timedelta) -> list[InboxComment]:
@@ -356,6 +364,25 @@ def _reply_times(path: Path, platform: str) -> list[datetime]:
     return times
 
 
+def check_logged(log_path: Path, platform: str, comment_id: str, key: str) -> None:
+    """Refuse a second, different reply the log already shows (REQ-PUB-190).
+
+    The provider caches comment pages for up to 10 minutes, so a reply just
+    sent may not show in the thread yet. A retry with the same text carries
+    the same key and the provider answers it with the first reply.
+    """
+    for row in _log_rows(log_path):
+        if (
+            row.get("action") == "reply"
+            and row.get("platform") == platform
+            and row.get("comment_id") == comment_id
+            and row.get("idempotency_key") != key
+        ):
+            raise ReplyRefusedError(
+                f"a different reply to {comment_id} is already in {ACTIONS_LOG}"
+            )
+
+
 def find(threads: list[Thread], comment_id: str) -> tuple[Thread, InboxComment]:
     """The thread holding a comment, and the comment."""
     for thread in threads:
@@ -378,7 +405,9 @@ def check_guards(
     if comment.is_owner:
         raise ReplyRefusedError("the comment is the account's own")
     created = _parse_time(comment.created_at)
-    if created is None or now - created > timedelta(days=config.max_age_days):
+    if created is None:
+        raise ReplyRefusedError("the comment has no readable time")
+    if now - created > timedelta(days=config.max_age_days):
         raise ReplyRefusedError(
             f"the comment is older than {config.max_age_days} days (max_age_days)"
         )
@@ -444,6 +473,8 @@ async def reply(
     threads = await read_threads(source, platform, account_id, post_id)
     thread, comment = find(threads, comment_id)
     check_guards(thread, comment, text, config, now)
+    key = idempotency_key(account_id, comment_id, text)
+    check_logged(log_path, platform, comment_id, key)
     wait = check_rate(config, log_path, platform, now)
     if dry_run:
         return ReplyResult("dry-run", comment, waited_sec=wait)
@@ -451,7 +482,7 @@ async def reply(
         logger.info("Waiting %.0fs for the %s reply gap", wait, platform)
         await sleep(wait)
 
-    key = idempotency_key(account_id, comment_id, text)
+    ours_before = {i.comment_id for i in thread.items if i.is_owner}
     answer: dict[str, Any] | str = "not sent"
     try:
         answer = await source.reply_to_inbox_comment(
@@ -477,7 +508,7 @@ async def reply(
         )
 
     reply_id = await _confirm(
-        source, platform, account_id, post_id, comment, text, sleep
+        source, platform, account_id, post_id, comment, text, ours_before, sleep
     )
     return ReplyResult("sent", comment, reply_id, wait)
 
@@ -489,9 +520,13 @@ async def _confirm(
     post_id: str,
     comment: InboxComment,
     text: str,
+    ours_before: set[str],
     sleep: Sleep,
 ) -> str:
-    """The id of our reply in the thread, read back (REQ-PUB-191)."""
+    """The id of our new reply in the thread, read back (REQ-PUB-191).
+
+    A reply of ours already in the thread before the send never counts.
+    """
     wanted = text.strip()
     for attempt in range(CONFIRM_ATTEMPTS):
         if attempt:
@@ -501,9 +536,14 @@ async def _confirm(
             if thread.items[0].comment_id != comment.thread_id:
                 continue
             for item in thread.items:
-                if item.is_owner and item.text.strip() == wanted:
+                if (
+                    item.is_owner
+                    and item.comment_id not in ours_before
+                    and item.text.strip() == wanted
+                ):
                     return item.comment_id
     raise ReplyUnconfirmedError(
         f"the reply to {comment.comment_id} was sent but not found on "
-        f"{CONFIRM_ATTEMPTS} reads; see {ACTIONS_LOG}"
+        f"{CONFIRM_ATTEMPTS} reads (the provider may still serve a cached "
+        f"page); a retry with the same text is safe, see {ACTIONS_LOG}"
     )

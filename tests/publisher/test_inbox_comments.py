@@ -454,3 +454,81 @@ async def test_cli_reply_needs_an_account_id_when_two_are_connected(
     with pytest.raises(SystemExit) as exit_:
         await cli.cmd_inbox_reply(_cli_args(*_reply_argv(tmp_path)), _Config(), None)
     assert exit_.value.code == 1
+
+
+# Review findings: a stale page, an older identical reply, YouTube's re-read
+
+
+async def test_a_different_reply_after_a_logged_send_is_refused(tmp_path):
+    # The provider's page is cached: the first reply never shows in it.
+    source = FakeSource([_c("c1", 2)], echo=False)
+    with pytest.raises(ReplyUnconfirmedError):
+        await _reply(source, tmp_path, text="Thanks!")
+    with pytest.raises(ReplyRefusedError, match="different reply"):
+        await _reply(source, tmp_path, text="Thank you!")
+    assert len(source.sent) == 1
+
+
+async def test_a_retry_with_the_same_text_reuses_the_key(tmp_path):
+    source = FakeSource([_c("c1", 2)], echo=False)
+    for _ in range(2):
+        with pytest.raises(ReplyUnconfirmedError):
+            await _reply(source, tmp_path, text="Thanks!")
+    assert len(source.sent) == 2
+    assert source.sent[0][4] == source.sent[1][4]
+
+
+async def test_an_older_identical_reply_does_not_confirm_a_new_one(tmp_path):
+    thread = _c(
+        "t",
+        9,
+        replies=[_c("old-own", 8, owner=True, text="Thanks!"), _c("v", 2)],
+    )
+    source = FakeSource([thread], echo=False)
+    with pytest.raises(ReplyUnconfirmedError):
+        await _reply(source, tmp_path, comment_id="v", text="Thanks!")
+
+
+async def test_a_reread_that_lists_top_level_comments_keeps_the_thread_apart():
+    # YouTube ignores the comment id and returns the post's top-level list.
+    top = _c("t", 10, replies=[_c("r1", 5)], replyCount=6)
+    other = _c("x", 3)
+    source = FakeSource([top, other])
+    real = source.get_inbox_post_comments
+
+    async def youtube(post_id, account_id, cursor=None, comment_id=None):
+        return await real(post_id, account_id, cursor, None)
+
+    source.get_inbox_post_comments = youtube  # type: ignore[method-assign]
+    listing = await list_unanswered(source, _config(), NOW)
+    assert [(c.comment_id, c.parent_id) for c in listing.comments] == [("x", None)]
+    assert "not all read" in listing.skipped["youtube"]
+
+
+async def test_a_comment_without_an_owner_flag_makes_the_thread_unknown():
+    reply_ = _c("r", 1)
+    del reply_["from"]
+    source = FakeSource([_c("t", 5, replies=[reply_])])
+    listing = await list_unanswered(source, _config(), NOW)
+    assert listing.comments == []
+    assert "not all read" in listing.skipped["youtube"]
+
+
+async def test_a_comment_with_no_readable_time_is_refused(tmp_path):
+    comment = _c("c1", 2)
+    comment["createdTime"] = "yesterday"
+    with pytest.raises(ReplyRefusedError, match="no readable time"):
+        await _reply(FakeSource([comment]), tmp_path)
+
+
+async def test_a_reply_after_a_top_level_reread_goes_under_its_own_comment(tmp_path):
+    top = _c("t", 10, replies=[_c("r1", 5)], replyCount=6)
+    source = FakeSource([top, _c("x", 3)])
+    real = source.get_inbox_post_comments
+
+    async def youtube(post_id, account_id, cursor=None, comment_id=None):
+        return await real(post_id, account_id, cursor, None)
+
+    source.get_inbox_post_comments = youtube  # type: ignore[method-assign]
+    await _reply(source, tmp_path, comment_id="x")
+    assert source.sent[0][3] == "x"
