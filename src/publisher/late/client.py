@@ -981,6 +981,39 @@ class LatePublisher(BasePublisher):
             return resp.get("comments") or []
         return getattr(resp, "comments", None) or []
 
+    # The inbox reads below go straight to the SDK: the inbox module waits on
+    # a 429 itself, which the backoff wrapper would not catch (design 0044).
+
+    async def list_inbox_comment_posts(
+        self, cursor: str | None, limit: int
+    ) -> dict[str, Any]:
+        """One page of posts with comments, across every connected account."""
+        return dict(
+            await self._call_sdk(
+                self.client.comments.alist_inbox_comments, cursor=cursor, limit=limit
+            )
+        )
+
+    async def list_inbox_conversations(
+        self, cursor: str | None, limit: int
+    ) -> dict[str, Any]:
+        """One page of direct-message conversations, across every account."""
+        return dict(
+            await self._call_sdk(
+                self.client.messages.alist_inbox_conversations,
+                cursor=cursor,
+                limit=limit,
+            )
+        )
+
+    async def get_accounts_health(self) -> dict[str, Any]:
+        """Token and connection health of every connected account."""
+        return dict(await self._call_sdk(self.client.accounts.aget_all_accounts_health))
+
+    async def list_connected_accounts(self) -> dict[str, Any]:
+        """The connected accounts, with permissions and rate-limit state."""
+        return dict(await self._call_sdk(self.client.accounts.alist_accounts))
+
     async def delete_post(self, post_id: str) -> bool:
         """Delete a post from Late.dev.
 

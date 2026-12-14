@@ -216,6 +216,20 @@ python -m src.publisher.late comments RECORD_ID [--platform P] [--limit N] [--ou
 | `--limit N` | 20 | Viewer comments per platform. |
 | `--outputs-dir PATH` | the outputs root | Directory holding `publish_history.json`. |
 
+### `inbox changes`
+
+Reports, per connected platform, whether comments or direct messages changed since the last check, from the provider's inbox and without a browser. Read-only towards every platform. Each line gives the comment total and the posts with comments, for Instagram and TikTok the conversations and unread messages, and the account state: `ok`, `needs reconnect`, `token expires within 24 h` (long-lived tokens only), `rate limited until <time>` or `missing scope: inbox`, the last for an account whose connection grants no inbox access, such as TikTok without a Business connection. A platform whose read failed, was skipped or did not finish paging is `unknown` with the error, never `unchanged`, and a platform in the state file is reported even when no read names it. The command exits 1 when no platform could be read. The provider caches its comment listing for up to 10 minutes, and an edited comment does not count as a change. Design: [0044](../design/0044-engagement-through-the-provider-inbox.md).
+
+```bash
+python -m src.publisher.late inbox changes [--since-state FILE [--save]] [--json]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--since-state FILE` | none | Compare each platform's signature with the one stored in `FILE` and report `changed`, `unchanged` or `unknown`; `changed` when none is stored. |
+| `--save` | off | Write this run's signatures to `FILE`, keeping the stored one for a platform this run could not read. Needs `--since-state`. |
+| `--json` | off | Print one JSON document (`schema_version`, `checked_at`, `platforms`) on stdout; log lines go to stderr. |
+
 ### `verify-delivery`
 
 Checks the most recent posts and warns on every post whose status is `partial` or `failed`, naming the failing platform and its error.

@@ -15,6 +15,7 @@ Usage:
 
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import sys
@@ -63,6 +64,14 @@ from src.publisher.blob_retention import run_blob_retention
 from src.publisher.cleanup import CleanupManager
 from src.publisher.comment_verify import verify_post_first_comments
 from src.publisher.config import load_publisher_config
+from src.publisher.inbox import (
+    check_changes,
+    compare,
+    format_line,
+    load_state,
+    save_state,
+    to_json,
+)
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.models import Platform, PublisherConfig
 from src.publisher.partial_post_sweep import (
@@ -1014,6 +1023,37 @@ async def cmd_comments(
                 comment.author or "(no handle)",
                 comment.text,
             )
+
+
+async def cmd_inbox_changes(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+) -> None:
+    """Report what changed in the provider inbox since the last look.
+
+    Read-only (REQ-PUB-182 to REQ-PUB-187); `--save` writes only the local
+    state file.
+    """
+    publisher = _create_publisher_from_config(config, session)
+    if not await publisher.authenticate():
+        logger.error("Authentication failed - check your API key")
+        sys.exit(1)
+
+    checked_at = datetime.now(UTC)
+    previous = load_state(args.since_state) if args.since_state else {}
+    results = await check_changes(publisher, checked_at, known=previous)
+    if not results:
+        logger.error("No platform could be read from the inbox")
+        sys.exit(1)
+    if args.since_state:
+        compare(results, previous)
+        if args.save:
+            save_state(args.since_state, results, previous)
+
+    if args.json:
+        print(to_json(results, checked_at))
+        return
+    for result in results:
+        logger.info("%s", format_line(result))
 
 
 async def cmd_verify_delivery(
@@ -2007,6 +2047,9 @@ Examples:
 
   # Use specific account (multi-account mode)
   python -m src.publisher.late --account secondary single B0ABC123
+
+  # Did comments or messages change since the last check? (read-only)
+  python -m src.publisher.late inbox changes --since-state inbox.json --save --json
         """,
     )
 
@@ -2450,6 +2493,34 @@ Examples:
         "--debug", action="store_true", help="Enable debug logging"
     )
 
+    inbox_parser = subparsers.add_parser(
+        "inbox",
+        help="Read the provider's comment and message inbox",
+    )
+    inbox_sub = inbox_parser.add_subparsers(dest="inbox_command")
+    inbox_sub.required = True
+    changes_parser = inbox_sub.add_parser(
+        "changes",
+        help="Report per platform whether comments or messages changed",
+    )
+    changes_parser.add_argument(
+        "--since-state",
+        type=Path,
+        default=None,
+        help="Compare against the signatures stored in this file",
+    )
+    changes_parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Write this run's signatures to the --since-state file",
+    )
+    changes_parser.add_argument(
+        "--json", action="store_true", help="Print one JSON document"
+    )
+    changes_parser.add_argument(
+        "--debug", action="store_true", help="Enable debug logging"
+    )
+
     verify_delivery_parser = subparsers.add_parser(
         "verify-delivery",
         help="Sweep recent posts for silently-failed platform legs",
@@ -2496,6 +2567,10 @@ async def main():
         if args.platforms:
             args.platforms = [Platform[p.upper()] for p in args.platforms]
 
+    elif args.command == "inbox":
+        if args.save and not args.since_state:
+            parser.error("--save needs --since-state")
+
     elif args.command == "cleanup":
         # Platform conversion handled in cmd_cleanup for better defaults
         pass
@@ -2526,13 +2601,22 @@ async def main():
     # `single` and `calendar` read the same root as the rest.
     args.outputs_dir = resolve_outputs_dir(getattr(args, "outputs_dir", None))
 
-    # Setup logging
-    setup_debug_logging(
-        log_file=dated_log_path(project_root / "outputs" / "logs" / "publisher.log"),
-        debug_mode=args.debug,
-        verbose=args.debug,
-        component_name="Publisher",
+    # Setup logging. With --json the document owns stdout, so the console
+    # handler is built on stderr, the run marker included.
+    console = (
+        contextlib.redirect_stdout(sys.stderr)
+        if getattr(args, "json", False)
+        else contextlib.nullcontext()
     )
+    with console:
+        setup_debug_logging(
+            log_file=dated_log_path(
+                project_root / "outputs" / "logs" / "publisher.log"
+            ),
+            debug_mode=args.debug,
+            verbose=args.debug,
+            component_name="Publisher",
+        )
 
     if args.debug:
         logger.info("Debug mode enabled")
@@ -2600,6 +2684,8 @@ async def main():
             await cmd_comments(args, config, session)
         elif args.command == "verify-delivery":
             await cmd_verify_delivery(args, config, session)
+        elif args.command == "inbox":
+            await cmd_inbox_changes(args, config, session)
 
 
 if __name__ == "__main__":

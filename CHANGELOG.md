@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.280.0] - 2026-12-14
+
+### Added
+
+- An `inbox changes` publisher command reports per platform whether comments or direct messages changed since the last check, with each account's connection state, read from the provider's inbox without a browser and with no write to any platform.
+
 ## [0.279.0] - 2026-12-10
 
 ### Changed
