@@ -82,8 +82,7 @@ No switch. `inbox changes` is read-only and changes no output; nothing runs it u
 
 `inbox comments` and `inbox reply` shipped as designed (REQ-PUB-188 to REQ-PUB-191, REQ-PUB-193, REQ-PUB-194); the moderation commands (REQ-PUB-192) are still planned. Three details the design left open:
 
-- A thread whose replies the inline list cuts short (TikTok shows three) is read again by its comment id. A thread whose replies still can't all be read is left out of the listing and refused by `inbox reply`, since an unread reply may be the account's own; the listing names the platform under `skipped`.
-- YouTube ignores the comment id on that re-read and lists the post's top-level comments again, so only the thread's own entry counts; a long YouTube thread stays incomplete.
+- A thread whose inline replies fall short of its reply count is left out of the listing and refused by `inbox reply`, since an unread reply may be the account's own; the listing names the platform under `skipped`. The provider's re-read by comment id was not used: YouTube ignores the id and lists the post's top-level comments again. Reading these threads whole is #929.
 - A reply to a reply goes under the top-level comment, since the platforms nest one level.
-- The provider caches comment pages for up to 10 minutes, so the thread is not the only record of a reply: `inbox reply` also refuses a comment the action log shows a different reply to, and the read-back counts only a reply of the account's that was not in the thread before the send.
+- The provider caches comment pages for up to 10 minutes, so the thread is not the only record of a reply: `inbox reply` also refuses a comment the action log shows a different reply to, and the read-back counts only a reply of the account's that was not in the thread before the send. A send the provider refused with a 4xx is logged `rejected` and does not block other text.
 - The listing reads five posts at a time, which keeps a full read inside the provider's 600 requests a minute and took under a minute on a live inbox.

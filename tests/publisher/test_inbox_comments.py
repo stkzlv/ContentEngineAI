@@ -131,14 +131,19 @@ async def test_listing_drops_comments_past_the_age_limit():
     assert [c.comment_id for c in listing.comments] == ["new"]
 
 
-async def test_listing_reads_replies_past_the_inline_ones():
-    # Three replies inline, five in all: the owner's answer is among the rest.
+async def test_a_thread_with_replies_past_the_inline_ones_is_unknown():
+    # Three replies inline, five in all: the owner's answer may be among the rest.
     hidden = [_c(f"r{i}", 9 - i) for i in range(4)] + [_c("r-own", 1, owner=True)]
-    top = _c("t", 10, replies=hidden[:3], replyCount=5, _all_replies=hidden)
-    source = FakeSource([top])
-    listing = await list_unanswered(source, _config(), NOW)
+    top = _c("t", 10, replies=hidden[:3], replyCount=5)
+    listing = await list_unanswered(FakeSource([top]), _config(), NOW)
     assert listing.comments == []
-    assert (POST, "t") in source.reads
+    assert "not all read" in listing.skipped["youtube"]
+
+
+async def test_replies_has_more_alone_makes_the_thread_unknown():
+    top = _c("t", 10, replies=[_c("r", 5)], replyCount=1, repliesHasMore=True)
+    listing = await list_unanswered(FakeSource([top]), _config(), NOW)
+    assert listing.comments == []
 
 
 async def test_listing_skips_a_thread_whose_replies_could_not_be_read():
@@ -532,3 +537,39 @@ async def test_a_reply_after_a_top_level_reread_goes_under_its_own_comment(tmp_p
     source.get_inbox_post_comments = youtube  # type: ignore[method-assign]
     await _reply(source, tmp_path, comment_id="x")
     assert source.sent[0][3] == "x"
+
+
+async def test_a_rejected_send_does_not_lock_the_comment(tmp_path):
+    from late.client.exceptions import LateAPIError
+
+    source = FakeSource([_c("c1", 2)])
+    real = source.reply_to_inbox_comment
+
+    async def refuse_once(*args):
+        if not source.sent:
+            source.sent.append(args)
+            raise LateAPIError("text too long", status_code=400)
+        return await real(*args)
+
+    source.reply_to_inbox_comment = refuse_once  # type: ignore[method-assign]
+    with pytest.raises(LateAPIError):
+        await _reply(source, tmp_path, text="A long reply")
+    result = await _reply(source, tmp_path, text="Short")
+    assert result.status == "sent"
+    rows = [
+        json.loads(x) for x in (tmp_path / "actions.jsonl").read_text().splitlines()
+    ]
+    assert [r["outcome"] for r in rows] == ["rejected", "sent"]
+
+
+async def test_a_timed_out_send_still_locks_other_text(tmp_path):
+    source = FakeSource([_c("c1", 2)])
+
+    async def slow(*_a) -> dict[str, Any]:
+        raise httpx.ReadTimeout("slow")
+
+    source.reply_to_inbox_comment = slow  # type: ignore[method-assign]
+    with pytest.raises(httpx.ReadTimeout):
+        await _reply(source, tmp_path, text="One")
+    with pytest.raises(ReplyRefusedError, match="different reply"):
+        await _reply(source, tmp_path, text="Two")

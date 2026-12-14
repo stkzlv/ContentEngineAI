@@ -18,6 +18,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol
 
+from late.client.exceptions import LateAPIError
+
 from src.publisher.inbox import (
     READ_ERRORS,
     SCHEMA_VERSION,
@@ -161,9 +163,7 @@ async def read_threads(
             source.get_inbox_post_comments, post_id, account_id, cursor
         )
         for raw in page.get("comments") or []:
-            threads.append(
-                await _thread(source, raw, platform, account_id, post_id, post_url)
-            )
+            threads.append(_thread(raw, platform, account_id, post_id, post_url))
         pagination = page.get("pagination") or {}
         cursor = pagination.get("nextCursor") or pagination.get("cursor")
         if not pagination.get("hasMore") or not cursor:
@@ -171,8 +171,7 @@ async def read_threads(
     raise RuntimeError(f"more than {MAX_COMMENT_PAGES} comment pages on {post_id}")
 
 
-async def _thread(
-    source: CommentSource,
+def _thread(
     raw: dict[str, Any],
     platform: str,
     account_id: str,
@@ -181,29 +180,11 @@ async def _thread(
 ) -> Thread:
     top = _item(raw, platform, account_id, post_id, post_url, None)
     replies = list(raw.get("replies") or [])
-    complete = True
-    shown_fewer = int(raw.get("replyCount") or 0) > len(replies)
-    if shown_fewer or raw.get("repliesHasMore"):
-        # TikTok shows three replies inline; the rest page by comment id.
-        try:
-            more = await call_once_on_rate_limit(
-                source.get_inbox_post_comments,
-                post_id,
-                account_id,
-                None,
-                top.comment_id,
-            )
-            listed = list(more.get("comments") or [])
-            nested = [c for c in listed if str(c.get("id")) == top.comment_id]
-            # YouTube ignores the comment id and lists the post's top-level
-            # comments again: then only the thread's own replies count.
-            fetched = list(nested[0].get("replies") or []) if nested else listed
-            if len(fetched) >= len(replies):
-                replies = fetched
-            complete = len(replies) >= int(raw.get("replyCount") or 0)
-        except READ_ERRORS as exc:
-            logger.warning("Could not read replies to %s: %s", top.comment_id, exc)
-            complete = False
+    # Replies cut from the inline list are not fetched: YouTube ignores a
+    # re-read by comment id and lists the post's top-level comments instead.
+    complete = int(raw.get("replyCount") or 0) <= len(replies) and not raw.get(
+        "repliesHasMore"
+    )
     items = [top] + [
         _item(r, platform, account_id, post_id, post_url, top.comment_id)
         for r in replies
@@ -364,6 +345,16 @@ def _reply_times(path: Path, platform: str) -> list[datetime]:
     return times
 
 
+def _send_outcome(exc: BaseException | None) -> str:
+    """`sent`, `rejected` when the provider refused it, else `unknown`."""
+    if exc is None:
+        return "sent"
+    status = getattr(exc, "status_code", None)
+    if isinstance(exc, LateAPIError) and status is not None and status < 500:
+        return "rejected"
+    return "unknown"
+
+
 def check_logged(log_path: Path, platform: str, comment_id: str, key: str) -> None:
     """Refuse a second, different reply the log already shows (REQ-PUB-190).
 
@@ -377,9 +368,12 @@ def check_logged(log_path: Path, platform: str, comment_id: str, key: str) -> No
             and row.get("platform") == platform
             and row.get("comment_id") == comment_id
             and row.get("idempotency_key") != key
+            and row.get("outcome") != "rejected"
         ):
             raise ReplyRefusedError(
-                f"a different reply to {comment_id} is already in {ACTIONS_LOG}"
+                f"a different reply to {comment_id} is already in {ACTIONS_LOG}; "
+                "send the same text again, or remove that line once the "
+                "thread shows no reply"
             )
 
 
@@ -484,12 +478,14 @@ async def reply(
 
     ours_before = {i.comment_id for i in thread.items if i.is_owner}
     answer: dict[str, Any] | str = "not sent"
+    failure: BaseException | None = None
     try:
         answer = await source.reply_to_inbox_comment(
             post_id, account_id, text.strip(), comment.thread_id, key
         )
     except READ_ERRORS as exc:
         answer = f"error: {exc}"
+        failure = exc
         raise
     finally:
         # Logged whatever happened: a failed send may still have landed.
@@ -504,6 +500,9 @@ async def reply(
                 "text": text.strip(),
                 "idempotency_key": key,
                 "answer": answer,
+                "outcome": "unknown"
+                if answer == "not sent"
+                else _send_outcome(failure),
             },
         )
 
