@@ -183,6 +183,32 @@ class TestFindingTheVideo:
         assert video is not None and video.video_id == "vidL"
 
     @pytest.mark.req("REQ-PUB-200")
+    @pytest.mark.asyncio
+    async def test_a_post_queued_far_ahead_still_wins(self, tmp_path):
+        _history(
+            tmp_path,
+            [
+                ("B0TESTA", "p-mon", "2026-01-05T00:00:00+00:00", "commentary"),
+                ("B0TESTB", "p-tue", "2026-01-06T00:00:00+00:00", "commentary"),
+                ("B0TESTC", "p-wed", "2026-01-07T00:00:00+00:00", "commentary"),
+                ("B0TESTD", "p-thu", "2026-01-08T00:00:00+00:00", "commentary"),
+            ],
+        )
+        # Queued first but scheduled last, behind three posts queued later.
+        source = _source(
+            {
+                "p-mon": [_leg("vidSun", "2026-01-11T00:00:00+00:00")],
+                "p-tue": [_leg("vidWed", "2026-01-07T09:00:00+00:00")],
+                "p-wed": [_leg("vidThu", "2026-01-08T09:00:00+00:00")],
+                "p-thu": [_leg("vidFri", "2026-01-09T09:00:00+00:00")],
+            }
+        )
+
+        video = await find_latest(source, tmp_path, ["commentary"])
+
+        assert video is not None and video.video_id == "vidSun"
+
+    @pytest.mark.req("REQ-PUB-200")
     def test_a_row_without_a_kind_matches_no_kind(self, tmp_path):
         _history(
             tmp_path,

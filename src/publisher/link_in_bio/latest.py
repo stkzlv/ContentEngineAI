@@ -23,9 +23,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 SHORTS_URL = "https://www.youtube.com/shorts/{video_id}"
-# Matching history rows are read newest first. Queued posts are skipped, so
-# the walk stops after a few live ones or a bounded number of reads.
-LIVE_ENOUGH = 3
+# Matching history rows read from the provider, newest first. Queued posts
+# are skipped, and a post queued days ahead can go live after later ones, so
+# every row in the window is read rather than stopping at the first live one.
 MAX_READS = 30
 STATE_FILE = "link_in_bio_latest.json"
 YOUTUBE = "youtube"
@@ -69,16 +69,9 @@ def candidate_post_ids(outputs_dir: Path, kinds: list[str]) -> list[str]:
 async def find_latest(
     source: PostSource, outputs_dir: Path, kinds: list[str]
 ) -> LatestVideo | None:
-    """The live YouTube video of `kinds` that went live last, or None.
-
-    Rows are queued in roughly the order they go live, so the newest few
-    live ones hold the last to go live; queued rows ahead of them are read
-    and skipped.
-    """
+    """The live YouTube video of `kinds` that went live last, or None."""
     found: list[LatestVideo] = []
     for post_id in candidate_post_ids(outputs_dir, kinds)[:MAX_READS]:
-        if len(found) >= LIVE_ENOUGH:
-            break
         try:
             legs = await source.get_post_platforms(post_id)
         except Exception as exc:  # noqa: BLE001 - one unreadable post is skipped
