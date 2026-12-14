@@ -594,3 +594,11 @@ async def test_messages_order_by_parsed_time_not_by_string():
     source = FakeSource([later, earlier], [_conv()])
     [conv] = (await list_waiting(source, EngagementConfig(), NOW)).conversations
     assert [m.message_id for m in conv.messages] == ["out", "in"]
+
+
+async def test_listing_orders_conversations_by_parsed_time():
+    source = FakeSource(conversations=[_conv("a"), _conv("b")])
+    source.messages["a"] = [_m("ma", 0, createdAt="2026-01-15T11:00:00+02:00")]
+    source.messages["b"] = [_m("mb", 0, createdAt="2026-01-15T10:30:00+00:00")]
+    listing = await list_waiting(source, EngagementConfig(), NOW)
+    assert [c.conversation_id for c in listing.conversations] == ["b", "a"]
