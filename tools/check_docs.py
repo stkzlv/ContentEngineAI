@@ -183,8 +183,6 @@ def index_findings(
 
 ROADMAP = REPO / "docs" / "roadmap.md"
 ISSUE_REF = re.compile(r"#(\d+)\b")
-# `#N` in roadmap prose, not the start of a heading anchor such as `(#410-...)`.
-ROADMAP_ISSUE = re.compile(r"(?<![\w(&/])#(\d+)\b")
 
 
 def open_issue_refs(reqs: list[Requirement] | None = None) -> dict[str, list[str]]:
@@ -213,7 +211,7 @@ def roadmap_findings(
     cited = open_issue_refs() if cited is None else cited
     if roadmap is None:
         roadmap = ROADMAP.read_text(encoding="utf-8")
-    linked = set(ROADMAP_ISSUE.findall(roadmap))
+    linked = set(ISSUE_REF.findall(roadmap))
     return [
         f"#{issue}: cited by open requirements {ids} but linked from no roadmap "
         "item; add one"

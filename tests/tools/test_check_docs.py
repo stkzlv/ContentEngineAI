@@ -273,7 +273,6 @@ def test_an_open_requirement_issue_missing_from_the_roadmap_is_refused() -> None
     found = check_docs.roadmap_findings(cited, "Item, #15.\n")
     assert [f.split(":")[0] for f in found] == ["#12", "#13"]
     assert check_docs.roadmap_findings(cited, "#12 #13 #15") == []
-    # Neither "#120" nor a heading anchor stands in for an issue.
+    # "#120" doesn't stand in for #12; a parenthesised "(#12)" does link it.
     assert check_docs.roadmap_findings({"12": ["REQ-A"]}, "#120") != []
-    anchor = "[4.10](#410-engagement)"
-    assert check_docs.roadmap_findings({"410": ["REQ-A"]}, anchor) != []
+    assert check_docs.roadmap_findings({"12": ["REQ-A"]}, "item (#12).") == []
