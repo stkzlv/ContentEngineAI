@@ -23,9 +23,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 SHORTS_URL = "https://www.youtube.com/shorts/{video_id}"
-# How many of the newest matching history rows are read from the provider.
-# A matching row that is still scheduled is skipped, so a few are needed.
-CANDIDATE_ROWS = 10
+# Matching history rows are read newest first. Queued posts are skipped, so
+# the walk stops after a few live ones or a bounded number of reads.
+LIVE_ENOUGH = 3
+MAX_READS = 30
 STATE_FILE = "link_in_bio_latest.json"
 YOUTUBE = "youtube"
 
@@ -44,7 +45,7 @@ class LatestVideo:
 
 
 def candidate_post_ids(outputs_dir: Path, kinds: list[str]) -> list[str]:
-    """Post ids of the newest YouTube history rows of `kinds`, newest first.
+    """Post ids of the YouTube history rows of `kinds`, newest first.
 
     A row recorded without a content kind matches no kind.
     """
@@ -62,15 +63,22 @@ def candidate_post_ids(outputs_dir: Path, kinds: list[str]) -> list[str]:
         post_id = str(row["post_id"])
         if post_id not in ids:
             ids.append(post_id)
-    return ids[:CANDIDATE_ROWS]
+    return ids
 
 
 async def find_latest(
     source: PostSource, outputs_dir: Path, kinds: list[str]
 ) -> LatestVideo | None:
-    """The live YouTube video of `kinds` that went live last, or None."""
+    """The live YouTube video of `kinds` that went live last, or None.
+
+    Rows are queued in roughly the order they go live, so the newest few
+    live ones hold the last to go live; queued rows ahead of them are read
+    and skipped.
+    """
     found: list[LatestVideo] = []
-    for post_id in candidate_post_ids(outputs_dir, kinds):
+    for post_id in candidate_post_ids(outputs_dir, kinds)[:MAX_READS]:
+        if len(found) >= LIVE_ENOUGH:
+            break
         try:
             legs = await source.get_post_platforms(post_id)
         except Exception as exc:  # noqa: BLE001 - one unreadable post is skipped
@@ -139,8 +147,8 @@ async def update_latest_link(
     """Point the pinned entry at the newest video; returns the outcome.
 
     Outcomes: `off`, `no-link-id`, `no-video`, `current`, `dry-run`, `updated`.
-    The entry's own URL decides whether it is current, so a hand edit stays
-    until a newer video goes live. An entry past the provider's list window
+    The entry's own URL decides whether it is current, so a hand-edited
+    title stays until a newer video goes live. An entry past the provider's list window
     is compared with the URL this feature last set.
     """
     latest = config.latest
@@ -194,11 +202,11 @@ async def update_latest_link_safe(
     outputs_dir: Path,
 ) -> None:
     """The sweep hook: update the entry when switched on; never raises."""
-    if config is None or not config.latest.enabled:
-        return
     from src.publisher.link_in_bio.manager import create_link_in_bio_provider
 
     try:
+        if config is None or not config.latest.enabled:
+            return
         provider = create_link_in_bio_provider(config.provider)
         await update_latest_link(source, provider, config, outputs_dir)
     except Exception as exc:  # noqa: BLE001 - a hook must not fail the sweep

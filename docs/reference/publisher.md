@@ -453,7 +453,7 @@ If the section is invalid, the loader falls back to the defaults but keeps `enab
 | `latest.kinds` | list | `[commentary]` | Content kinds whose videos the entry may point at. |
 | `latest.title_template` | string | `"{title}"` | The entry's title; `{title}` is the video's YouTube title. Cut to `max_title_length`. |
 
-The delivery sweep and the analytics sweep edit the entry in place when the newest live video differs from the one it points at (`REQ-PUB-204`), keeping its position and image; a failure only warns. The candidates are the newest publish-history rows of those kinds, so rows recorded before the history kept a content kind are not considered. `link-in-bio latest` runs the same update by hand.
+The delivery sweep and the analytics sweep edit the entry in place when the newest live video differs from the one it points at (`REQ-PUB-204`), keeping its position and image; a failure only warns. The candidates are the newest publish-history rows of those kinds, so rows recorded before the history kept a content kind are not considered. `link-in-bio latest` runs the same update by hand. An invalid `latest` section stops the config load and names the key, rather than falling back to defaults (`REQ-PUB-160`).
 
 The Lnk.Bio protocol is described in [the Lnk.Bio API notes](lnkbio-api.md).
 

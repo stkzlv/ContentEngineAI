@@ -1680,6 +1680,8 @@ class LinkInBioConfig:
             self.latest = LinkInBioLatestConfig()
         elif isinstance(raw, dict):
             self.latest = LinkInBioLatestConfig(**raw)
+        elif not isinstance(raw, LinkInBioLatestConfig):
+            raise ValueError("link_in_bio.latest must be a mapping")
 
 
 @dataclass

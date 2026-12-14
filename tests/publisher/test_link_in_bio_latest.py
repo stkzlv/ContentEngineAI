@@ -162,6 +162,27 @@ class TestFindingTheVideo:
         assert video is not None and video.video_id == "vidB"
 
     @pytest.mark.req("REQ-PUB-200")
+    @pytest.mark.asyncio
+    async def test_queued_posts_ahead_do_not_hide_a_live_one(self, tmp_path):
+        rows = [("B0TESTL", "p-live", "2026-01-01T00:00:00+00:00", "commentary")]
+        rows += [
+            (
+                f"B0TESTQ{i:02d}",
+                f"p-q{i}",
+                f"2026-01-{i + 2:02d}T00:00:00+00:00",
+                "commentary",
+            )
+            for i in range(15)
+        ]
+        _history(tmp_path, rows)
+        legs = {f"p-q{i}": [_leg(None, None, status="scheduled")] for i in range(15)}
+        legs["p-live"] = [_leg("vidL", "2026-01-01T09:00:00+00:00")]
+
+        video = await find_latest(_source(legs), tmp_path, ["commentary"])
+
+        assert video is not None and video.video_id == "vidL"
+
+    @pytest.mark.req("REQ-PUB-200")
     def test_a_row_without_a_kind_matches_no_kind(self, tmp_path):
         _history(
             tmp_path,
@@ -509,6 +530,38 @@ class TestTheConfig:
         assert latest.link_id == "12345"
         assert latest.kinds == ["commentary", "reply"]
         assert latest.title_template == "New: {title}"
+
+    @pytest.mark.req("REQ-PUB-160", "REQ-PUB-200")
+    @pytest.mark.parametrize(
+        "latest",
+        [
+            "  latest: false\n",
+            "  latest:\n    enabled: 'true'\n",
+            "  latest:\n    kind: [commentary]\n",
+            "  latest:\n    title_template: Latest video\n",
+        ],
+    )
+    def test_a_bad_section_stops_the_load(self, tmp_path, monkeypatch, latest):
+        from src.publisher.config import load_publisher_config
+
+        monkeypatch.setenv("LATE_API_KEY", "sk_live_" + "0" * 48)
+        yaml = tmp_path / "publisher.yaml"
+        yaml.write_text("link_in_bio:\n  max_links: 30\n" + latest)
+
+        with pytest.raises(ValueError, match="link_in_bio.latest"):
+            load_publisher_config(str(yaml))
+
+    @pytest.mark.req("REQ-PUB-200")
+    def test_the_siblings_survive_a_good_section(self, tmp_path, monkeypatch):
+        from src.publisher.config import load_publisher_config
+
+        monkeypatch.setenv("LATE_API_KEY", "sk_live_" + "0" * 48)
+        yaml = tmp_path / "publisher.yaml"
+        yaml.write_text("link_in_bio:\n  max_links: 30\n  latest:\n    link_id: 7\n")
+
+        config = load_publisher_config(str(yaml)).link_in_bio_config
+
+        assert (config.max_links, config.latest.link_id) == (30, "7")
 
     @pytest.mark.req("REQ-PUB-200")
     @pytest.mark.parametrize(
