@@ -846,6 +846,9 @@ class PublisherConfig:
     blob_retention_config: "BlobRetentionConfig" = field(
         default_factory=lambda: BlobRetentionConfig()
     )
+    engagement_config: "EngagementConfig" = field(
+        default_factory=lambda: EngagementConfig()
+    )
     delivery_sweep_config: "DeliverySweepConfig" = field(
         default_factory=lambda: DeliverySweepConfig()
     )
@@ -1886,3 +1889,35 @@ class DeliverySweepConfig:
 
     enabled: bool = True
     limit: int = 25
+
+
+@dataclass
+class EngagementConfig:
+    """Limits on answering viewers through the provider inbox (design 0044).
+
+    Attributes
+    ----------
+        max_age_days: Comments older than this are neither listed nor answered
+        min_reply_gap_sec: Per platform, the least time between two replies
+        max_replies_per_hour: Per platform, the most replies in any hour
+
+    """
+
+    max_age_days: int = 30
+    min_reply_gap_sec: dict[str, int] = field(default_factory=dict)
+    max_replies_per_hour: dict[str, int] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        age = self.max_age_days
+        if isinstance(age, bool) or not isinstance(age, int) or age < 1:
+            raise ValueError("engagement.max_age_days must be a positive integer")
+        for name in ("min_reply_gap_sec", "max_replies_per_hour"):
+            value = getattr(self, name)
+            if not isinstance(value, dict):
+                raise ValueError(f"engagement.{name} must map platform to number")
+            for platform, limit in value.items():
+                if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+                    raise ValueError(
+                        f"engagement.{name}.{platform} must be a non-negative integer"
+                    )
+            setattr(self, name, {str(k).lower(): v for k, v in value.items()})

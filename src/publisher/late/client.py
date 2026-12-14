@@ -1006,6 +1006,45 @@ class LatePublisher(BasePublisher):
             )
         )
 
+    async def get_inbox_post_comments(
+        self,
+        post_id: str,
+        account_id: str,
+        cursor: str | None = None,
+        comment_id: str | None = None,
+    ) -> dict[str, Any]:
+        """One page of a post's comments; with `comment_id`, that thread's replies."""
+        return dict(
+            await self._call_sdk(
+                self.client.comments.aget_inbox_post_comments,
+                post_id=post_id,
+                account_id=account_id,
+                limit=100,
+                cursor=cursor,
+                comment_id=comment_id,
+            )
+        )
+
+    async def reply_to_inbox_comment(
+        self,
+        post_id: str,
+        account_id: str,
+        text: str,
+        comment_id: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Post one reply under a comment; the key makes a retry a no-op."""
+        return dict(
+            await self._call_sdk(
+                self.client.comments.areply_to_inbox_post,
+                post_id,
+                account_id,
+                text,
+                comment_id=comment_id,
+                idempotency_key=idempotency_key,
+            )
+        )
+
     async def get_accounts_health(self) -> dict[str, Any]:
         """Token and connection health of every connected account."""
         return dict(await self._call_sdk(self.client.accounts.aget_all_accounts_health))

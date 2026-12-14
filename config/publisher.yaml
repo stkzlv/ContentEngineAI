@@ -305,6 +305,15 @@ delivery_sweep:
   # How many recent posts to inspect (one status read per incomplete post)
   limit: 25
 
+# Limits on answering viewers through the provider inbox (`inbox reply`).
+# Comments older than max_age_days are neither listed nor answered. Per
+# platform, min_reply_gap_sec spaces replies out and max_replies_per_hour
+# refuses past the cap; a platform left out has no limit.
+engagement:
+  max_age_days: 30
+  min_reply_gap_sec: {}
+  max_replies_per_hour: {}
+
 link_in_bio:
   # Enable/disable link-in-bio updates after publishing. Off by default: it
   # needs the provider's credentials (LNKBIO_CLIENT_ID and friends).

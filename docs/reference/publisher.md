@@ -230,6 +230,37 @@ python -m src.publisher.late inbox changes [--since-state FILE [--save]] [--json
 | `--save` | off | Write this run's signatures to `FILE`, keeping the stored one for a platform this run could not read. Needs `--since-state`. |
 | `--json` | off | Print one JSON document (`schema_version`, `checked_at`, `platforms`) on stdout; log lines go to stderr. |
 
+### `inbox comments`
+
+Lists the viewer comments, top-level or replies, from the last `engagement.max_age_days` days that no reply from the account follows in the same thread, newest first. Each carries the platform, account, post id and URL, comment id, parent id, author, text, time and the platform's `can_reply`, `can_hide`, `can_like`, `can_delete` and `is_hidden` flags. A thread whose replies could not all be read is left out, since an unread reply may be the account's own, and a platform with an unread post or thread, or one the provider skipped, is named under `skipped`. Read-only. Design: [0044](../design/0044-engagement-through-the-provider-inbox.md).
+
+```bash
+python -m src.publisher.late inbox comments [--platform PLATFORM] [--json]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--platform` | every connected platform | `youtube`, `instagram` or `tiktok`. |
+| `--json` | off | Print one JSON document (`schema_version`, `checked_at`, `comments`, `skipped`) on stdout; log lines go to stderr. |
+
+### `inbox reply`
+
+Answers one comment from `inbox comments`, under its top-level comment. It reads the post's comments first and refuses, naming the guard, empty text, the account's own comment, a comment older than `engagement.max_age_days`, a thread whose replies could not all be read, a comment the account already answered, one the platform reports cannot be replied to, and a comment the action log shows a different reply to that the provider did not refuse, since the provider's page can lag a reply by up to 10 minutes. Past `engagement.max_replies_per_hour` it refuses; inside `engagement.min_reply_gap_sec` of the previous reply on the platform it waits out the rest. The reply carries an idempotency key derived from the account, the comment and the text, is logged to `state/engagement_actions.jsonl` whatever the provider answers, and counts as sent only once a re-read of the thread finds a new reply of the account's with that text. A reply not found yet may only be behind the cached page; running the same command again is safe, because the same text carries the same key. Exit codes: 0 sent or a clean dry run, 1 a failed login, a failed send or no single account to answer from, 2 sent but not found on three re-reads, 3 refused.
+
+```bash
+python -m src.publisher.late inbox reply --platform PLATFORM --post POST_ID --comment COMMENT_ID --text TEXT [--account-id ID] [--dry-run]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--platform` | required | The comment's platform. |
+| `--post` | required | The post id from `inbox comments`. |
+| `--comment` | required | The comment id from `inbox comments`. |
+| `--text` | required | The reply text. |
+| `--account-id` | the platform's only connected account | The provider account to answer from. |
+| `--dry-run` | off | Run every guard and stop before sending. |
+| `--outputs-dir` | `outputs` | Directory holding the action log. |
+
 ### `verify-delivery`
 
 Checks the most recent posts and warns on every post whose status is `partial` or `failed`, naming the failing platform and its error.
@@ -408,6 +439,16 @@ A template needs data only for the placeholders it uses (`REQ-PUB-039`).
 | `enabled` | bool | `true` | Check recent posts for failed platform legs after each publish run. |
 | `limit` | int | `25` | Number of recent posts to check. |
 
+### `engagement`
+
+Limits for `inbox comments` and `inbox reply`. A value that isn't a whole number of the right range fails the load.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `max_age_days` | int | `30` | Comments older than this are neither listed nor answered. At least 1. |
+| `min_reply_gap_sec` | map | `{}` | Platform to the least seconds between two replies there; a reply sooner waits. A platform left out has no gap. |
+| `max_replies_per_hour` | map | `{}` | Platform to the most replies in any hour there; past it `inbox reply` refuses. A platform left out has no cap. |
+
 A series render leaves `series.json` (its claim, absolute queue path and grouping) beside its video. Every publish path adds the series' `youtube_playlist_id` to the YouTube leg, which the provider adds to that playlist on upload (REQ-PUB-169). Recording such a post moves its claim queue row to `scheduled` with the post id and copies the claim into the publish history row, since cleanup removes the render directory. The sweep then moves each series post the provider reports `published` or `partial` to `live`, reading the run's outputs directory (REQ-PUB-168), and logs a manual step with the leg's URL for a TikTok leg when a TikTok playlist is configured, and for an Instagram leg when `instagram_link` is on, once per leg, once the leg reports its URL or, for a TikTok leg that never does, once the whole post is published, with a note to find the post on the account; the logged post-and-platform keys are kept in `state/series_grouping_logged.json`. The publisher reads none of the video config.
 
 ### `tiktok_settings`
@@ -506,6 +547,7 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 | `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
 | `post_metrics.json` | Figures captured by `analytics`, merged per field, with `trial_reel` true for a post whose Instagram leg was a trial reel. A key the running release doesn't know is dropped at the next sweep. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |
+| `engagement_actions.jsonl` | One line per inbox write (`time`, `platform`, `action`, `post_id`, `comment_id`, `text`, `idempotency_key`, the provider's `answer` and `outcome`: `sent`, `rejected` for a 4xx from the provider, or `unknown`), written whether the send succeeded or not. The reply gap and hourly cap count its rows. |
 | `published_products.json`, `published_products.csv` | The published-products registry. Each write keeps the previous file as `<name>.bak`. |
 
 The producer adds `render_choices.jsonl` there, one row per finished render ([Render choices](video-producer.md#render-choices)).

@@ -25,6 +25,7 @@ from src.publisher.models import (
     CleanupConfig,
     CoversConfig,
     DeliverySweepConfig,
+    EngagementConfig,
     FirstCommentConfig,
     InstagramTrialReelConfig,
     LinkInBioConfig,
@@ -573,6 +574,13 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
             result["delivery_sweep_config"] = DeliverySweepConfig()
     else:
         result["delivery_sweep_config"] = DeliverySweepConfig()
+
+    # Parse engagement config. A bad value fails the load: these are limits
+    # on writes to live accounts, and a silent default would loosen them.
+    engagement_section = result.get("engagement") or {}
+    if not isinstance(engagement_section, dict):
+        raise ValueError("engagement must be a mapping")
+    result["engagement_config"] = EngagementConfig(**engagement_section)
 
     # Parse covers config
     covers_section = result.get("covers", {})
