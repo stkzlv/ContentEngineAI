@@ -102,4 +102,4 @@ The evidence was gathered in September 2026. The tutorial designs draw on [the t
 | [0041](0041-signature-style-and-series.md) | Signature style and recurring series | #857 | Accepted |
 | [0042](0042-distribution-experiments.md) | Distribution experiments | #894 | Accepted |
 | [0043](0043-slots-per-content-kind.md) | Slots per content kind | #897 | Implemented |
-| [0044](0044-engagement-through-the-provider-inbox.md) | Engagement through the provider inbox | #926 | Accepted |
+| [0044](0044-engagement-through-the-provider-inbox.md) | Engagement through the provider inbox | #926 | Implemented |

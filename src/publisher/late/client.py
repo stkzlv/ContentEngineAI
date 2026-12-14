@@ -1006,6 +1006,49 @@ class LatePublisher(BasePublisher):
             )
         )
 
+    async def get_inbox_messages(
+        self, conversation_id: str, account_id: str, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """One page of a conversation's messages, newest first."""
+        return dict(
+            await self._call_sdk(
+                self.client.messages.aget_inbox_conversation_messages,
+                conversation_id,
+                account_id,
+                limit=100,
+                cursor=cursor,
+                sort_order="desc",
+            )
+        )
+
+    async def send_inbox_message(
+        self, conversation_id: str, account_id: str, text: str, idempotency_key: str
+    ) -> dict[str, Any]:
+        """Send one text message in an existing conversation."""
+        return dict(
+            await self._call_sdk(
+                self.client.messages.asend_inbox_message,
+                conversation_id,
+                account_id,
+                idempotency_key=idempotency_key,
+                message=text,
+            )
+        )
+
+    async def react_to_inbox_message(
+        self, conversation_id: str, message_id: str, account_id: str, emoji: str
+    ) -> dict[str, Any]:
+        """Add one reaction to one message."""
+        return dict(
+            await self._call_sdk(
+                self.client.messages.aadd_message_reaction,
+                conversation_id,
+                message_id,
+                account_id,
+                emoji,
+            )
+        )
+
     async def get_inbox_post_comments(
         self,
         post_id: str,

@@ -81,6 +81,7 @@ from src.publisher.inbox_comments import (
     moderate,
 )
 from src.publisher.inbox_comments import reply as inbox_reply
+from src.publisher.inbox_dms import dm_react, dm_reply, dms_json, list_waiting
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.models import Platform, PublisherConfig
 from src.publisher.partial_post_sweep import (
@@ -1166,6 +1167,92 @@ async def cmd_inbox_moderate(
     logger.info("%s sent for %s on %s", action, args.comment, args.platform)
 
 
+async def cmd_inbox_dms(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+) -> None:
+    """List conversations whose last message is the other person's (REQ-PUB-195).
+
+    Read-only.
+    """
+    publisher = await _authenticated_publisher(config, session)
+    checked_at = datetime.now(UTC)
+    listing = await list_waiting(
+        publisher, config.engagement_config, checked_at, args.platform
+    )
+    if args.json:
+        print(dms_json(listing, checked_at))
+        return
+    logger.info("%d conversation(s) waiting on the account", len(listing.conversations))
+    for c in listing.conversations:
+        last = c.messages[-1]
+        logger.info(
+            "  %s %s conversation=%s %s (%.1fh left): %s",
+            last.created_at,
+            c.platform,
+            c.conversation_id,
+            c.participant or "(no handle)",
+            c.hours_left,
+            last.text or f"[{len(last.attachments)} attachment(s)]",
+        )
+    for platform, reason in sorted(listing.skipped.items()):
+        logger.warning("%s: not fully read, %s", platform, reason)
+
+
+async def cmd_inbox_dm_write(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+) -> None:
+    """Answer one conversation or react to one message (REQ-PUB-196, 198).
+
+    Exit codes: 0 sent (or a clean dry run), 2 sent but not read back,
+    3 refused by a guard.
+    """
+    publisher = await _authenticated_publisher(config, session)
+    account_id = await _account_for(publisher, args.platform, args.account_id)
+    log_path = durable_state_path(args.outputs_dir, ACTIONS_LOG)
+    try:
+        if args.inbox_command == "dm-reply":
+            result = await dm_reply(
+                publisher,
+                config.engagement_config,
+                log_path,
+                platform=args.platform,
+                account_id=account_id,
+                conversation_id=args.conversation,
+                text=args.text,
+                dry_run=args.dry_run,
+            )
+        else:
+            result = await dm_react(
+                publisher,
+                log_path,
+                platform=args.platform,
+                account_id=account_id,
+                conversation_id=args.conversation,
+                message_id=args.message,
+                emoji=args.emoji,
+                dry_run=args.dry_run,
+            )
+    except ReplyRefusedError as exc:
+        logger.error("Refused: %s", exc)
+        sys.exit(3)
+    except ReplyUnconfirmedError as exc:
+        logger.error("%s", exc)
+        sys.exit(2)
+    if result.status == "dry-run":
+        logger.info(
+            "Dry run: every guard passed; would %s in %s on %s%s",
+            args.inbox_command,
+            args.conversation,
+            args.platform,
+            f" after waiting {result.waited_sec:.0f}s" if result.waited_sec else "",
+        )
+        return
+    if args.inbox_command == "dm-reply":
+        logger.info("Message sent and read back: %s", result.message_id)
+    else:
+        logger.info("Reaction sent to %s", result.message_id)
+
+
 async def cmd_inbox_changes(
     args: argparse.Namespace, config, session: aiohttp.ClientSession
 ) -> None:
@@ -2203,6 +2290,11 @@ Examples:
       --comment COMMENT_ID --dry-run
   python -m src.publisher.late inbox hold --platform youtube --post VIDEO_ID \\
       --comment COMMENT_ID --release
+
+  # Conversations waiting on the account, then one guarded answer
+  python -m src.publisher.late inbox dms --json
+  python -m src.publisher.late inbox dm-reply --platform instagram \\
+      --conversation CONVERSATION_ID --text "Thanks for writing." --dry-run
         """,
     )
 
@@ -2751,6 +2843,67 @@ Examples:
             "--debug", action="store_true", help="Enable debug logging"
         )
 
+    dms_parser = inbox_sub.add_parser(
+        "dms",
+        help="List conversations whose last message is the other person's",
+    )
+    dms_parser.add_argument(
+        "--platform",
+        choices=["instagram", "facebook", "tiktok"],
+        default=None,
+        help="One platform only (default: every connected platform)",
+    )
+    dms_parser.add_argument(
+        "--json", action="store_true", help="Print one JSON document"
+    )
+    dms_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+
+    for action, help_text in (
+        ("dm-reply", "Answer one conversation inside its reply window"),
+        ("dm-react", "React to one message of the other person's"),
+    ):
+        dm_parser = inbox_sub.add_parser(action, help=help_text)
+        dm_parser.add_argument(
+            "--platform",
+            choices=["instagram", "facebook", "tiktok"],
+            required=True,
+            help="The conversation's platform",
+        )
+        dm_parser.add_argument(
+            "--conversation",
+            required=True,
+            help="The conversation id from inbox dms",
+        )
+        if action == "dm-reply":
+            dm_parser.add_argument("--text", required=True, help="The message text")
+        else:
+            dm_parser.add_argument(
+                "--message", required=True, help="The message id from inbox dms"
+            )
+            dm_parser.add_argument(
+                "--emoji", required=True, help="The reaction, one emoji"
+            )
+        dm_parser.add_argument(
+            "--account-id",
+            default=None,
+            help="Provider account id (default: the platform's only connected one)",
+        )
+        dm_parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Run every guard and stop before sending",
+        )
+        dm_parser.add_argument(
+            "--outputs-dir",
+            type=Path,
+            default=None,
+            help="Directory holding state/engagement_actions.jsonl "
+            "(default: outputs)",
+        )
+        dm_parser.add_argument(
+            "--debug", action="store_true", help="Enable debug logging"
+        )
+
     changes_parser = inbox_sub.add_parser(
         "changes",
         help="Report per platform whether comments or messages changed",
@@ -2944,6 +3097,9 @@ async def main():
                 "hide": cmd_inbox_moderate,
                 "unhide": cmd_inbox_moderate,
                 "hold": cmd_inbox_moderate,
+                "dms": cmd_inbox_dms,
+                "dm-reply": cmd_inbox_dm_write,
+                "dm-react": cmd_inbox_dm_write,
             }[args.inbox_command]
             await handler(args, config, session)
 

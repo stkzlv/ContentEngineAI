@@ -1,6 +1,6 @@
 # 0044. Engagement through the provider inbox
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Issue:** #926, #924, #925
 - **Requirements:** REQ-PUB-182 to REQ-PUB-199
 
@@ -58,7 +58,7 @@ engagement:
   max_replies_per_hour: {}   # per platform
 ```
 
-### `inbox dms`, `inbox dm-reply`, `inbox dm-react`, `inbox dm-accept` (planned, #925)
+### `inbox dms`, `inbox dm-reply`, `inbox dm-react` (#925)
 
 `inbox dms` lists conversations whose last message is the other person's, with the hours left in the platform's reply window: Instagram 24 hours from the person's last message (the 7-day `HUMAN_AGENT` tag is for a reply a person wrote, so an unattended run never sends it), TikTok at most 10 messages within 48 hours. `inbox dm-reply` answers an existing conversation only; no command starts one. It refuses when the window has closed, when the last message is ours, or when the same text went to someone else in the last 7 days. Message text and links reach the caller as data; the pipeline opens no link and downloads no attachment.
 
@@ -86,3 +86,11 @@ No switch. `inbox changes` is read-only and changes no output; nothing runs it u
 - A reply to a reply goes under the top-level comment, since the platforms nest one level.
 - The provider caches comment pages for up to 10 minutes, so the thread is not the only record of a reply: `inbox reply` also refuses a comment the action log shows a different reply to, and the read-back counts only a reply of the account's that was not in the thread before the send. A send the provider refused with a 4xx is logged `rejected` and does not block other text.
 - The listing reads five posts at a time, which keeps a full read inside the provider's 600 requests a minute and took under a minute on a live inbox.
+
+The direct-message commands shipped as designed (REQ-PUB-195 to REQ-PUB-199), with these changes:
+
+- No `inbox dm-accept`. The provider can't list Instagram's requests folder, and Meta has no accept call: its accept is the first reply, which `inbox dm-reply` already sends on a listed conversation.
+- The per-run DM cap became `max_dms_per_hour`, since each command sends one message and a per-run count would never bind.
+- TikTok's 10 messages per 48 hours needs no check: `inbox dm-reply` answers only a conversation whose last message is the other person's, so each send follows a new message of theirs. The provider's conversation listing documents no TikTok support, so TikTok rows appear only if it lists them.
+- A message whose direction is neither incoming nor outgoing may be the account's own, so its conversation is left out of the listing and refused.
+- The provider's message store can trail a send, so `inbox dm-reply` also refuses a conversation the action log shows a different answer to for the same message of theirs.
