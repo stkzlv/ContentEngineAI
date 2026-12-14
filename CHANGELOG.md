@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.284.0] - 2026-12-14
+
+### Added
+
+- `link_in_bio.latest` keeps one pinned link-in-bio entry on the newest live YouTube video of the listed content kinds, edited in place by the delivery and analytics sweeps, and `link-in-bio latest` runs the same update by hand; it ships off.
+- Publish history records each post's content kind, and the per-leg post read returns the leg's title and live time.
+
 ## [0.283.0] - 2026-12-14
 
 ### Added

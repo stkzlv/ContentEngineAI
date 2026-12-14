@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from src.publisher.late.client import LatePublisher
-    from src.publisher.models import DeliverySweepConfig
+    from src.publisher.models import DeliverySweepConfig, LinkInBioConfig
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +120,7 @@ async def run_delivery_sweep(
     publisher: LatePublisher,
     config: DeliverySweepConfig | None,
     outputs_dir: Path,
+    link_in_bio: LinkInBioConfig | None = None,
 ) -> None:
     """Sweep a trailing window of posts after a publish run and WARN per miss.
 
@@ -127,7 +128,8 @@ async def run_delivery_sweep(
     reported failed because a status read failed afterwards. Runs on every
     publish path, including one that published nothing, because its value is
     in the previous runs' posts, which have fired since; the post this run
-    created is still pending and cannot be judged.
+    created is still pending and cannot be judged. It then points the pinned
+    latest-video link at the newest live video when that is on (REQ-PUB-204).
     """
     if config is None or not config.enabled:
         logger.debug("Delivery sweep disabled - skipping")
@@ -162,6 +164,9 @@ async def run_delivery_sweep(
         config.limit,
     )
     await _mark_live_series(publisher, outputs_dir)
+    from src.publisher.link_in_bio.latest import update_latest_link_safe
+
+    await update_latest_link_safe(publisher, link_in_bio, outputs_dir)
 
 
 async def _mark_live_series(publisher: LatePublisher, outputs_dir: Path) -> None:

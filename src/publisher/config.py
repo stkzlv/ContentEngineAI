@@ -29,6 +29,7 @@ from src.publisher.models import (
     FirstCommentConfig,
     InstagramTrialReelConfig,
     LinkInBioConfig,
+    LinkInBioLatestConfig,
     Platform,
     PublisherConfig,
     RecurringSlot,
@@ -335,6 +336,18 @@ def _load_yaml_config(config_path: Path) -> dict[str, Any]:
         raise ConfigUnreadableError(str(e)) from e
 
 
+def _link_in_bio_latest(raw: Any) -> LinkInBioLatestConfig:
+    """The `link_in_bio.latest` section; a bad one stops the load, naming it."""
+    if raw is None:
+        return LinkInBioLatestConfig()
+    if not isinstance(raw, dict):
+        raise ValueError("link_in_bio.latest must be a mapping")
+    try:
+        return LinkInBioLatestConfig(**raw)
+    except TypeError as exc:
+        raise ValueError(f"link_in_bio.latest: {exc}") from exc
+
+
 def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]:
     """Parse schedule and cleanup configuration sections from YAML.
 
@@ -503,7 +516,10 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
         result["cleanup_config"] = CleanupConfig()
 
     # Parse link_in_bio config
-    link_in_bio_section = result.get("link_in_bio", {})
+    link_in_bio_section = dict(result.get("link_in_bio") or {})
+    # Parsed apart and never defaulted: a fallback would hide a bad switch and
+    # reset the sibling settings with it (REQ-PUB-160).
+    latest = _link_in_bio_latest(link_in_bio_section.pop("latest", None))
     if link_in_bio_section:
         try:
             result["link_in_bio_config"] = LinkInBioConfig(**link_in_bio_section)
@@ -513,6 +529,7 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
             result["link_in_bio_config"] = LinkInBioConfig()
     else:
         result["link_in_bio_config"] = LinkInBioConfig()
+    result["link_in_bio_config"].latest = latest
 
     # Parse tiktok_settings config
     result["tiktok_settings"] = parse_tiktok_settings(result.get("tiktok_settings"))

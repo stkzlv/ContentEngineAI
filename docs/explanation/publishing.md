@@ -94,6 +94,8 @@ After a publish, the publisher adds the product's affiliate link to a link-in-bi
 
 The manager reads `outputs/<product_id>/data.json`: `title` becomes the link title, truncated to `max_title_length`; `affiliate_link` is the destination, or `url` without one; `images[0]` is the thumbnail, or the first file in `downloaded_images`. It skips a product whose id already appears in a link on the page. When `max_links` is above 0 and the page is full, it removes the oldest link first (`REQ-PUB-064`). A failure is logged as a warning and never blocks publishing (`REQ-PUB-065`).
 
+An installation that curates its bio page by hand can still keep one entry on its newest video with `link_in_bio.latest` (`REQ-PUB-200`). The entry is edited in place rather than added, so it keeps its pin and position (`REQ-PUB-205`). The update runs in the delivery and analytics sweeps, not at publish time, because a video's YouTube URL exists only once the scheduled post fires; each sweep reads the YouTube leg of the newest matching posts in publish history and edits the entry only when its URL differs (`REQ-PUB-204`). Comparing the URL rather than the title leaves a hand-edited title alone until a newer video goes live.
+
 The duplicate check sees only the first page of links the provider's list call returns, so a link older than that window can be added again; the protocol details, including that 50-link page size, are in [the Lnk.Bio API notes](../reference/lnkbio-api.md).
 
 ## The affiliate phrase

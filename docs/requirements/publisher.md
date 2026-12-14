@@ -136,6 +136,17 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-131** `shipped` Each link-in-bio entry carries the product title, cut to `link_in_bio.max_title_length` characters (default 80) with an ellipsis, and the product's first image.
 - **REQ-PUB-132** `shipped` A link-in-bio entry points at the product's affiliate link, or at the product URL when there is none.
 - **REQ-PUB-133** `shipped` If the product record is missing or lacks a title or URL, the publisher skips the link-in-bio update with a warning.
+- **REQ-PUB-200** `shipped` Where `link_in_bio.latest.enabled` is on (default off), the publisher keeps one link-in-bio entry, named by `link_in_bio.latest.link_id`, pointing at the live YouTube video of a kind in `link_in_bio.latest.kinds` (default `[commentary]`) that went live last, among the newest publish-history rows of those kinds; a row recorded without a content kind matches none.
+- **REQ-PUB-201** `shipped` The entry points at the video's YouTube Shorts URL, `https://www.youtube.com/shorts/<video id>`.
+- **REQ-PUB-202** `shipped` The entry's title is `link_in_bio.latest.title_template` (default `"{title}"`) filled with the video's YouTube title, cut to `link_in_bio.max_title_length` with an ellipsis.
+- **REQ-PUB-203** `planned #923` The entry's image is the video's YouTube thumbnail; if the provider refuses the image, the publisher keeps the entry's image and still updates the title and URL.
+  - Gap: the provider's image field for an edit is unconfirmed, so no image is sent and the entry keeps the one it has.
+- **REQ-PUB-204** `shipped` When the delivery sweep or the analytics sweep runs, the publisher edits the entry if its URL differs from the newest video's, and makes no edit when it already matches; an entry past the provider's list window is compared with the URL the publisher last set.
+- **REQ-PUB-205** `shipped` The publisher edits only the configured entry in place, and never adds, deletes or reorders links for it, so the entry keeps its pin and position.
+- **REQ-PUB-206** `shipped` If the update fails, or `link_id` is unset or no longer exists, the publisher logs a warning and the sweep's result is unchanged.
+- **REQ-PUB-207** `shipped` `link-in-bio latest` runs the same update once, and `--dry-run` prints the change without editing the entry.
+- **REQ-PUB-208** `shipped` `link_in_bio.latest` works whether `link_in_bio.enabled` (the per-product adds) is on or off.
+- **REQ-PUB-209** `shipped` The shipped config leaves the feature off and carries no `link_id`; an installation sets them in its private overlay (REQ-OPS-121).
 
 ## Affiliate program phrase
 

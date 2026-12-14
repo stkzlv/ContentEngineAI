@@ -122,14 +122,19 @@ def create_link_in_bio_manager(
     max_title_length: int = DEFAULT_MAX_TITLE_LENGTH,
 ) -> LinkInBioManager:
     """Factory to create a LinkInBioManager for the given provider."""
+    return LinkInBioManager(
+        provider=create_link_in_bio_provider(provider_name),
+        max_links=max_links,
+        max_title_length=max_title_length,
+    )
+
+
+def create_link_in_bio_provider(provider_name: str) -> BaseLinkInBioProvider:
+    """The provider client for a configured provider name."""
     if provider_name == "lnkbio":
         from src.publisher.link_in_bio.lnkbio import LnkBioProvider
 
-        return LinkInBioManager(
-            provider=LnkBioProvider(),
-            max_links=max_links,
-            max_title_length=max_title_length,
-        )
+        return LnkBioProvider()
 
     raise ValueError(f"Unknown link-in-bio provider: {provider_name}")
 

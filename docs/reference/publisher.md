@@ -317,6 +317,19 @@ python -m src.publisher.late inbox dm-react --platform PLATFORM --conversation C
 | `--dry-run` | off | Run every guard and stop before sending. |
 | `--outputs-dir` | `outputs` | Directory holding the action log. |
 
+### `link-in-bio latest`
+
+Points the pinned latest-video entry at the YouTube Shorts URL of the newest live video of a `link_in_bio.latest.kinds` kind, the same update the delivery and analytics sweeps run (`REQ-PUB-207`). Exits with an error while `link_in_bio.latest.enabled` is off or `link_id` is unset.
+
+```bash
+python -m src.publisher.late link-in-bio latest [--dry-run] [--outputs-dir PATH]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--dry-run` | off | Read the newest video and the entry, and print the change without editing the entry. |
+| `--outputs-dir PATH` | the outputs root | Directory holding `publish_history.json`, which names the candidate posts. |
+
 ### `verify-delivery`
 
 Checks the most recent posts and warns on every post whose status is `partial` or `failed`, naming the failing platform and its error.
@@ -435,6 +448,12 @@ If the section is invalid, the loader falls back to the defaults but keeps `enab
 | `provider` | string | `lnkbio` | Provider. Only `lnkbio` is implemented. |
 | `max_links` | int | `0` | When above 0, remove the oldest link once the page holds this many. 0 means no limit. |
 | `max_title_length` | int | `80` | Truncate link titles past this length, ending in `...`. At least 10. |
+| `latest.enabled` | bool | `false` | Keep one entry on the newest live YouTube video of `latest.kinds`. Works whether `enabled` is on or off. |
+| `latest.link_id` | string | none | The provider's id of the entry to edit. Set it in `config/publisher.private.yaml`. |
+| `latest.kinds` | list | `[commentary]` | Content kinds whose videos the entry may point at. |
+| `latest.title_template` | string | `"{title}"` | The entry's title; `{title}` is the video's YouTube title. Cut to `max_title_length`. |
+
+The delivery sweep and the analytics sweep edit the entry in place when the newest live video differs from the one it points at (`REQ-PUB-204`), keeping its position and image; a failure only warns. The candidates are the newest publish-history rows of those kinds, so rows recorded before the history kept a content kind are not considered. `link-in-bio latest` runs the same update by hand. An invalid `latest` section stops the config load and names the key, rather than falling back to defaults (`REQ-PUB-160`).
 
 The Lnk.Bio protocol is described in [the Lnk.Bio API notes](lnkbio-api.md).
 
@@ -601,11 +620,12 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 
 | File | Contents |
 |---|---|
-| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, `time_arm` where the slot took a posting-time arm, `first_comment_variant` where the platform's comment used a variant, and `trial_reel`, the graduation strategy, on an Instagram leg sent as a trial reel), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
+| `publish_history.json` | One record per product and platform (`product_id`, `platform`, `post_id`, `published_at`, `time_arm` where the slot took a posting-time arm, `first_comment_variant` where the platform's comment used a variant, `trial_reel`, the graduation strategy, on an Instagram leg sent as a trial reel, and `content_kind` where the record's data file was readable), the retry queue, and webhook state. Backs the duplicate guard. `published_at` is the time the post was queued, not the time it went live. |
 | `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
 | `post_metrics.json` | Figures captured by `analytics`, merged per field, with `trial_reel` true for a post whose Instagram leg was a trial reel. A key the running release doesn't know is dropped at the next sweep. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |
 | `engagement_actions.jsonl` | One line per inbox write (`time`, `platform`, `action`, `post_id` and `comment_id`, or `conversation_id` with `reply_to` or `message_id`, `text`, `idempotency_key`, the provider's `answer` and `outcome`: `sent`, `rejected` for a 4xx from the provider, or `unknown`), written whether the send succeeded or not. The gaps and hourly caps count its rows, replies and direct messages apart. |
+| `link_in_bio_latest.json` | The entry id, URL and post id the latest-video update last set, compared with when the entry is past the provider's 50-link list window. |
 | `published_products.json`, `published_products.csv` | The published-products registry. Each write keeps the previous file as `<name>.bak`. |
 
 The producer adds `render_choices.jsonl` there, one row per finished render ([Render choices](video-producer.md#render-choices)).
@@ -896,9 +916,10 @@ class BaseLinkInBioProvider(ABC):
     ) -> dict[str, object]: ...
     async def list_links(self) -> list[dict[str, object]]: ...
     async def delete_link(self, link_id: str | int) -> bool: ...
+    async def edit_link(self, link_id: str | int, title: str, url: str) -> bool: ...
 ```
 
-Register a provider in `create_link_in_bio_manager()` in `src/publisher/link_in_bio/manager.py`.
+Register a provider in `create_link_in_bio_provider()` in `src/publisher/link_in_bio/manager.py`.
 
 ## External resources
 

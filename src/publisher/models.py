@@ -1619,6 +1619,37 @@ class CleanupConfig:
 
 
 @dataclass
+class LinkInBioLatestConfig:
+    """The pinned entry kept on the newest video (REQ-PUB-200 to REQ-PUB-207).
+
+    Attributes
+    ----------
+        enabled: Keep the entry on the newest live video of `kinds`
+        link_id: The provider's id of the entry to edit
+        kinds: Content kinds whose videos the entry may point at
+        title_template: The entry's title; `{title}` is the video's title
+
+    """
+
+    enabled: bool = False
+    link_id: str | None = None
+    kinds: list[str] = field(default_factory=lambda: ["commentary"])
+    title_template: str = "{title}"
+
+    def __post_init__(self):
+        if not isinstance(self.enabled, bool):
+            raise ValueError("link_in_bio.latest.enabled must be true or false")
+        if self.link_id is not None:
+            self.link_id = str(self.link_id).strip() or None
+        kinds: Any = self.kinds
+        if isinstance(kinds, str) or not kinds:
+            raise ValueError("link_in_bio.latest.kinds must be a non-empty list")
+        self.kinds = [str(k).strip().lower() for k in self.kinds]
+        if "{title}" not in self.title_template:
+            raise ValueError("link_in_bio.latest.title_template needs {title}")
+
+
+@dataclass
 class LinkInBioConfig:
     """Configuration for link-in-bio integration.
 
@@ -1628,6 +1659,7 @@ class LinkInBioConfig:
         provider: Provider name (lnkbio, linktree, etc.)
         max_links: Maximum links on bio page (oldest rotated out)
         max_title_length: Maximum characters for link title
+        latest: The pinned newest-video entry, switched apart from `enabled`
 
     """
 
@@ -1635,12 +1667,21 @@ class LinkInBioConfig:
     provider: str = "lnkbio"
     max_links: int = 0
     max_title_length: int = 80
+    latest: LinkInBioLatestConfig = field(default_factory=LinkInBioLatestConfig)
 
     def __post_init__(self):
         if self.max_links < 0:
             raise ValueError("max_links must be non-negative")
         if self.max_title_length < 10:
             raise ValueError("max_title_length must be at least 10")
+        # YAML hands the nested section over as a mapping, or None when blank.
+        raw: Any = self.latest
+        if raw is None:
+            self.latest = LinkInBioLatestConfig()
+        elif isinstance(raw, dict):
+            self.latest = LinkInBioLatestConfig(**raw)
+        elif not isinstance(raw, LinkInBioLatestConfig):
+            raise ValueError("link_in_bio.latest must be a mapping")
 
 
 @dataclass
