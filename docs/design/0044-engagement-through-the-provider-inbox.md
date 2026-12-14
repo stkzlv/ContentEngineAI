@@ -49,7 +49,7 @@ Tests: `tests/publisher/test_inbox_changes.py` covers the counts, each signature
 
 ### `inbox comments`, `inbox reply`, `inbox hide|unhide|hold` (#924)
 
-`inbox comments` reads each post with comments from the listing, then its comments (`GET /v1/inbox/comments/{postId}`), and keeps the viewer comments from the last `engagement.max_age_days` days that have no reply from the account. Each carries the provider's capability flags (`canReply`, `canHide`, `canLike`, `canDelete`), which the write commands read instead of a hard-coded platform table. `inbox reply` sends an `Idempotency-Key` derived from the account, comment and text; refuses the account's own comment, an old one, an answered one or one with `canReply: false`; and reads the thread back before reporting success. Every write appends one line to `engagement_actions.jsonl` in the outputs state directory. Config, all optional:
+`inbox comments` reads each post with comments from the listing, then its comments (`GET /v1/inbox/comments/{postId}`), and keeps the viewer comments from the last `engagement.max_age_days` days that have no reply from the account. Each carries the provider's capability flags (`canReply`, `canHide`, `canLike`, `canDelete`), which the write commands read before acting. `inbox reply` sends an `Idempotency-Key` derived from the account, comment and text; refuses the account's own comment, an old one, an answered one or one with `canReply: false`; and reads the thread back before reporting success. Every write appends one line to `engagement_actions.jsonl` in the outputs state directory. Config, all optional:
 
 ```yaml
 engagement:
@@ -80,7 +80,7 @@ No switch. `inbox changes` is read-only and changes no output; nothing runs it u
 
 `inbox changes` shipped as designed (REQ-PUB-182 to REQ-PUB-187). On a live inbox it paged every post in a few pages per platform and reported a TikTok account connected without inbox access as `missing scope: inbox`.
 
-`inbox comments` and `inbox reply` shipped as designed (REQ-PUB-188 to REQ-PUB-191, REQ-PUB-193, REQ-PUB-194); the moderation commands (REQ-PUB-192) followed. Hiding is Instagram and TikTok only and holding YouTube only, as the provider documents; a hide also refuses the account's own comment, `canHide: false`, and a comment already in the wanted state. A held YouTube comment may leave the inbox listing, so `inbox hold --release` sets it `published` without looking it up. Three details the design left open:
+`inbox comments` and `inbox reply` shipped as designed (REQ-PUB-188 to REQ-PUB-191, REQ-PUB-193, REQ-PUB-194); the moderation commands (REQ-PUB-192) followed. Hiding is Instagram and TikTok only and holding YouTube only, as the provider documents; a hide or hold also refuses the account's own comment and one without `from.isOwner`, and a hide refuses `canHide: false` and a comment already in the wanted state. A held YouTube comment may leave the inbox listing, so `inbox hold --release` sets it `published` without looking it up. Three details the design left open:
 
 - A thread whose inline replies fall short of its reply count is left out of the listing and refused by `inbox reply`, since an unread reply may be the account's own; the listing names the platform under `skipped`. The provider's re-read by comment id was not used: YouTube ignores the id and lists the post's top-level comments again. Reading these threads whole is #929.
 - A reply to a reply goes under the top-level comment, since the platforms nest one level.

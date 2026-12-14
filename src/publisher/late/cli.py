@@ -2199,9 +2199,9 @@ Examples:
       --comment COMMENT_ID --text "Thanks for asking." --dry-run
 
   # Hide an Instagram comment; hold a YouTube one for review, then release it
-  python -m src.publisher.late inbox hide --platform instagram --post POST_ID \
+  python -m src.publisher.late inbox hide --platform instagram --post POST_ID \\
       --comment COMMENT_ID --dry-run
-  python -m src.publisher.late inbox hold --platform youtube --post VIDEO_ID \
+  python -m src.publisher.late inbox hold --platform youtube --post VIDEO_ID \\
       --comment COMMENT_ID --release
         """,
     )

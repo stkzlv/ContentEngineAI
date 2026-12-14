@@ -633,6 +633,8 @@ async def test_hide_and_unhide_send_and_log(tmp_path, action, hidden, call):
         ("instagram", "hold", _c("c1", 2), "only youtube"),
         ("tiktok", "release", _c("c1", 2), "only youtube"),
         ("youtube", "hold", _c("c1", 2, owner=True), "own"),
+        ("instagram", "hide", _c("c1", 2, canHide=True, **{"from": {}}), "author"),
+        ("youtube", "hold", {**_c("c1", 2), "from": None}, "author"),
     ],
 )
 async def test_moderation_refuses_and_names_the_reason(

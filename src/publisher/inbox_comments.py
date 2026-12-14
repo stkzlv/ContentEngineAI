@@ -98,6 +98,7 @@ class InboxComment:
     can_like: bool
     can_delete: bool
     is_hidden: bool
+    owner_known: bool = True
 
     @property
     def thread_id(self) -> str:
@@ -157,6 +158,7 @@ def _item(
         can_like=bool(raw.get("canLike")),
         can_delete=bool(raw.get("canDelete")),
         is_hidden=bool(raw.get("isHidden")),
+        owner_known=_owner_known(raw),
     )
 
 
@@ -563,6 +565,8 @@ def check_moderation(action: str, platform: str, comment: InboxComment | None) -
         return
     if comment.is_owner:
         raise ReplyRefusedError("the comment is the account's own")
+    if not comment.owner_known:
+        raise ReplyRefusedError("the comment's author can't be confirmed as a viewer")
     if action in ("hide", "unhide") and not comment.can_hide:
         raise ReplyRefusedError(
             f"{platform} reports the comment cannot be hidden or unhidden"
