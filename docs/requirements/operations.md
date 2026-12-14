@@ -161,6 +161,8 @@ Ids use the prefix `REQ-OPS`. The format and the statuses are described in [the 
 - **REQ-OPS-103** `shipped` On a push to `main`, CI skips the test suite only when the merge commit came from a pull request whose head has the identical tree and whose test jobs all passed; anything else, including a failure to find out, runs the suite.
 - **REQ-OPS-091** `shipped` The security workflow runs Bandit, Safety and Vulture on every push and pull request to `main` and weekly, and uploads the Bandit and Safety reports.
 - **REQ-OPS-092** `shipped` The security workflow never fails the build, whatever its scans find.
+- **REQ-OPS-122** `shipped` On every pull request, `make check-docs` and the `docs-check` CI job fail when a design doc's status disagrees with its requirements' statuses or with its row in the design index.
+- **REQ-OPS-123** `shipped` On every pull request, `make check-docs` and the `docs-check` CI job fail when an issue that a `planned` requirement's status or a `partial` requirement's `Gap:` line cites is linked from no roadmap item.
 
 ## Development
 

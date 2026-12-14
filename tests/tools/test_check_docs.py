@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 import tools.check_docs as check_docs
 from tools.check_docs import (
     Design,
@@ -20,6 +22,7 @@ from tools.check_docs import (
     flag_changes,
     surface_findings,
 )
+from tools.requirements_coverage import Requirement
 
 
 def design(status: str, *ids: str) -> Design:
@@ -216,3 +219,60 @@ def test_a_held_design_with_unbuilt_requirements_is_refused() -> None:
 def test_a_held_design_whose_requirements_all_shipped_is_implemented() -> None:
     found = design_findings([design("Held", "REQ-A")], {"REQ-A": "shipped"})
     assert found and "set the design to Implemented" in found[0]
+
+
+@pytest.mark.req("REQ-OPS-122")
+def test_the_design_index_agrees_with_each_doc() -> None:
+    assert check_docs.index_findings() == []
+    index = check_docs.DESIGN_INDEX.read_text(encoding="utf-8")
+    public = [
+        d for d in check_docs.designs() if not d.path.name.endswith(".private.md")
+    ]
+    assert len(check_docs.INDEX_ROW.findall(index)) >= len(public)
+
+
+@pytest.mark.req("REQ-OPS-122")
+def test_an_index_row_with_another_status_is_refused() -> None:
+    index = "| [0099](0099-x.md) | X | #1 | Implemented |\n"
+    found = check_docs.index_findings([design("Held", "REQ-A")], index)
+    assert found and "index says Implemented" in found[0]
+    assert check_docs.index_findings([design("Implemented")], index) == []
+
+
+@pytest.mark.req("REQ-OPS-122")
+def test_a_design_missing_from_the_index_is_refused() -> None:
+    found = check_docs.index_findings([design("Accepted")], "")
+    assert found and "no row" in found[0]
+
+
+def req(req_id: str, status: str, *sub: str) -> Requirement:
+    return Requirement(req_id, status, "", Path("x.md"), sub)
+
+
+@pytest.mark.req("REQ-OPS-123")
+def test_every_open_requirement_issue_is_on_the_roadmap() -> None:
+    assert check_docs.roadmap_findings() == []
+
+
+@pytest.mark.req("REQ-OPS-123")
+def test_open_requirements_cite_their_issues() -> None:
+    cited = check_docs.open_issue_refs(
+        [
+            req("REQ-A", "planned #12"),
+            req("REQ-B", "partial", "Gap: tracked in #13.", "Why: see #99."),
+            req("REQ-C", "shipped", "Gap: #14"),
+            req("REQ-D", "planned (decision 0005)"),
+        ]
+    )
+    assert cited == {"12": ["REQ-A"], "13": ["REQ-B"]}
+
+
+@pytest.mark.req("REQ-OPS-123")
+def test_an_open_requirement_issue_missing_from_the_roadmap_is_refused() -> None:
+    cited = {"12": ["REQ-A"], "13": ["REQ-B"], "15": ["REQ-D"]}
+    found = check_docs.roadmap_findings(cited, "Item, #15.\n")
+    assert [f.split(":")[0] for f in found] == ["#12", "#13"]
+    assert check_docs.roadmap_findings(cited, "#12 #13 #15") == []
+    # "#120" doesn't stand in for #12; a parenthesised "(#12)" does link it.
+    assert check_docs.roadmap_findings({"12": ["REQ-A"]}, "#120") != []
+    assert check_docs.roadmap_findings({"12": ["REQ-A"]}, "item (#12).") == []

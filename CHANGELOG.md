@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.285.0] - 2026-12-14
+
+### Added
+
+- `make check-docs` fails when a design doc's status differs from its row in the design index, and when an issue cited by a `planned` requirement or a `partial` requirement's gap has no roadmap item.
+- The roadmap lists engagement without a browser and the link-in-bio entry for the newest video.
+
+### Fixed
+
+- The design index lists performed voice delivery as `Held`, matching the design doc.
+
 ## [0.284.0] - 2026-12-14
 
 ### Added

@@ -254,6 +254,18 @@ A short written YouTube title for product videos, keyword first. [Design 0009](d
 
 **Done when:** product videos carry a written YouTube title within the configured maximum.
 
+### 4.10 Engagement without a browser
+
+List, answer and moderate viewer comments and direct messages through the provider's inbox API, and check for new ones, with no browser session. [Design 0044](design/0044-engagement-through-the-provider-inbox.md), #924, #925. Shipped: the `inbox changes`, `comments`, `reply`, `hide`, `unhide`, `hold`, `dms`, `dm-reply` and `dm-react` commands, every write with a dry run.
+
+**Done when:** one reply, its repeat and one direct-message answer are sent live and read back, the repeat posting nothing, on each platform whose connection grants inbox access.
+
+### 4.11 Link-in-bio entry for the newest video
+
+One pinned link-in-bio entry follows the newest live YouTube video of the configured content kinds, edited by the delivery and analytics sweeps, off by default. #923. Shipped: the entry's URL and title.
+
+**Done when:** a sweep edits the entry's URL, title and image once a newer video is live, and makes no edit when the entry already matches.
+
 ## Phase 5: Analytics and learning (Next)
 
 ### 5.1 Analytics module
