@@ -280,6 +280,43 @@ python -m src.publisher.late inbox hold --platform youtube --post VIDEO_ID --com
 | `--dry-run` | off | Run every guard and stop before sending. |
 | `--outputs-dir` | `outputs` | Directory holding the action log. |
 
+### `inbox dms`
+
+Lists the conversations whose last message is the other person's and newer than `engagement.max_age_days`, newest first. Each carries the platform, account, conversation id, participant id and handle, URL, the messages from that period oldest first (id, direction, sender, text, time, and attachments as their type and URL), and `hours_left` in the platform's reply window: 24 hours after the person's last message on Instagram and Facebook, 48 on TikTok, 0 once closed. Message text, links and attachment URLs are data: nothing opens or downloads them. A platform without a known window, a conversation whose messages could not all be read or that holds a message of unknown direction, and a platform the provider skipped are named under `skipped`. Read-only. Design: [0044](../design/0044-engagement-through-the-provider-inbox.md).
+
+```bash
+python -m src.publisher.late inbox dms [--platform PLATFORM] [--json]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--platform` | every connected platform | `instagram`, `facebook` or `tiktok`. |
+| `--json` | off | Print one JSON document (`schema_version`, `checked_at`, `conversations`, `skipped`) on stdout; log lines go to stderr. |
+
+### `inbox dm-reply`, `inbox dm-react`
+
+`dm-reply` sends one text message to one conversation from `inbox dms`; no command starts a conversation. It reads the latest messages first and refuses, naming the guard, empty text, a conversation with no messages, one whose last message is the account's, a closed reply window, a last message older than `engagement.max_age_days`, a message of unknown direction, the same text sent to another conversation on any platform in the last 7 days, and a conversation the action log shows a different answer to for the same message of theirs. Past `engagement.max_dms_per_hour` it refuses; inside `engagement.min_dm_gap_sec` of the previous message on the platform it waits out the rest. The message carries an idempotency key derived from the account, the conversation, the message it answers and the text, and counts as sent only once a re-read finds a new message of the account's with that text; running the same command again is safe.
+
+`dm-react` adds one reaction to one of the other person's messages on Instagram or Facebook, inside the reply window counted from their latest message.
+
+Each write is logged to `state/engagement_actions.jsonl` whatever the provider answers. Exit codes: 0 sent or a clean dry run, 1 a failed login, a failed send or no single account to act from, 2 sent but not found on three re-reads, 3 refused.
+
+```bash
+python -m src.publisher.late inbox dm-reply --platform PLATFORM --conversation CONVERSATION_ID --text TEXT [--account-id ID] [--dry-run]
+python -m src.publisher.late inbox dm-react --platform PLATFORM --conversation CONVERSATION_ID --message MESSAGE_ID --emoji EMOJI [--account-id ID] [--dry-run]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--platform` | required | The conversation's platform: `instagram`, `facebook` or `tiktok`. |
+| `--conversation` | required | The conversation id from `inbox dms`. |
+| `--text` | required | `dm-reply`: the message text. |
+| `--message` | required | `dm-react`: the message id from `inbox dms`. |
+| `--emoji` | required | `dm-react`: the reaction. |
+| `--account-id` | the platform's only connected account | The provider account to act from. |
+| `--dry-run` | off | Run every guard and stop before sending. |
+| `--outputs-dir` | `outputs` | Directory holding the action log. |
+
 ### `verify-delivery`
 
 Checks the most recent posts and warns on every post whose status is `partial` or `failed`, naming the failing platform and its error.
@@ -460,13 +497,15 @@ A template needs data only for the placeholders it uses (`REQ-PUB-039`).
 
 ### `engagement`
 
-Limits for `inbox comments` and `inbox reply`. A value that isn't a whole number of the right range fails the load.
+Limits for the inbox commands. A value that isn't a whole number of the right range fails the load.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `max_age_days` | int | `30` | Comments older than this are neither listed nor answered. At least 1. |
+| `max_age_days` | int | `30` | Comments and conversations older than this are neither listed nor answered. At least 1. |
 | `min_reply_gap_sec` | map | `{}` | Platform to the least seconds between two replies there; a reply sooner waits. A platform left out has no gap. |
 | `max_replies_per_hour` | map | `{}` | Platform to the most replies in any hour there; past it `inbox reply` refuses. A platform left out has no cap. |
+| `min_dm_gap_sec` | map | `{}` | Platform to the least seconds between two direct messages there; a message sooner waits. A platform left out has no gap. |
+| `max_dms_per_hour` | map | `{}` | Platform to the most direct messages in any hour there; past it `inbox dm-reply` refuses. A platform left out has no cap. |
 
 A series render leaves `series.json` (its claim, absolute queue path and grouping) beside its video. Every publish path adds the series' `youtube_playlist_id` to the YouTube leg, which the provider adds to that playlist on upload (REQ-PUB-169). Recording such a post moves its claim queue row to `scheduled` with the post id and copies the claim into the publish history row, since cleanup removes the render directory. The sweep then moves each series post the provider reports `published` or `partial` to `live`, reading the run's outputs directory (REQ-PUB-168), and logs a manual step with the leg's URL for a TikTok leg when a TikTok playlist is configured, and for an Instagram leg when `instagram_link` is on, once per leg, once the leg reports its URL or, for a TikTok leg that never does, once the whole post is published, with a note to find the post on the account; the logged post-and-platform keys are kept in `state/series_grouping_logged.json`. The publisher reads none of the video config.
 
@@ -566,7 +605,7 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 | `schedule.json` | The local schedule `calendar` lists. Written by `single`, `schedule` and the global batch. Each entry carries `time_arm`, the posting-time arm its slot took, or `null`. |
 | `post_metrics.json` | Figures captured by `analytics`, merged per field, with `trial_reel` true for a post whose Instagram leg was a trial reel. A key the running release doesn't know is dropped at the next sweep. |
 | `audience_metrics.json` | Account-level figures captured by `analytics` (followers, daily totals, Instagram profile views), overlaid by day. |
-| `engagement_actions.jsonl` | One line per inbox write (`time`, `platform`, `action`, `post_id`, `comment_id`, `text`, `idempotency_key`, the provider's `answer` and `outcome`: `sent`, `rejected` for a 4xx from the provider, or `unknown`), written whether the send succeeded or not. The reply gap and hourly cap count its rows. |
+| `engagement_actions.jsonl` | One line per inbox write (`time`, `platform`, `action`, `post_id` and `comment_id`, or `conversation_id` with `reply_to` or `message_id`, `text`, `idempotency_key`, the provider's `answer` and `outcome`: `sent`, `rejected` for a 4xx from the provider, or `unknown`), written whether the send succeeded or not. The gaps and hourly caps count its rows, replies and direct messages apart. |
 | `published_products.json`, `published_products.csv` | The published-products registry. Each write keeps the previous file as `<name>.bak`. |
 
 The producer adds `render_choices.jsonl` there, one row per finished render ([Render choices](video-producer.md#render-choices)).

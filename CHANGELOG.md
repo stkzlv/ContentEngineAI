@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.283.0] - 2026-12-14
+
+### Added
+
+- `inbox dms` lists the conversations waiting on the account with the hours left in each platform's reply window, `inbox dm-reply` answers one inside that window with guards against a repeat, and `inbox dm-react` reacts to one message, paced by the new `engagement.min_dm_gap_sec` and `engagement.max_dms_per_hour` settings.
+
 ## [0.282.0] - 2026-12-14
 
 ### Added

@@ -1900,18 +1900,27 @@ class EngagementConfig:
         max_age_days: Comments older than this are neither listed nor answered
         min_reply_gap_sec: Per platform, the least time between two replies
         max_replies_per_hour: Per platform, the most replies in any hour
+        min_dm_gap_sec: Per platform, the least time between two messages
+        max_dms_per_hour: Per platform, the most messages in any hour
 
     """
 
     max_age_days: int = 30
     min_reply_gap_sec: dict[str, int] = field(default_factory=dict)
     max_replies_per_hour: dict[str, int] = field(default_factory=dict)
+    min_dm_gap_sec: dict[str, int] = field(default_factory=dict)
+    max_dms_per_hour: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         age = self.max_age_days
         if isinstance(age, bool) or not isinstance(age, int) or age < 1:
             raise ValueError("engagement.max_age_days must be a positive integer")
-        for name in ("min_reply_gap_sec", "max_replies_per_hour"):
+        for name in (
+            "min_reply_gap_sec",
+            "max_replies_per_hour",
+            "min_dm_gap_sec",
+            "max_dms_per_hour",
+        ):
             value = getattr(self, name)
             if not isinstance(value, dict):
                 raise ValueError(f"engagement.{name} must map platform to number")
