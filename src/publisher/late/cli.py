@@ -1041,9 +1041,6 @@ async def cmd_inbox_changes(
     checked_at = datetime.now(UTC)
     previous = load_state(args.since_state) if args.since_state else {}
     results = await check_changes(publisher, checked_at, known=previous)
-    if not results:
-        logger.error("No platform could be read from the inbox")
-        sys.exit(1)
     if args.since_state:
         compare(results, previous)
         if args.save:
@@ -1051,9 +1048,13 @@ async def cmd_inbox_changes(
 
     if args.json:
         print(to_json(results, checked_at))
-        return
-    for result in results:
-        logger.info("%s", format_line(result))
+    else:
+        for result in results:
+            logger.info("%s", format_line(result))
+    if all(r.signature is None for r in results):
+        # REQ-PUB-186: nothing read is a failure, not an all-clear.
+        logger.error("No platform could be read from the inbox")
+        sys.exit(1)
 
 
 async def cmd_verify_delivery(

@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from late.client.exceptions import LateAPIError, LateRateLimitError
 
@@ -576,3 +577,54 @@ async def test_cli_exits_non_zero_when_no_platform_reads(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         await cli.cmd_inbox_changes(_args("--json"), None, None)
     assert exc.value.code == 1
+
+
+async def test_cli_exits_non_zero_when_every_platform_is_unknown(monkeypatch, capsys):
+    """REQ-PUB-186: listings down while health answers still fails the run."""
+    from src.publisher.late import cli
+
+    source = FakeSource()
+
+    async def failing(cursor, limit):
+        raise LateAPIError("down", status_code=503)
+
+    async def authenticate():
+        return True
+
+    source.list_inbox_comment_posts = failing  # type: ignore[method-assign]
+    source.list_inbox_conversations = failing  # type: ignore[method-assign]
+    source.authenticate = authenticate
+    monkeypatch.setattr(
+        "src.publisher.late.cli._create_publisher_from_config", lambda c, s: source
+    )
+    with pytest.raises(SystemExit) as exc:
+        await cli.cmd_inbox_changes(_args("--json"), None, None)
+    assert exc.value.code == 1
+    # The report still prints, so the caller sees which reads failed.
+    doc = json.loads(capsys.readouterr().out)
+    assert {p["platform"] for p in doc["platforms"]} == {
+        "youtube",
+        "instagram",
+        "tiktok",
+    }
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx.ReadError("connection reset"),
+        httpx.RemoteProtocolError("bad frame"),
+        json.JSONDecodeError("Expecting value", "<html>", 0),
+    ],
+)
+async def test_unwrapped_transport_errors_read_as_unknown(error):
+    """REQ-PUB-186: errors the SDK does not wrap still give unknown, not a crash."""
+    source = FakeSource()
+
+    async def failing(cursor, limit):
+        raise error
+
+    source.list_inbox_comment_posts = failing  # type: ignore[method-assign]
+    result = _by_platform(await check_changes(source, NOW))["youtube"]
+    assert result.signature is None
+    assert result.error.startswith("comments: ")

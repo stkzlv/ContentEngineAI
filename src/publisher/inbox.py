@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol
 
+import httpx
 from late.client.exceptions import LateError, LateRateLimitError
 
 from src.publisher.base import PublisherError
@@ -38,6 +39,10 @@ REFRESHED_TOKEN_LIFETIME_SEC = 86400
 NO_MESSAGES = frozenset({"youtube"})
 
 CHANGED, UNCHANGED, UNKNOWN = "changed", "unchanged", "unknown"
+
+# What a failed read can raise: the SDK wraps timeouts and refused connections
+# only, so other transport errors and a non-JSON body arrive unwrapped.
+_READ_ERRORS = (PublisherError, LateError, httpx.HTTPError, OSError, ValueError)
 
 
 Read = Callable[..., Awaitable[dict[str, Any]]]
@@ -127,7 +132,7 @@ async def _read_listing(fn: Read) -> _Listing:
                 error = "the listing reported more pages without a cursor"
                 return _Listing(items, failed, skipped, error)
         return _Listing(items, failed, skipped, f"more than {MAX_PAGES} pages")
-    except (PublisherError, LateError, OSError) as exc:
+    except _READ_ERRORS as exc:
         return _Listing(items, failed, skipped, str(exc))
 
 
@@ -148,7 +153,7 @@ def _parse_time(value: Any) -> datetime | None:
 def account_states(
     health: dict[str, Any], accounts: dict[str, Any], now: datetime
 ) -> dict[str, list[str]]:
-    """Each connected platform's account state (REQ-PUB-184), `ok` when clean.
+    """Each connected platform's account state (REQ-PUB-185), `ok` when clean.
 
     A token's expiry counts only for a long-lived token: a short-lived one
     always expires within the day and the provider refreshes it.
@@ -253,7 +258,7 @@ async def check_changes(
         accounts = await _call(source.list_connected_accounts)
         states = account_states(health, accounts, now)
         health_error = ""
-    except (PublisherError, LateError, OSError) as exc:
+    except _READ_ERRORS as exc:
         states, health_error = {}, str(exc)
 
     platforms = sorted(
@@ -279,7 +284,7 @@ async def check_changes(
 def compare(
     results: list[PlatformChanges], previous: dict[str, str]
 ) -> list[PlatformChanges]:
-    """Mark each platform changed, unchanged or unknown (REQ-PUB-183, 185)."""
+    """Mark each platform changed, unchanged or unknown (REQ-PUB-184)."""
     for result in results:
         if result.signature is None:
             result.status = UNKNOWN
