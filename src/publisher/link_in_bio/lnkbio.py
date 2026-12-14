@@ -159,3 +159,14 @@ class LnkBioProvider(BaseLinkInBioProvider):
         await self._request("POST", "/lnk/delete", data={"link_id": str(link_id)})
         logger.debug("Deleted link id=%s", link_id)
         return True
+
+    async def edit_link(self, link_id: str | int, title: str, url: str) -> bool:
+        # No image field: the API's name and format for it are unconfirmed, and
+        # an edit without one keeps the entry's image (REQ-PUB-203).
+        await self._request(
+            "POST",
+            "/lnk/edit",
+            data={"link_id": str(link_id), "title": title, "link": url},
+        )
+        logger.debug("Edited link id=%s -> %s", link_id, url)
+        return True

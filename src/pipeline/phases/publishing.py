@@ -466,7 +466,10 @@ async def run_publishing_phase(
 
     if isinstance(publisher, LatePublisher):
         await run_delivery_sweep(
-            publisher, published.delivery_sweep_config, batch_config.outputs_dir
+            publisher,
+            published.delivery_sweep_config,
+            batch_config.outputs_dir,
+            published.link_in_bio_config,
         )
 
     # Generate summary

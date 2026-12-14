@@ -28,3 +28,7 @@ class BaseLinkInBioProvider(ABC):
     @abstractmethod
     async def delete_link(self, link_id: str | int) -> bool:
         """Delete a link by ID. Returns True on success."""
+
+    @abstractmethod
+    async def edit_link(self, link_id: str | int, title: str, url: str) -> bool:
+        """Change a link's title and target in place, keeping its position."""

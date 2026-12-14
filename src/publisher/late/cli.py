@@ -82,6 +82,7 @@ from src.publisher.inbox_comments import (
 )
 from src.publisher.inbox_comments import reply as inbox_reply
 from src.publisher.inbox_dms import dm_react, dm_reply, dms_json, list_waiting
+from src.publisher.link_in_bio.latest import update_latest_link_safe
 from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.models import Platform, PublisherConfig
 from src.publisher.partial_post_sweep import (
@@ -891,6 +892,7 @@ async def cmd_analytics(
         if regressed:
             _record_regression(regressed, len(metrics))
         _sweep_audience(publisher, outputs_dir)
+        await update_latest_link_safe(publisher, config.link_in_bio_config, outputs_dir)
         logger.info("Captured metrics for %d post(s) in %s", len(metrics), outputs_dir)
 
     _log_quality_segments(outputs_dir, config.analytics_config.duration_bands_sec)
@@ -1285,6 +1287,36 @@ async def cmd_inbox_changes(
         sys.exit(1)
 
 
+async def cmd_link_in_bio_latest(
+    args: argparse.Namespace, config, session: aiohttp.ClientSession
+):
+    """Point the pinned latest-video link at the newest live video once.
+
+    Runs the sweep's update on its own (REQ-PUB-207); `--dry-run` reads both
+    sides and prints the change without editing the entry.
+    """
+    from src.publisher.link_in_bio.latest import update_latest_link
+    from src.publisher.link_in_bio.manager import create_link_in_bio_provider
+
+    cfg = config.link_in_bio_config
+    if not cfg.latest.enabled:
+        logger.error("link_in_bio.latest.enabled is off; nothing to update")
+        sys.exit(1)
+    publisher = _create_publisher_from_config(config, session)
+    if not await publisher.authenticate():
+        logger.error("Authentication failed - check your API key")
+        sys.exit(1)
+    outcome = await update_latest_link(
+        publisher,
+        create_link_in_bio_provider(cfg.provider),
+        cfg,
+        args.outputs_dir,
+        dry_run=args.dry_run,
+    )
+    if outcome == "no-link-id":
+        sys.exit(1)
+
+
 async def cmd_verify_delivery(
     args: argparse.Namespace, config, session: aiohttp.ClientSession
 ):
@@ -1505,7 +1537,10 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
                         replace(config.link_in_bio_config, enabled=True),
                     )
                 await run_delivery_sweep(
-                    publisher, config.delivery_sweep_config, args.outputs_dir
+                    publisher,
+                    config.delivery_sweep_config,
+                    args.outputs_dir,
+                    config.link_in_bio_config,
                 )
                 return
 
@@ -1620,7 +1655,10 @@ async def cmd_single(args: argparse.Namespace, config, session: aiohttp.ClientSe
 
             # Sweep recent posts for silently-failed legs (non-blocking)
             await run_delivery_sweep(
-                publisher, config.delivery_sweep_config, args.outputs_dir
+                publisher,
+                config.delivery_sweep_config,
+                args.outputs_dir,
+                config.link_in_bio_config,
             )
 
         except Exception as e:
@@ -1804,7 +1842,10 @@ async def cmd_schedule_auto(
         # is the day earlier posts fire, which is what the sweep is for.
         if not args.dry_run:
             await run_delivery_sweep(
-                publisher, config.delivery_sweep_config, args.outputs_dir
+                publisher,
+                config.delivery_sweep_config,
+                args.outputs_dir,
+                config.link_in_bio_config,
             )
 
         if not unpublished_videos:
@@ -2048,7 +2089,12 @@ async def _run_immediate_batch(
         await run_blob_retention(publisher, config.blob_retention_config)
 
     # Sweep recent posts for silently-failed legs (non-blocking)
-    await run_delivery_sweep(publisher, config.delivery_sweep_config, args.outputs_dir)
+    await run_delivery_sweep(
+        publisher,
+        config.delivery_sweep_config,
+        args.outputs_dir,
+        config.link_in_bio_config,
+    )
 
     if summary.failed > 0:
         sys.exit(1)
@@ -2295,6 +2341,9 @@ Examples:
   python -m src.publisher.late inbox dms --json
   python -m src.publisher.late inbox dm-reply --platform instagram \\
       --conversation CONVERSATION_ID --text "Thanks for writing." --dry-run
+
+  # Point the pinned latest-video link at the newest live video
+  python -m src.publisher.late link-in-bio latest --dry-run
         """,
     )
 
@@ -2926,6 +2975,31 @@ Examples:
         "--debug", action="store_true", help="Enable debug logging"
     )
 
+    link_in_bio_parser = subparsers.add_parser(
+        "link-in-bio", help="Maintain link-in-bio entries"
+    )
+    link_in_bio_sub = link_in_bio_parser.add_subparsers(
+        dest="link_in_bio_command", required=True
+    )
+    latest_parser = link_in_bio_sub.add_parser(
+        "latest",
+        help="Point the pinned latest-video entry at the newest live video",
+    )
+    latest_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the change without editing the entry",
+    )
+    latest_parser.add_argument(
+        "--outputs-dir",
+        type=Path,
+        default=None,
+        help="Directory holding publish_history.json",
+    )
+    latest_parser.add_argument(
+        "--debug", action="store_true", help="Enable debug logging"
+    )
+
     verify_delivery_parser = subparsers.add_parser(
         "verify-delivery",
         help="Sweep recent posts for silently-failed platform legs",
@@ -3089,6 +3163,8 @@ async def main():
             await cmd_comments(args, config, session)
         elif args.command == "verify-delivery":
             await cmd_verify_delivery(args, config, session)
+        elif args.command == "link-in-bio":
+            await cmd_link_in_bio_latest(args, config, session)
         elif args.command == "inbox":
             handler = {
                 "changes": cmd_inbox_changes,

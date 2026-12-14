@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from src.publisher.constants import DEFAULT_OUTPUTS_DIR
+from src.publisher.content_kind import content_kind_for
 from src.utils.outputs_paths import durable_state_path
 
 logger = logging.getLogger(__name__)
@@ -108,11 +109,23 @@ def record_publish(
         row["first_comment_variant"] = first_comment_variant
     if trial_reel:
         row["trial_reel"] = trial_reel
+    # Kept in durable history because cleanup removes data.json; the
+    # latest-video link reads it once the post is live (REQ-PUB-200).
+    kind = _record_kind(product_id, outputs_dir)
+    if kind:
+        row["content_kind"] = kind
     tracking["posts"][key] = row
     save_tracking(tracking, outputs_dir)
     logger.info("Recorded publish: %s -> %s", key, post_id)
     if found:
         mark_scheduled(found, post_id)
+
+
+def _record_kind(product_id: str, outputs_dir: Path) -> str | None:
+    """The record's content kind, or None when its data.json is gone."""
+    if not (outputs_dir / product_id / "data.json").is_file():
+        return None
+    return content_kind_for(product_id, outputs_dir)
 
 
 def has_any_publish_record(

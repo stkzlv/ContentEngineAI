@@ -94,6 +94,25 @@ def _as_utc(value: Any) -> Any:
     return value
 
 
+def _leg_title(specific: Any) -> str | None:
+    """The leg's own title (a YouTube video's), or None when it has none."""
+    if isinstance(specific, dict):
+        title = specific.get("title")
+    else:
+        title = getattr(specific, "title", None)
+    if not isinstance(title, str):
+        return None
+    return title.strip() or None
+
+
+def _iso_time(value: Any) -> str | None:
+    """A provider timestamp as ISO 8601; the SDK model parses it to datetime."""
+    if value is None:
+        return None
+    iso = getattr(value, "isoformat", None)
+    return iso() if callable(iso) else str(value)
+
+
 def _first_comment_sent(specific: Any) -> bool | None:
     """Whether a leg was sent with a first comment; None when the post omits it."""
     if specific is None:
@@ -867,7 +886,8 @@ class LatePublisher(BasePublisher):
         """Return normalized per-platform targets for a post.
 
         Each item: ``{platform, platform_post_id, platform_post_url, account_id,
-        status, error_message, error_category}``. Used to find the platform post id and
+        status, error_message, error_category, first_comment_sent, title,
+        published_at}``. Used to find the platform post id and
         account for inbox comments, and the per-leg status/error for the
         delivery sweep. ``platform_post_id`` is None until the platform
         actually publishes; ``error_*`` are None unless the leg failed.
@@ -892,6 +912,7 @@ class LatePublisher(BasePublisher):
                 error_category = p.get("errorCategory")
                 specific = p.get("platformSpecificData")
                 post_url = p.get("platformPostUrl")
+                published_at = p.get("publishedAt")
             else:
                 platform = str(getattr(p, "platform", "")).split(".")[-1].lower()
                 ppid = getattr(p, "platformPostId", None)
@@ -902,6 +923,7 @@ class LatePublisher(BasePublisher):
                 error_category = getattr(p, "errorCategory", None)
                 specific = getattr(p, "platformSpecificData", None)
                 post_url = getattr(p, "platformPostUrl", None)
+                published_at = getattr(p, "publishedAt", None)
             out.append(
                 {
                     "platform": platform,
@@ -915,6 +937,9 @@ class LatePublisher(BasePublisher):
                     # links it (REQ-PUB-166).
                     # The SDK model types it as a URL object, not a string.
                     "platform_post_url": str(post_url) if post_url else None,
+                    # The latest-video link reads both (REQ-PUB-201, 202).
+                    "title": _leg_title(specific),
+                    "published_at": _iso_time(published_at),
                 }
             )
         return out

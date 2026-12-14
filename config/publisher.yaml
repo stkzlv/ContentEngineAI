@@ -332,6 +332,18 @@ link_in_bio:
   # Maximum characters for link title (truncated with "..." if exceeded)
   max_title_length: 80
 
+  # One pinned entry kept on the newest live YouTube video of `kinds`,
+  # edited in place by the delivery and analytics sweeps. Switched apart
+  # from `enabled` above. Set `link_id` (the entry's id on the provider) in
+  # a private overlay; the shipped config leaves it unset.
+  latest:
+    enabled: false
+    link_id: null
+    kinds: [commentary]
+    # `{title}` is the video's YouTube title; the whole is cut to
+    # max_title_length.
+    title_template: "{title}"
+
 # ============================================================================
 # AFFILIATE DISCLOSURE
 # ============================================================================
