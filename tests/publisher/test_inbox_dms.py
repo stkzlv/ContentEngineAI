@@ -547,3 +547,50 @@ def test_config_rejects_a_bad_dm_limit():
     assert EngagementConfig(min_dm_gap_sec={"Instagram": 5}).min_dm_gap_sec == {
         "instagram": 5
     }
+
+
+# Review pass 1
+
+
+async def test_same_text_on_another_platform_is_refused(tmp_path):
+    append_action(
+        tmp_path / "actions.jsonl",
+        {
+            "time": _at(24),
+            "platform": "facebook",
+            "action": "dm-reply",
+            "conversation_id": "other",
+            "text": "Thanks!",
+            "outcome": "sent",
+        },
+    )
+    with pytest.raises(ReplyRefusedError, match="same text went to"):
+        await _reply(FakeSource([_m("m1", 1)]), tmp_path)
+
+
+async def test_reply_refuses_a_message_older_than_max_age(tmp_path):
+    config = EngagementConfig(max_age_days=1)
+    with pytest.raises(ReplyRefusedError, match="max_age_days"):
+        await _reply(
+            FakeSource([_m("m1", 30)]), tmp_path, config=config, platform="tiktok"
+        )
+
+
+async def test_paging_stops_at_max_age_and_drops_older_messages():
+    pages = [
+        {
+            "messages": [_m("new", 1), _m("old", 24 * 40)],
+            "pagination": {"hasMore": True},
+        },
+    ]
+    source = FakeSource(conversations=[_conv()], pages=pages)
+    [conv] = (await list_waiting(source, EngagementConfig(), NOW)).conversations
+    assert [m.message_id for m in conv.messages] == ["new"]
+
+
+async def test_messages_order_by_parsed_time_not_by_string():
+    later = _m("in", 0, createdAt="2026-01-15T10:30:00+00:00")
+    earlier = _m("out", 0, incoming=False, createdAt="2026-01-15T11:00:00+02:00")
+    source = FakeSource([later, earlier], [_conv()])
+    [conv] = (await list_waiting(source, EngagementConfig(), NOW)).conversations
+    assert [m.message_id for m in conv.messages] == ["out", "in"]

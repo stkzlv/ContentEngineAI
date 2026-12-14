@@ -138,17 +138,19 @@ async def read_messages(
         cursor = pagination.get("nextCursor")
         if since is None or not pagination.get("hasMore"):
             break
+        if times and min(times) < since:
+            break
         if not cursor:
             raise RuntimeError(
                 f"{conversation_id} reported more pages without a cursor"
             )
-        if times and min(times) < since:
-            break
     else:
         raise RuntimeError(
             f"{conversation_id} has more than {MAX_MESSAGE_PAGES} pages of messages"
         )
-    newest_first.sort(key=lambda m: m.created_at, reverse=True)
+    # Parsed, since one conversation may mix offsets and precisions.
+    never = datetime.min.replace(tzinfo=UTC)
+    newest_first.sort(key=lambda m: _parse_time(m.created_at) or never, reverse=True)
     if since is not None:
         newest_first = [
             m
@@ -231,6 +233,7 @@ async def list_waiting(
             hours_left=0.0,
         )
 
+    never = datetime.min.replace(tzinfo=UTC)
     waiting: list[Conversation] = []
     for result in await asyncio.gather(*(read(r) for r in rows)):
         if isinstance(result, tuple):
@@ -242,7 +245,9 @@ async def list_waiting(
             hours_left(result.platform, result.messages[-1], now), 1
         )
         waiting.append(result)
-    waiting.sort(key=lambda c: c.messages[-1].created_at, reverse=True)
+    waiting.sort(
+        key=lambda c: _parse_time(c.messages[-1].created_at) or never, reverse=True
+    )
     return DmListing(waiting, skipped)
 
 
@@ -267,13 +272,15 @@ def dm_idempotency_key(
     return hashlib.sha256(raw.encode()).hexdigest()[:40]
 
 
-def _live_rows(log_path: Path, action: str, platform: str) -> list[dict[str, Any]]:
-    """Logged writes of one action the provider did not refuse."""
+def _live_rows(
+    log_path: Path, action: str, platform: str | None
+) -> list[dict[str, Any]]:
+    """Logged writes of one action the provider did not refuse; None: any platform."""
     return [
         row
         for row in _log_rows(log_path)
         if row.get("action") == action
-        and row.get("platform") == platform
+        and (platform is None or row.get("platform") == platform)
         and row.get("outcome") != "rejected"
     ]
 
@@ -292,9 +299,10 @@ def check_dm_log(
     The provider's message store can trail a send, so the log also holds
     back a second, different answer to the same message.
     """
-    for row in _live_rows(log_path, "dm-reply", platform):
+    for row in _live_rows(log_path, "dm-reply", None):
         if (
-            row.get("conversation_id") == conversation_id
+            row.get("platform") == platform
+            and row.get("conversation_id") == conversation_id
             and row.get("reply_to") == inbound_id
             and row.get("idempotency_key") != key
         ):
@@ -305,7 +313,8 @@ def check_dm_log(
             )
         at = _parse_time(str(row.get("time") or ""))
         if (
-            row.get("conversation_id") != conversation_id
+            (row.get("platform"), row.get("conversation_id"))
+            != (platform, conversation_id)
             and str(row.get("text") or "") == text.strip()
             and at is not None
             and now - at < timedelta(days=SAME_TEXT_DAYS)
@@ -402,6 +411,12 @@ async def dm_reply(
         raise ReplyRefusedError(str(exc)) from exc
     last = _last_inbound(messages)
     _check_window(platform, last, now)
+    created = _parse_time(last.created_at)
+    if created and now - created > timedelta(days=config.max_age_days):
+        raise ReplyRefusedError(
+            f"the person's last message is older than {config.max_age_days} "
+            "days (max_age_days)"
+        )
     key = dm_idempotency_key(account_id, conversation_id, last.message_id, text)
     check_dm_log(log_path, platform, conversation_id, last.message_id, text, key, now)
     wait = check_dm_rate(config, log_path, platform, now)
