@@ -85,7 +85,6 @@ def test_routing_needs_a_task_template() -> None:
 
 
 @pytest.mark.req("REQ-CNT-161")
-@pytest.mark.asyncio
 async def test_the_script_step_routes_by_the_topics_title() -> None:
     from src.ai import script_generator
     from src.scraper.amazon.models import ProductData

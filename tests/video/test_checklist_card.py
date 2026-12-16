@@ -43,7 +43,6 @@ def _answer(mistake: dict | None) -> str:
     )
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-164")
 class TestTheStepList:
     def test_the_pair_is_kept_when_each_fits_a_glance(self) -> None:
@@ -91,7 +90,6 @@ class TestTheStepList:
 
 
 @pytest.mark.req("REQ-VID-164")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("graphics", "checklist", "asked"),
     [(True, True, True), (True, False, False), (False, True, False)],
@@ -131,7 +129,6 @@ CARDS = [
 ]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-164")
 class TestTheCards:
     def test_the_mistake_step_ends_on_the_checklist(self) -> None:
@@ -206,7 +203,6 @@ class TestTheCards:
         assert [c.kind for c in with_list] == ["step", "step", "checklist"]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-164")
 @pytest.mark.parametrize("layout", ["centred", "left", "inline"])
 def test_drawn_as_two_coloured_lines_in_every_layout(
@@ -242,7 +238,6 @@ def test_the_checklist_ships_off() -> None:
     assert load_video_config_modular().video_settings.graphics.checklist is False
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-164")
 def test_a_line_wider_than_the_frame_shows_the_step_card(tmp_path: Path) -> None:
     settings = GraphicsSettings(enabled=True, checklist=True)

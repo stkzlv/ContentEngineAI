@@ -60,7 +60,6 @@ class _Session:
 
 
 @pytest.mark.req("REQ-OPS-038")
-@pytest.mark.asyncio
 async def test_the_stock_judge_holds_its_concurrency() -> None:
     from src.video.stock_relevance import score_candidates
 
@@ -81,7 +80,6 @@ async def test_the_stock_judge_holds_its_concurrency() -> None:
 
 
 @pytest.mark.req("REQ-OPS-038")
-@pytest.mark.asyncio
 async def test_the_image_judge_holds_its_concurrency(tmp_path: Path) -> None:
     from PIL import Image
 
@@ -103,7 +101,6 @@ async def test_the_image_judge_holds_its_concurrency(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-OPS-038")
-@pytest.mark.asyncio
 async def test_stock_downloads_hold_their_concurrency(
     tmp_path: Path, monkeypatch
 ) -> None:

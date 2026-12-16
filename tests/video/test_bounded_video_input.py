@@ -72,7 +72,6 @@ class TestACompliantOversizedClipIsBounded:
     """The dangerous shape: already h264/30fps/yuv420p, so it used to skip."""
 
     @pytest.mark.slow
-    @pytest.mark.asyncio
     async def test_a_4k_clip_comes_back_at_the_bound(self, tmp_path):
         src = _clip(tmp_path / "big.mp4", 3840, 2160)
         assembler = VideoAssembler(video_config)
@@ -85,7 +84,6 @@ class TestACompliantOversizedClipIsBounded:
         # Aspect preserved: 16:9 in, 16:9 out.
         assert (w, h) == (2560, 1440)
 
-    @pytest.mark.asyncio
     async def test_a_small_compliant_clip_still_skips(self, tmp_path):
         src = _clip(tmp_path / "small.mp4", 1280, 720)
         assembler = VideoAssembler(video_config)
@@ -94,7 +92,6 @@ class TestACompliantOversizedClipIsBounded:
         assert out == src, "a compliant in-bound clip must not be re-encoded"
 
     @pytest.mark.slow
-    @pytest.mark.asyncio
     async def test_a_portrait_clip_keeps_its_orientation(self, tmp_path):
         src = _clip(tmp_path / "tall.mp4", 2160, 3840)
         assembler = VideoAssembler(video_config)
@@ -106,7 +103,6 @@ class TestACompliantOversizedClipIsBounded:
 
 class TestTheCacheKeyCarriesTheSource:
     @pytest.mark.slow
-    @pytest.mark.asyncio
     async def test_a_changed_source_misses_the_cache(self, tmp_path):
         """Same lesson as the bounded images: the cache outlives runs while
         sources can be re-downloaded under stable names.
@@ -143,7 +139,6 @@ class TestTheCacheSurvivesKillsAndSweeps:
         ), "the cache entry must reach its name only via os.replace"
 
     @pytest.mark.slow
-    @pytest.mark.asyncio
     async def test_superseded_entries_are_swept(self, tmp_path):
         """The stat-keyed name can never match again after a re-download,
         so the old entry must not become a permanent multi-MB orphan.
@@ -165,7 +160,6 @@ class TestTheCacheSurvivesKillsAndSweeps:
 
 
 @pytest.mark.req("REQ-OPS-038", "REQ-OPS-039")
-@pytest.mark.asyncio
 async def test_transcodes_wait_for_the_shared_ffmpeg_limit(tmp_path, monkeypatch):
     """The visual builder normalizes every clip at once; the limit holds them."""
     import asyncio

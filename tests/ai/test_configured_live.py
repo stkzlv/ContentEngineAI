@@ -45,7 +45,6 @@ def test_another_provider_is_never_filtered() -> None:
     assert configured_live(gemini) == ["gemini-x"]
 
 
-@pytest.mark.asyncio
 async def test_after_a_fetch_withdrawn_free_models_are_skipped() -> None:
     settings = _openrouter(
         ["gone/model:free", "vendor/good-instruct:free", "paid/model"]

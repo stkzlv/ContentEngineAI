@@ -13,7 +13,7 @@ from src.publisher.late.cli import (
     _load_variant_map,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-PUB-171", "REQ-PUB-173")]
+pytestmark = pytest.mark.req("REQ-PUB-171", "REQ-PUB-173")
 
 SCHEDULE = [{"post_id": "p1", "product_id": "B0TEST1", "time_arm": "early"}]
 

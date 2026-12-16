@@ -64,7 +64,6 @@ def _schedule_config(**overrides):
 
 
 @pytest.mark.req("REQ-PUB-066")
-@pytest.mark.asyncio
 async def test_schedule_immediate_hands_the_flag_to_the_batch(tmp_path: Path) -> None:
     from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -88,7 +87,6 @@ async def test_schedule_immediate_hands_the_flag_to_the_batch(tmp_path: Path) ->
 
 
 @pytest.mark.req("REQ-PUB-066")
-@pytest.mark.asyncio
 async def test_schedule_hands_the_flag_to_auto_schedule(tmp_path: Path) -> None:
     from unittest.mock import AsyncMock, MagicMock, patch
 

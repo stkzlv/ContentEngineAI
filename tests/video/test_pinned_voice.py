@@ -75,7 +75,6 @@ class TestPinnedVoice:
             False
         )
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("override", [None, "p"])
     async def test_a_failed_pinned_voice_raises_and_tries_no_other(
         self, tmp_path, override
@@ -91,7 +90,6 @@ class TestPinnedVoice:
         cloud.assert_not_awaited()
         assert not out.exists()
 
-    @pytest.mark.asyncio
     async def test_a_missing_key_raises_for_a_pinned_voice(self, tmp_path):
         mgr = _manager(API_PROFILE)
         mgr.secrets = {}
@@ -99,7 +97,6 @@ class TestPinnedVoice:
             await mgr.generate_speech(SCRIPT, tmp_path / "v.wav")
         cloud.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_the_switch_on_falls_back(self, tmp_path):
         out = tmp_path / "v.wav"
         with _rate_limited(), _cloud() as cloud:
@@ -110,7 +107,6 @@ class TestPinnedVoice:
             )
         cloud.assert_awaited_once()
 
-    @pytest.mark.asyncio
     async def test_a_pooled_profile_still_falls_back(self, tmp_path):
         out = tmp_path / "v.wav"
         with _rate_limited(), _cloud() as cloud:
@@ -120,7 +116,6 @@ class TestPinnedVoice:
                 == out
             )
 
-    @pytest.mark.asyncio
     async def test_a_pinned_cloud_profile_keeps_to_its_own_provider(self, tmp_path):
         out = tmp_path / "v.wav"
         mgr = _manager(CLOUD_PROFILE)
@@ -143,7 +138,6 @@ class TestPinnedVoice:
         cloud.assert_awaited_once()
         coqui.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_a_pinned_provider_outside_the_order_is_named(self, tmp_path):
         mgr = _manager(CLOUD_PROFILE, order=("coqui",))
         with (
@@ -153,7 +147,6 @@ class TestPinnedVoice:
             await mgr.generate_speech(SCRIPT, tmp_path / "v.wav")
         cloud.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_a_refused_cloud_call_reports_its_error(self, tmp_path):
         errors: list[str] = []
         with (
@@ -180,7 +173,6 @@ class TestPinnedVoice:
         assert result == (None, None)
         assert errors == ["Google Cloud TTS listed no voices"]
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("raised", "recorded"),
         [
@@ -220,7 +212,6 @@ class TestPinnedVoice:
         assert result == (None, None)
         assert errors == [recorded]
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("error", "cause"),
         [("quota", "Quota exceeded"), ("timeout", "TimeoutError")],

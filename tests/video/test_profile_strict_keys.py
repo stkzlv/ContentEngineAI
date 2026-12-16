@@ -18,7 +18,6 @@ def _profile(**extra) -> dict:
     return payload
 
 
-@pytest.mark.unit
 class TestUnknownKeysFail:
     def test_a_typo_fails_at_load(self):
         with pytest.raises(ValidationError, match="stock_image_cont"):
@@ -36,7 +35,6 @@ class TestUnknownKeysFail:
         assert VideoProfile(**_profile(stock_image_count=8)).stock_image_count == 8
 
 
-@pytest.mark.unit
 class TestLegacyKeysRefused:
     """The flat keys were migrated for one release; that window is closed.
 
@@ -120,7 +118,6 @@ class TestLegacyKeysRefused:
         assert profile.subtitle_settings.subtitle_format == "srt"
 
 
-@pytest.mark.unit
 class TestBundledProfilesLoad:
     """Every shipped profile must survive the stricter model.
 

@@ -20,7 +20,7 @@ from src.audio.freesound_client import FreesoundClient
 # unless the `-m` expression names `external` -- a hook, not an addopts
 # `-m`, because a CLI `-m` replaces the addopts one. Run explicitly with
 # `pytest -m external`.
-pytestmark = [pytest.mark.integration, pytest.mark.external]
+pytestmark = pytest.mark.external
 
 # Credential availability checks
 HAS_API_KEY = os.getenv("FREESOUND_API_KEY") is not None
@@ -34,7 +34,6 @@ HAS_OAUTH2 = all(
 
 
 @pytest.mark.skipif(not HAS_API_KEY, reason="Requires FREESOUND_API_KEY in environment")
-@pytest.mark.asyncio
 async def test_search_to_preview_download_flow(tmp_path):
     """Test complete flow: search → preview download with real API.
 
@@ -89,7 +88,6 @@ async def test_search_to_preview_download_flow(tmp_path):
 
 
 @pytest.mark.skipif(not HAS_OAUTH2, reason="Requires OAuth2 credentials in environment")
-@pytest.mark.asyncio
 async def test_search_to_oauth2_download_flow(tmp_path):
     """Test complete flow: search → OAuth2 full-quality download with real API.
 
@@ -141,7 +139,6 @@ async def test_search_to_oauth2_download_flow(tmp_path):
 
 
 @pytest.mark.skipif(not HAS_API_KEY, reason="Requires FREESOUND_API_KEY in environment")
-@pytest.mark.asyncio
 async def test_search_with_duration_filtering(tmp_path):
     """Test search with duration filters matches expected range.
 
@@ -174,7 +171,6 @@ async def test_search_with_duration_filtering(tmp_path):
 
 
 @pytest.mark.skipif(not HAS_API_KEY, reason="Requires FREESOUND_API_KEY in environment")
-@pytest.mark.asyncio
 async def test_attribution_completeness(tmp_path):
     """Test that attribution metadata is complete and valid.
 
@@ -230,7 +226,6 @@ async def test_attribution_completeness(tmp_path):
 
 
 @pytest.mark.skipif(not HAS_API_KEY, reason="Requires FREESOUND_API_KEY in environment")
-@pytest.mark.asyncio
 async def test_session_reuse_across_operations(tmp_path):
     """Test that HTTP session can be reused across multiple operations.
 
@@ -269,7 +264,6 @@ async def test_session_reuse_across_operations(tmp_path):
 
 
 @pytest.mark.skipif(not HAS_API_KEY, reason="Requires FREESOUND_API_KEY in environment")
-@pytest.mark.asyncio
 async def test_fallback_to_preview_when_oauth2_unavailable(tmp_path):
     """Test that system falls back to preview download when OAuth2 not configured.
 
@@ -310,7 +304,6 @@ async def test_fallback_to_preview_when_oauth2_unavailable(tmp_path):
 
 
 @pytest.mark.skipif(not HAS_API_KEY, reason="Requires FREESOUND_API_KEY in environment")
-@pytest.mark.asyncio
 async def test_circuit_breaker_integration(tmp_path):
     """Test that circuit breaker allows operations to complete.
 

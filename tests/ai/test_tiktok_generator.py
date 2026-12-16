@@ -85,7 +85,6 @@ def secrets():
 class TestTikTokMetadataGenerator:
     """Test suite for TikTokMetadataGenerator."""
 
-    @pytest.mark.asyncio
     async def test_successful_generation(
         self, tiktok_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -126,7 +125,6 @@ KEYWORDS: fitness tracker, smart watch, heart rate monitor, GPS watch, health te
         # Verify hashtag count includes original + #ad
         assert len(metadata.hashtags) == 4  # 3 original + #ad
 
-    @pytest.mark.asyncio
     async def test_missing_api_key(
         self, tiktok_settings, product_data, llm_settings, mock_session
     ):
@@ -148,7 +146,6 @@ KEYWORDS: fitness tracker, smart watch, heart rate monitor, GPS watch, health te
         # Should return None when API key missing
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_llm_generation_failure(
         self, tiktok_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -171,7 +168,6 @@ KEYWORDS: fitness tracker, smart watch, heart rate monitor, GPS watch, health te
         # Should return None when LLM fails
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_parse_failure_missing_caption(
         self, tiktok_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -199,7 +195,6 @@ KEYWORDS: fitness, tech"""
         # Should return None when parsing fails
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_caption_length_truncation(
         self, tiktok_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -232,7 +227,6 @@ KEYWORDS: test"""
         assert metadata is not None
         assert len(metadata.description) <= 2200
 
-    @pytest.mark.asyncio
     async def test_ad_tag_auto_add(
         self, tiktok_settings, product_data, llm_settings, secrets, mock_session
     ):

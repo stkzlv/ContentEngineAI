@@ -85,7 +85,6 @@ class _Driver:
         }
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-SCR-082")
 class TestTheClassifier:
     @pytest.mark.parametrize("kind", list(PageKind))
@@ -151,7 +150,6 @@ class TestTheClassifier:
         assert session_block_kind(bare) is PageKind.BARE_TITLE
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-SCR-083")
 class TestSessionBlocks:
     def test_the_first_is_retried_in_a_fresh_session(self):
@@ -214,7 +212,6 @@ class TestSessionBlocks:
         assert not tracker.stopped
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-SCR-087")
 class TestAnEmptyPageSaysWhatItWas:
     def test_a_search_page_with_no_cards_logs_its_kind(self, monkeypatch, caplog):

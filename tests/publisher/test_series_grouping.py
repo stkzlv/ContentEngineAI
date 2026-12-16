@@ -88,7 +88,6 @@ def _publisher():
     return publisher, calls
 
 
-@pytest.mark.asyncio
 class TestEveryPublishPathPassesIt:
     async def test_single_unified_and_platform_specific(self, tmp_path):
         from src.publisher import publish_modes
@@ -277,7 +276,6 @@ def test_the_render_leaves_its_groups_without_a_queue(tmp_path):
     assert not (tmp_path / "series.json").exists()
 
 
-@pytest.mark.asyncio
 async def test_a_listed_leg_carries_its_url(monkeypatch):
     from types import SimpleNamespace
 

@@ -22,7 +22,6 @@ from src.scraper.base.models import carries_affiliate_content
 from src.video.producer.steps import _extract_hashtags_from_title
 
 
-@pytest.mark.unit
 class TestWhatCountsAsAffiliateContent:
     def test_a_product_with_a_link_discloses(self):
         product = SimpleNamespace(affiliate_link="https://example.com/dp/X", topic=None)
@@ -57,7 +56,6 @@ class TestWhatCountsAsAffiliateContent:
         assert carries_affiliate_content(SimpleNamespace())
 
 
-@pytest.mark.unit
 class TestHashtag:
     def test_the_ad_tag_is_appended_by_default(self):
         assert "ad" in _extract_hashtags_from_title("Retro Handheld Game Console")
@@ -74,7 +72,6 @@ class TestHashtag:
         assert [t for t in with_ad if t != "ad"] == without
 
 
-@pytest.mark.unit
 class TestCaptionDisclosure:
     """The publisher reads the producer's decision rather than re-deriving it.
 
@@ -129,7 +126,6 @@ class TestCaptionDisclosure:
         assert content.splitlines()[0] == "D"
 
 
-@pytest.mark.unit
 class TestOverlayDefault:
     """The assembler discloses unless told otherwise.
 
@@ -149,7 +145,6 @@ class TestOverlayDefault:
         assert VideoAssembler(config).carries_affiliate_content is True
 
 
-@pytest.mark.unit
 class TestTheWiring:
     """The two lines that connect the predicate to a render.
 
@@ -298,7 +293,6 @@ class TestTheWiring:
         assert written["carries_affiliate_content"] is False
 
 
-@pytest.mark.unit
 class TestAffiliatePhraseGate:
     """The program phrase asserts membership, which is the strongest of the
     claims. Suppressing `#ad` without it would leave the phrase leading the

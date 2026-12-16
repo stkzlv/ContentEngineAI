@@ -56,7 +56,6 @@ class TestProfileAwareValidation:
             for i in range(count)
         ]
 
-    @pytest.mark.unit
     def test_profile_excludes_videos_needs_5_images(self, mock_config):
         """Test validation when profile excludes videos and needs 5+ images."""
         profile = self.create_mock_profile(use_scraped_videos=False)
@@ -71,7 +70,6 @@ class TestProfileAwareValidation:
         assert not is_valid
         assert "Profile excludes videos, need 5 images but only have 4" in reason
 
-    @pytest.mark.unit
     def test_profile_excludes_videos_with_enough_images(self, mock_config):
         """Test validation passes when profile excludes videos but has 5+ images."""
         profile = self.create_mock_profile(use_scraped_videos=False)
@@ -86,7 +84,6 @@ class TestProfileAwareValidation:
         assert is_valid
         assert "Media validation passed: 5 images, 0 videos, 4 stock items" in reason
 
-    @pytest.mark.unit
     def test_profile_allows_videos_with_videos_and_images(self, mock_config):
         """Test validation when profile allows videos and has both videos and images."""
         profile = self.create_mock_profile(use_scraped_videos=True)
@@ -101,7 +98,6 @@ class TestProfileAwareValidation:
         assert is_valid
         assert "Media validation passed: 2 images, 1 videos, 1 stock items" in reason
 
-    @pytest.mark.unit
     def test_profile_allows_videos_but_no_videos_found(self, mock_config):
         """Test validation when profile allows videos but none found, needs
         5+ images.
@@ -120,7 +116,6 @@ class TestProfileAwareValidation:
         assert not is_valid
         assert "No videos found, need at least 5 images but only have 4" in reason
 
-    @pytest.mark.unit
     def test_mixed_stock_media_types(self, mock_config):
         """Test validation with mixed stock media types (images and videos)."""
         profile = self.create_mock_profile(use_scraped_videos=True)
@@ -136,7 +131,6 @@ class TestProfileAwareValidation:
         assert is_valid
         assert "Media validation passed: 2 images, 1 videos, 3 stock items" in reason
 
-    @pytest.mark.unit
     def test_insufficient_total_media(self, mock_config):
         """Test validation fails when total media is below minimum (3)."""
         profile = self.create_mock_profile(use_scraped_videos=True)
@@ -151,7 +145,6 @@ class TestProfileAwareValidation:
         assert not is_valid
         assert "Insufficient total media: 2 items (minimum 3)" in reason
 
-    @pytest.mark.unit
     def test_has_videos_but_insufficient_images(self, mock_config):
         """Test validation when has videos but insufficient images for
         video+image mix.
@@ -168,7 +161,6 @@ class TestProfileAwareValidation:
         assert not is_valid
         assert "Have 3 video(s) but only 0 image(s), need at least 2" in reason
 
-    @pytest.mark.unit
     def test_profile_without_use_scraped_videos_attribute(self, mock_config):
         """Test validation with profile that doesn't have use_scraped_videos
         attribute.
@@ -185,7 +177,6 @@ class TestProfileAwareValidation:
 
         assert is_valid  # Should default to True and pass validation
 
-    @pytest.mark.unit
     def test_validation_success_message_format(self, mock_config):
         """Test that success message format is correct with different media counts."""
         profile = self.create_mock_profile(use_scraped_videos=True)
@@ -201,7 +192,6 @@ class TestProfileAwareValidation:
         # Should count: 2 scraped + 2 stock = 4 images, 1 scraped + 1 stock = 2 videos
         assert "Media validation passed: 4 images, 2 videos, 3 stock items" in reason
 
-    @pytest.mark.unit
     def test_empty_stock_media_list(self, mock_config):
         """Test validation with empty stock media list."""
         profile = self.create_mock_profile(use_scraped_videos=False)

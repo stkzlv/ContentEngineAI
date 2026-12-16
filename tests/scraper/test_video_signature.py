@@ -14,7 +14,7 @@ import pytest
 
 from src.scraper.amazon.media_validator import verify_video_file
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-SCR-088")]
+pytestmark = pytest.mark.req("REQ-SCR-088")
 
 # What ffprobe reports for a usable clip, so the check reaches the signature.
 _PROBE = json.dumps(

@@ -134,7 +134,6 @@ def step_ctx(tmp_path):
 
 @pytest.mark.req("REQ-CNT-189")
 @pytest.mark.req("REQ-CNT-191")
-@pytest.mark.asyncio
 async def test_the_step_labels_estimates_and_records(step_ctx, caplog):
     from src.ai import script_generator
     from src.video.producer import steps
@@ -203,7 +202,6 @@ def test_a_disabled_kind_records_nothing(step_ctx):
 
 
 @pytest.mark.req("REQ-CNT-189")
-@pytest.mark.asyncio
 async def test_a_failed_labelling_call_records_no_beats_and_the_step_completes(
     step_ctx,
 ):
@@ -229,7 +227,6 @@ async def test_a_failed_labelling_call_records_no_beats_and_the_step_completes(
 
 
 @pytest.mark.req("REQ-CNT-189")
-@pytest.mark.asyncio
 async def test_labels_index_the_script_after_the_fact_check(step_ctx):
     from src.ai import script_generator
     from src.video.producer import steps
@@ -383,7 +380,6 @@ async def _labelled(step_ctx, reply):
 
 
 @pytest.mark.req("REQ-CNT-199")
-@pytest.mark.asyncio
 async def test_the_step_logs_and_records_a_late_turn_sentence(step_ctx, caplog):
     from src.video.producer.state import STEP_GENERATE_SCRIPT, _update_state_after_step
     from src.video.render_choices import choices_from_context
@@ -410,7 +406,6 @@ async def test_the_step_logs_and_records_a_late_turn_sentence(step_ctx, caplog):
 
 
 @pytest.mark.req("REQ-CNT-199")
-@pytest.mark.asyncio
 async def test_a_turn_inside_the_target_and_a_variant_target_log_nothing(
     step_ctx, caplog
 ):
@@ -429,7 +424,6 @@ async def test_a_turn_inside_the_target_and_a_variant_target_log_nothing(
 
 
 @pytest.mark.req("REQ-CNT-199")
-@pytest.mark.asyncio
 async def test_the_position_is_recorded_with_no_target(step_ctx, caplog):
     step_ctx.config.script_structure.product = _on()
 
@@ -443,7 +437,6 @@ async def test_the_position_is_recorded_with_no_target(step_ctx, caplog):
 
 
 @pytest.mark.req("REQ-CNT-199")
-@pytest.mark.asyncio
 async def test_a_failed_labelling_call_records_no_turn_sentence(step_ctx, caplog):
     from src.ai.script_generator import ScriptGenerationError
 

@@ -33,9 +33,7 @@ def _client(posts, legs_by_id):
     return client
 
 
-@pytest.mark.unit
 class TestTheHook:
-    @pytest.mark.asyncio
     async def test_it_warns_per_failing_leg_with_id_platform_and_category(self, caplog):
         client = _client(
             [{"id": "p1", "status": "partial"}],
@@ -62,7 +60,6 @@ class TestTheHook:
         assert "tiktok (platform_error)" in text
         assert "posts.retry('p1')" in text
 
-    @pytest.mark.asyncio
     async def test_a_payload_rejection_says_update_first(self, caplog):
         """A bare retry resubmits the same rejected payload."""
         client = _client(
@@ -87,7 +84,6 @@ class TestTheHook:
 
         assert "posts.update('p2'" in caplog.text
 
-    @pytest.mark.asyncio
     async def test_it_inspects_only_the_configured_window(self):
         """A partial post inside the window is read; one past it is not.
 
@@ -104,7 +100,6 @@ class TestTheHook:
 
         client.get_post_platforms.assert_awaited_once_with("p0")
 
-    @pytest.mark.asyncio
     async def test_a_stale_top_status_is_not_told_to_retry(self, caplog):
         """Seen live: `partial` at the top while every leg reads published."""
         client = _client(
@@ -118,7 +113,6 @@ class TestTheHook:
         assert "posts.retry" not in caplog.text
         assert "posts.get('stale')" in caplog.text
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("config", [None, DeliverySweepConfig(enabled=False)])
     async def test_it_does_nothing_when_off(self, config):
         client = _client([], {})
@@ -127,7 +121,6 @@ class TestTheHook:
 
         client.list_posts.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_a_failing_status_read_never_raises(self, caplog):
         """The publish Zernio already accepted must not be reported failed."""
         client = AsyncMock()
@@ -139,7 +132,6 @@ class TestTheHook:
         assert "Delivery sweep failed" in caplog.text
 
 
-@pytest.mark.unit
 class TestEveryPublishPathCallsIt:
     """Sharing a hook is not the guard; the call site is."""
 
@@ -177,7 +169,6 @@ class TestEveryPublishPathCallsIt:
         )
 
 
-@pytest.mark.unit
 class TestTheConfig:
     @pytest.fixture(autouse=True)
     def _api_key(self, monkeypatch):

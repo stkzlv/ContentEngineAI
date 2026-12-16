@@ -143,7 +143,6 @@ def test_the_assembler_draws_the_resolved_text(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-CMP-022")
-@pytest.mark.asyncio
 async def test_the_platform_records_carry_the_resolved_text(tmp_path: Path) -> None:
     from types import SimpleNamespace
 

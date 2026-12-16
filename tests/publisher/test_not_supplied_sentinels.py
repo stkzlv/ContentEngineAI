@@ -106,7 +106,6 @@ class TestFailFastReachesTheLoader:
 class TestNoCleanupIsNotNoConfig:
     """`--no-cleanup` must say "off", not "nothing supplied"."""
 
-    @pytest.mark.asyncio
     async def test_a_none_config_still_means_cleanup_is_on(self, tmp_path):
         """Pinned, because it is why `None` cannot express the flag.
 
@@ -140,7 +139,6 @@ class TestNoCleanupIsNotNoConfig:
             "cleaning up too."
         )
 
-    @pytest.mark.asyncio
     async def test_a_disabled_config_creates_no_cleanup_manager(self, tmp_path):
         """The observable difference, driven through `auto_schedule`.
 
@@ -169,7 +167,6 @@ class TestNoCleanupIsNotNoConfig:
 
         assert built == [], "cleanup was set up on a run that asked for none"
 
-    @pytest.mark.asyncio
     async def test_an_enabled_config_does_create_one(self, tmp_path):
         """The counterpart, so the test above cannot pass by never building."""
         from src.publisher.schedule import ScheduleManager

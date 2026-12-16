@@ -63,7 +63,6 @@ class TestTheWriterIsPointedAway:
 class TestTheRefreshPathCannotReachTheRealFile:
     """The exact scenario that destroyed the token, replayed."""
 
-    @pytest.mark.asyncio
     async def test_a_rotated_token_goes_to_the_temporary_file_only(
         self, tmp_path: Path, mock_aioresponses
     ):

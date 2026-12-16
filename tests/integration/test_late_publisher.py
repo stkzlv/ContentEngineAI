@@ -105,7 +105,6 @@ async def publisher(test_config):
 class TestLatePublisherAuthentication:
     """Test Late.dev API authentication."""
 
-    @pytest.mark.asyncio
     async def test_authenticate_success(self, publisher):
         """Test successful authentication with valid credentials."""
         is_authenticated = await publisher.authenticate()
@@ -116,7 +115,6 @@ class TestLatePublisherAuthentication:
             f"\n✓ Authentication successful with API key: {LATE_SANDBOX_API_KEY[:10]}..."
         )
 
-    @pytest.mark.asyncio
     async def test_authenticate_invalid_key(self):
         """Test authentication failure with invalid API key."""
         invalid_publisher = LatePublisher(api_key="sk_test_invalid_key_12345")
@@ -130,7 +128,6 @@ class TestLatePublisherAuthentication:
 class TestLatePublisherAccounts:
     """Test account listing functionality."""
 
-    @pytest.mark.asyncio
     async def test_get_accounts_success(self, publisher):
         """Test fetching connected social media accounts."""
         # Authenticate first
@@ -149,7 +146,6 @@ class TestLatePublisherAccounts:
                 f"  - {account.get('platform', 'unknown')}: {account.get('username', 'N/A')}"
             )
 
-    @pytest.mark.asyncio
     async def test_get_accounts_structure(self, publisher):
         """Test that accounts have required fields."""
         await publisher.authenticate()
@@ -165,7 +161,6 @@ class TestLatePublisherAccounts:
 class TestLatePublisherUploadSmall:
     """Test small file upload (< 4 MB)."""
 
-    @pytest.mark.asyncio
     async def test_upload_small_file_success(self, publisher):
         """Test uploading small video file."""
         await publisher.authenticate()
@@ -177,7 +172,6 @@ class TestLatePublisherUploadSmall:
         assert len(media_id) > 0
         print(f"\n✓ Small file uploaded successfully. Media ID: {media_id}")
 
-    @pytest.mark.asyncio
     async def test_upload_small_file_with_progress(self, publisher):
         """Test uploading small file with progress callback."""
         await publisher.authenticate()
@@ -202,7 +196,6 @@ class TestLatePublisherUploadSmall:
 class TestLatePublisherUploadLarge:
     """Test large file upload (> 4 MB)."""
 
-    @pytest.mark.asyncio
     @pytest.mark.skipif(
         not LATE_VERCEL_TOKEN,
         reason="Vercel token required for large file uploads",
@@ -218,7 +211,6 @@ class TestLatePublisherUploadLarge:
         assert len(media_id) > 0
         print(f"\n✓ Large file uploaded successfully. Media ID: {media_id}")
 
-    @pytest.mark.asyncio
     async def test_upload_large_file_no_vercel_token(self):
         """Test that large file upload fails without Vercel token."""
         publisher_no_token = LatePublisher(api_key=LATE_SANDBOX_API_KEY)
@@ -235,7 +227,6 @@ class TestLatePublisherUploadLarge:
 class TestLatePublisherPublish:
     """Test post publishing functionality."""
 
-    @pytest.mark.asyncio
     async def test_publish_immediate_single_platform(self, publisher):
         """Test immediate publishing to single platform."""
         await publisher.authenticate()
@@ -275,7 +266,6 @@ class TestLatePublisherPublish:
         if "published_urls" in result and result["published_urls"]:
             print(f"  URLs: {result['published_urls']}")
 
-    @pytest.mark.asyncio
     async def test_publish_scheduled(self, publisher):
         """Test scheduling a post for future publication."""
         await publisher.authenticate()
@@ -317,7 +307,6 @@ class TestLatePublisherPublish:
         print(f"\n✓ Post scheduled successfully for {scheduled_time.isoformat()}")
         print(f"  Post ID: {result['post_id']}")
 
-    @pytest.mark.asyncio
     async def test_publish_multiple_platforms(self, publisher):
         """Test publishing to multiple platforms simultaneously."""
         await publisher.authenticate()
@@ -360,7 +349,6 @@ class TestLatePublisherPublish:
 class TestLatePublisherStatus:
     """Test post status checking."""
 
-    @pytest.mark.asyncio
     async def test_get_status_published_post(self, publisher):
         """Test getting status of a published post."""
         await publisher.authenticate()
@@ -408,7 +396,6 @@ class TestLatePublisherStatus:
 class TestLatePublisherBatch:
     """Test batch publishing functionality."""
 
-    @pytest.mark.asyncio
     async def test_batch_publish_multiple_videos(self, test_config):
         """Test batch publishing 2-3 videos."""
         # Create batch publisher
@@ -475,7 +462,6 @@ class TestLatePublisherBatch:
 class TestLatePublisherWorkflow:
     """Test complete end-to-end workflow."""
 
-    @pytest.mark.asyncio
     async def test_full_workflow(self, publisher):
         """Test complete workflow: auth → accounts → upload → publish → status."""
         print("\n" + "=" * 60)
@@ -538,7 +524,6 @@ class TestLatePublisherWorkflow:
 class TestLatePublisherCleanup:
     """Test resource cleanup."""
 
-    @pytest.mark.asyncio
     async def test_context_manager_cleanup(self):
         """Test that context manager properly cleans up resources."""
         api_key = LATE_SANDBOX_API_KEY
@@ -555,7 +540,6 @@ class TestLatePublisherCleanup:
 class TestLatePublisherErrorHandling:
     """Test error handling and resilience."""
 
-    @pytest.mark.asyncio
     async def test_retry_on_transient_error(self, publisher):
         """Test that transient errors are retried."""
         # This test would need to mock transient failures
@@ -563,7 +547,6 @@ class TestLatePublisherErrorHandling:
         assert publisher.max_retries >= 1
         print(f"\n✓ Retry mechanism configured (max_retries={publisher.max_retries})")
 
-    @pytest.mark.asyncio
     async def test_handle_missing_file(self, publisher):
         """Test error handling for missing video file."""
         await publisher.authenticate()

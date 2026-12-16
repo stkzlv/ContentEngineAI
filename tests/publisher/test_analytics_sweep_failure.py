@@ -80,7 +80,6 @@ MEASURABLE_TIMELINE = {
 
 
 class TestASweepThatCapturesNothing:
-    @pytest.mark.asyncio
     async def test_every_timeline_failing_exits_non_zero(self, tmp_path):
         """The timer's whole failure story rests on this case."""
         with pytest.raises(SystemExit) as exc:
@@ -88,7 +87,6 @@ class TestASweepThatCapturesNothing:
 
         assert exc.value.code != 0
 
-    @pytest.mark.asyncio
     async def test_nothing_is_written_when_everything_failed(self, tmp_path):
         """An unchanged mtime is what the installer checks, so do not touch it."""
         with pytest.raises(SystemExit):
@@ -98,7 +96,6 @@ class TestASweepThatCapturesNothing:
 
         assert not metrics_path(tmp_path).exists()
 
-    @pytest.mark.asyncio
     async def test_posts_with_no_usable_id_exit_non_zero(self, tmp_path):
         """Listing 50 posts and identifying none is a break, not an empty run.
 
@@ -117,7 +114,6 @@ class TestASweepThatCapturesNothing:
 
         assert exc.value.code != 0
 
-    @pytest.mark.asyncio
     async def test_an_account_with_no_posts_is_not_an_error(self, tmp_path):
         """Nothing to measure differs from everything broke.
 
@@ -125,7 +121,6 @@ class TestASweepThatCapturesNothing:
         """
         await _run(tmp_path, [], RuntimeError("never called"))
 
-    @pytest.mark.asyncio
     async def test_a_partial_sweep_stores_the_surviving_figure(self, tmp_path):
         """One bad post must not lose the rest, and the rest must be real.
 
@@ -156,7 +151,6 @@ class TestTheRegressionReachesTheOperatorSurface:
     is why the file itself has to be asserted.
     """
 
-    @pytest.mark.asyncio
     async def test_a_total_regression_is_written_where_the_status_target_reads(
         self, tmp_path
     ):
@@ -178,7 +172,6 @@ class TestTheRegressionReachesTheOperatorSurface:
         assert "1 of 2" in recorded
 
     @pytest.mark.req("REQ-PUB-136")
-    @pytest.mark.asyncio
     async def test_the_note_stays_in_the_repo_logs_when_the_outputs_root_moves(
         self, tmp_path
     ):
@@ -199,7 +192,6 @@ class TestTheRegressionReachesTheOperatorSurface:
         assert "b" in repo_log.read_text()
         assert not (outputs / "logs" / "analytics-failures.log").exists()
 
-    @pytest.mark.asyncio
     async def test_a_healthy_sweep_writes_no_file(self, tmp_path):
         """The status target must not report a failure that did not happen."""
         # Seeded WITH a figure, so this sweep genuinely re-measures a post

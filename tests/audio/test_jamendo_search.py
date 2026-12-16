@@ -90,7 +90,6 @@ def provider(**settings) -> JamendoProvider:
 
 
 class TestTheDurationFilterIsSent:
-    @pytest.mark.asyncio
     async def test_the_parameter_has_no_underscore(self):
         """`duration_between` is silently ignored by the API."""
         session = FakeSession([{"results": [track()]}])
@@ -104,7 +103,6 @@ class TestTheDurationFilterIsSent:
             "never applies and a 28-minute track can come back"
         )
 
-    @pytest.mark.asyncio
     async def test_the_window_comes_from_the_arguments(self):
         session = FakeSession([{"results": [track()]}])
 
@@ -114,7 +112,6 @@ class TestTheDurationFilterIsSent:
 
 
 class TestAnEmptyResponseIsRetried:
-    @pytest.mark.asyncio
     async def test_an_empty_first_response_does_not_end_the_search(self):
         """The regression guard: one unlucky call used to drop the provider."""
         session = FakeSession([{"results": []}, {"results": [track("7")]}])
@@ -124,7 +121,6 @@ class TestAnEmptyResponseIsRetried:
         assert [t.id for t in tracks] == ["7"]
         assert len(session.calls) == 2
 
-    @pytest.mark.asyncio
     async def test_it_gives_up_after_the_configured_attempts(self):
         session = FakeSession([{"results": []} for _ in range(10)])
 
@@ -133,7 +129,6 @@ class TestAnEmptyResponseIsRetried:
         assert tracks == []
         assert len(session.calls) == JAMENDO_EMPTY_RETRIES + 1
 
-    @pytest.mark.asyncio
     async def test_five_empties_in_a_row_do_not_end_the_search(self):
         """At about one empty answer in two, three attempts lost one render in
         eight; the count is sized so a run of misses is rare, not just short.
@@ -147,7 +142,6 @@ class TestAnEmptyResponseIsRetried:
         assert [t.id for t in tracks] == ["7"]
         assert len(session.calls) == 6
 
-    @pytest.mark.asyncio
     async def test_a_first_hit_costs_no_extra_call(self):
         """Retrying is for the empty case only; the happy path is unchanged."""
         session = FakeSession([{"results": [track()]}])
@@ -156,7 +150,6 @@ class TestAnEmptyResponseIsRetried:
 
         assert len(session.calls) == 1
 
-    @pytest.mark.asyncio
     async def test_the_query_is_redrawn_per_attempt(self, monkeypatch):
         """The emptiness is not query-specific, so a different query is a
         second sample rather than a second guess.
@@ -180,7 +173,6 @@ class TestAnEmptyResponseIsRetried:
 
         assert [c.get("fuzzytags") for c in session.calls] == pool
 
-    @pytest.mark.asyncio
     async def test_a_real_failure_is_not_retried(self):
         """An HTTP or API error is already recorded against the breaker.
 
@@ -195,7 +187,6 @@ class TestAnEmptyResponseIsRetried:
         assert tracks == []
         assert session.get.call_count == 1
 
-    @pytest.mark.asyncio
     async def test_an_api_error_status_is_not_retried(self):
         payload = {"headers": {"status": "error", "error_message": "bad"}}
         session = FakeSession([payload, {"results": [track()]}])
@@ -207,7 +198,6 @@ class TestAnEmptyResponseIsRetried:
 
 
 class TestTheFallthroughIsGreppable:
-    @pytest.mark.asyncio
     async def test_giving_up_logs_a_warning(self, caplog):
         """A silent downgrade is the thing being fixed.
 
@@ -226,7 +216,6 @@ class TestTheFallthroughIsGreppable:
             for r in caplog.records
         ), f"no WARNING names the fallthrough: {[r.getMessage() for r in caplog.records]}"
 
-    @pytest.mark.asyncio
     async def test_a_successful_search_logs_no_warning(self, caplog):
         import logging
 
@@ -239,7 +228,6 @@ class TestTheFallthroughIsGreppable:
 
 
 class TestNoSearchWithoutCredentials:
-    @pytest.mark.asyncio
     async def test_a_missing_client_id_skips_without_calling(self):
         session = MagicMock()
         session.get = AsyncMock()

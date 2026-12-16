@@ -107,7 +107,6 @@ def test_a_script_model_needs_a_name_and_room(bad: dict) -> None:
 
 
 @pytest.mark.req("REQ-CNT-162")
-@pytest.mark.asyncio
 async def test_the_script_call_sends_the_script_models_settings() -> None:
     settings = _settings(
         ScriptModelConfig(model="script-m", thinking_budget=None, max_tokens=2000)
@@ -122,7 +121,6 @@ async def test_the_script_call_sends_the_script_models_settings() -> None:
 
 
 @pytest.mark.req("REQ-CNT-162")
-@pytest.mark.asyncio
 async def test_a_fallback_model_is_the_one_recorded() -> None:
     from src.ai.script_generator import ScriptGenerationError
 
@@ -138,7 +136,6 @@ async def test_a_fallback_model_is_the_one_recorded() -> None:
 
 
 @pytest.mark.req("REQ-CNT-162")
-@pytest.mark.asyncio
 async def test_a_last_resort_names_the_model_that_wrote_it() -> None:
     # Only shared-b's draft carries a placeholder near miss; shared-a's fails.
     out, _, written_by = await _generate(
@@ -159,7 +156,6 @@ def test_the_script_step_records_the_model() -> None:
 
 
 @pytest.mark.req("REQ-CNT-162")
-@pytest.mark.asyncio
 async def test_the_step_entry_keeps_the_model(monkeypatch) -> None:
     from src.video.producer import state
 
@@ -206,7 +202,6 @@ def test_the_render_row_carries_the_model(tmp_path: Path, state: dict) -> None:
 
 
 @pytest.mark.req("REQ-CNT-162")
-@pytest.mark.asyncio
 async def test_a_near_miss_is_credited_to_the_model_that_wrote_it() -> None:
     first = _script("It shows [n] days.")  # shared-a's placeholder near miss
     later = _script("It shows [m] days.")  # shared-b's, kept second
@@ -218,7 +213,6 @@ async def test_a_near_miss_is_credited_to_the_model_that_wrote_it() -> None:
 
 
 @pytest.mark.req("REQ-CNT-162")
-@pytest.mark.asyncio
 async def test_a_fallback_provider_model_is_recorded() -> None:
     from src.ai.script_generator import ScriptGenerationError
 

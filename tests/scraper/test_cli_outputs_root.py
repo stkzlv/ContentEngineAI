@@ -15,7 +15,6 @@ class _BuiltError(Exception):
     """Raised by the fake scraper to stop `main` once it has the arguments."""
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-OPS-115")
 class TestTheStandaloneScraperTakesTheOutputsRoot:
     """The scraper CLI ignored OUTPUTS_DIR while every other module honoured it."""
@@ -92,7 +91,6 @@ class TestTheStandaloneScraperTakesTheOutputsRoot:
         assert root.parent.is_dir()
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-OPS-115")
 def test_clean_removes_products_under_the_given_root_only(tmp_path):
     from src.scraper.amazon import cli as scraper_cli

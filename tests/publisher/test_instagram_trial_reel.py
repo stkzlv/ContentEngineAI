@@ -42,7 +42,7 @@ from src.publisher.trial_reel import (
 from src.scraper.amazon.models import SearchParameters
 from src.utils.outputs_paths import durable_state_path
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-PUB-174")]
+pytestmark = pytest.mark.req("REQ-PUB-174")
 
 PID = "B0TEST1"
 YOUTUBE = [{"platform": "youtube", "account_id": "acc1"}]
@@ -302,7 +302,6 @@ def _trials_sent(publisher: AsyncMock) -> dict[str, str]:
     return sent
 
 
-@pytest.mark.asyncio
 class TestPublishing:
     async def _publish(self, tmp_path, config, platform_specific, metadata=None):
         _product(tmp_path, metadata)
@@ -357,7 +356,6 @@ class TestPublishing:
 NOW = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
 
 
-@pytest.mark.asyncio
 class TestScheduling:
     async def _schedule(self, tmp_path, config, per_platform, metadata=None):
         video = _product(tmp_path, metadata)
@@ -456,8 +454,6 @@ class TestTheOnePublisherFactory:
         assert publisher.instagram_trial_reel == OFF
 
 
-@pytest.mark.integration
-@pytest.mark.asyncio
 @pytest.mark.parametrize(("config", "sent"), [(ON, {"instagram": "MANUAL"}), (OFF, {})])
 async def test_the_batch_sends_and_records_the_trial(tmp_path: Path, config, sent):
     video = _product(tmp_path)

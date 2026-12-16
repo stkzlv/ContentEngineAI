@@ -32,7 +32,6 @@ REPO = Path(__file__).resolve().parents[2]
 BATCH = REPO / "src" / "pipeline" / "global_batch.py"
 
 
-@pytest.mark.unit
 class TestNoInlineConfigReadRemains:
     def test_the_batch_does_not_parse_yaml_itself(self) -> None:
         source = BATCH.read_text()
@@ -52,7 +51,6 @@ class TestNoInlineConfigReadRemains:
             )
 
 
-@pytest.mark.unit
 class TestABadConfigIsNotSwallowed:
     """The fallback read like caution and was the opposite.
 
@@ -200,7 +198,6 @@ class TestABadConfigIsNotSwallowed:
         )
 
 
-@pytest.mark.unit
 class TestAnUnreadableFileIsNotAnAbsentOne:
     """A parse failure used to become an empty mapping, then defaults.
 
@@ -249,7 +246,6 @@ class TestAnUnreadableFileIsNotAnAbsentOne:
         assert config.provider
 
 
-@pytest.mark.unit
 class TestOneBadSlotDoesNotDiscardTheSchedule:
     """An empty slot list with `enabled: true` publishes immediately.
 
@@ -304,7 +300,6 @@ class TestOneBadSlotDoesNotDiscardTheSchedule:
         assert [s.day_of_week for s in config.schedule_config.slots] == ["friday"]
 
 
-@pytest.mark.unit
 class TestScheduleTimeIsNormalised:
     def test_an_unquoted_yaml_timestamp_becomes_a_string(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -325,7 +320,6 @@ class TestScheduleTimeIsNormalised:
         assert config.schedule_time.startswith("2026-09-05")
 
 
-@pytest.mark.unit
 class TestTheLoadersResolveFromAnyDirectory:
     """The defect one level down: both loaders defaulted to a relative path."""
 
@@ -357,7 +351,6 @@ class TestTheLoadersResolveFromAnyDirectory:
         assert config.immediate_publish is False
 
 
-@pytest.mark.unit
 class TestDefaultPlatformsFlowFromYaml:
     """YAML -> typed config -> the value the publish phase would target."""
 
@@ -431,7 +424,6 @@ class TestDefaultPlatformsFlowFromYaml:
         )
 
 
-@pytest.mark.unit
 class TestThePublishPhaseUsesTheTypedObject:
     """A shared loader existing is not the guard; the call site is."""
 
@@ -501,7 +493,6 @@ class TestThePublishPhaseUsesTheTypedObject:
             )
 
 
-@pytest.mark.unit
 class TestTheWebhookComesFromTheLoadedConfig:
     def test_main_does_not_reopen_the_pipeline_file(self) -> None:
         # `main` builds the notifier, and it lives in the CLI module.

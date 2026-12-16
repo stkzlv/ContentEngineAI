@@ -115,7 +115,6 @@ class TestAStaleUpperFileCannotSpeakForThisRun:
     and the recorder would file it as this step's artifact.
     """
 
-    @pytest.mark.asyncio
     async def test_the_step_unlinks_it_even_on_the_disabled_return(self, tmp_path):
         """A run without subtitles must not leave an upper line to draw."""
         from unittest.mock import MagicMock

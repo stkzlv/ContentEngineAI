@@ -22,7 +22,7 @@ from src.scraper.amazon.image_data import (
     read_image_block,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-SCR-086")]
+pytestmark = pytest.mark.req("REQ-SCR-086")
 
 BLOCK = (Path(__file__).parents[1] / "fixtures/scraper/image_block.js").read_text()
 IMG = "https://m.media-amazon.com/images/I/"

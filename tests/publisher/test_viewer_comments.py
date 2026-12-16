@@ -66,7 +66,6 @@ class TestTheHistory:
 
 @pytest.mark.req("REQ-PUB-167")
 class TestTheListing:
-    @pytest.mark.asyncio
     async def test_it_lists_viewer_comments_without_the_accounts_own(self) -> None:
         reader = _reader({"youtube-1": [OWN, YT], "instagram-1": [IG]})
 
@@ -85,7 +84,6 @@ class TestTheListing:
         assert (ig.comment_id, ig.author) == ("c2", "alexb")
         reader.get_post_platforms.assert_awaited_once_with("p1")
 
-    @pytest.mark.asyncio
     async def test_tiktok_is_reported_not_called(self) -> None:
         reader = _reader({})
 
@@ -94,7 +92,6 @@ class TestTheListing:
         assert result.skipped == NO_COMMENT_API
         reader.get_post_comments.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_a_leg_not_live_yet_is_reported(self) -> None:
         reader = AsyncMock()
         reader.get_post_platforms.return_value = [
@@ -106,7 +103,6 @@ class TestTheListing:
         assert result.skipped == "not live yet"
         reader.get_post_comments.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_the_limit_counts_viewer_comments(self) -> None:
         many = [OWN] + [
             {"id": f"v{n}", "message": "x", "from": {"name": "v"}} for n in range(5)
@@ -119,7 +115,6 @@ class TestTheListing:
 
 
 @pytest.mark.req("REQ-PUB-167")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "error", [PublishError("video removed"), LateTimeoutError("timed out")]
 )

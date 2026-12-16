@@ -223,7 +223,6 @@ class TestLogCleanup:
 class TestVerifyPublication:
     """Tests for verify_publication() async method."""
 
-    @pytest.mark.asyncio
     async def test_all_platforms_published(
         self, temp_outputs_dir, cleanup_config, mock_publisher
     ):
@@ -243,7 +242,6 @@ class TestVerifyPublication:
         assert statuses["tiktok"] == "published"
         assert mock_publisher.get_status.call_count == 2
 
-    @pytest.mark.asyncio
     async def test_one_platform_not_published(
         self, temp_outputs_dir, cleanup_config, mock_publisher
     ):
@@ -269,7 +267,6 @@ class TestVerifyPublication:
         assert statuses["youtube"] == "published"
         assert statuses["tiktok"] == "failed"
 
-    @pytest.mark.asyncio
     async def test_require_all_platforms_false(self, temp_outputs_dir, mock_publisher):
         """Test verification with require_all_platforms=False."""
         config = CleanupConfig(
@@ -295,7 +292,6 @@ class TestVerifyPublication:
         # Should succeed because at least one platform is published
         assert success is True
 
-    @pytest.mark.asyncio
     async def test_missing_publish_record(
         self, temp_outputs_dir, cleanup_config, mock_publisher
     ):
@@ -310,7 +306,6 @@ class TestVerifyPublication:
         assert statuses["youtube"] == "not_published"
         mock_publisher.get_status.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_api_error_handling(
         self, temp_outputs_dir, cleanup_config, mock_publisher
     ):
@@ -428,7 +423,6 @@ class TestShouldCleanup:
 class TestCleanup:
     """Tests for cleanup() async method."""
 
-    @pytest.mark.asyncio
     async def test_cleanup_disabled(
         self, temp_outputs_dir, mock_publisher, product_directory
     ):
@@ -442,7 +436,6 @@ class TestCleanup:
         assert isinstance(result["message"], str) and "disabled" in result["message"]
         assert product_directory.exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_missing_directory(
         self, temp_outputs_dir, cleanup_config, mock_publisher
     ):
@@ -454,7 +447,6 @@ class TestCleanup:
         assert result["success"] is False
         assert isinstance(result["message"], str) and "not found" in result["message"]
 
-    @pytest.mark.asyncio
     async def test_cleanup_dry_run(
         self, temp_outputs_dir, mock_publisher, product_directory
     ):
@@ -469,7 +461,6 @@ class TestCleanup:
         assert result["disk_freed"] == 0
         assert product_directory.exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_verification_failure(
         self, temp_outputs_dir, cleanup_config, mock_publisher, product_directory
     ):
@@ -488,7 +479,6 @@ class TestCleanup:
         )
         assert product_directory.exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_success_without_archive(
         self, temp_outputs_dir, mock_publisher, product_directory
     ):
@@ -508,7 +498,6 @@ class TestCleanup:
         assert not product_directory.exists()
         assert manager.audit_log_path.exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_success_with_archive(
         self, temp_outputs_dir, mock_publisher, product_directory
     ):
@@ -532,7 +521,6 @@ class TestCleanup:
         archives = list(archive_dir.glob("*.zip"))
         assert len(archives) == 1
 
-    @pytest.mark.asyncio
     async def test_cleanup_logs_audit(
         self, temp_outputs_dir, mock_publisher, product_directory
     ):
@@ -551,7 +539,6 @@ class TestCleanup:
 class TestCleanupAll:
     """Tests for cleanup_all() batch method."""
 
-    @pytest.mark.asyncio
     async def test_cleanup_all_disabled(self, temp_outputs_dir, mock_publisher):
         """Test cleanup_all returns early when disabled."""
         config = CleanupConfig(enabled=False)
@@ -562,7 +549,6 @@ class TestCleanupAll:
         assert result["cleaned"] == 0
         assert result["skipped"] == 0
 
-    @pytest.mark.asyncio
     async def test_cleanup_all_multiple_products(
         self, temp_outputs_dir, mock_publisher
     ):
@@ -584,7 +570,6 @@ class TestCleanupAll:
         assert result["cleaned"] == 3
         assert result["disk_freed"] > 0
 
-    @pytest.mark.asyncio
     async def test_cleanup_all_skips_special_dirs(
         self, temp_outputs_dir, mock_publisher
     ):
@@ -610,7 +595,6 @@ class TestCleanupAll:
         assert (temp_outputs_dir / "archive").exists()
         assert (temp_outputs_dir / ".hidden").exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_all_dry_run(self, temp_outputs_dir, mock_publisher):
         """Test cleanup_all dry_run mode."""
         config = CleanupConfig(enabled=True, verify_before_delete=False)
@@ -628,7 +612,6 @@ class TestCleanupAll:
         assert result["disk_freed"] == 0
         assert product_dir.exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_all_handles_errors(self, temp_outputs_dir, mock_publisher):
         """Test cleanup_all handles individual errors gracefully."""
         config = CleanupConfig(enabled=True, verify_before_delete=True)
@@ -653,7 +636,6 @@ class TestCleanupAll:
         assert result["skipped"] == 1
 
 
-@pytest.mark.asyncio
 async def test_cleanup_all_leaves_the_global_directories_alone(
     temp_outputs_dir, mock_publisher, caplog
 ):

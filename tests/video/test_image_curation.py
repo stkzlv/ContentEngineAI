@@ -101,7 +101,6 @@ def test_an_unknown_score_is_not_cached(tmp_path: Path) -> None:
     assert read_cached(image) is None
 
 
-@pytest.mark.asyncio
 async def test_cached_images_cost_no_judgement(tmp_path: Path) -> None:
     image = _image(tmp_path)
     write_cache(image, ImageScore(0.1, False))
@@ -127,7 +126,6 @@ def _ctx(enabled: bool, secrets: dict) -> SimpleNamespace:
 
 
 @pytest.mark.req("REQ-VID-015")
-@pytest.mark.asyncio
 async def test_the_gather_step_curates_and_records_the_choice() -> None:
     from src.video.producer import steps
 
@@ -149,7 +147,6 @@ async def test_the_gather_step_curates_and_records_the_choice() -> None:
     assert recorded["kept"] == [p.name for p in kept]
 
 
-@pytest.mark.asyncio
 async def test_off_or_without_a_key_the_images_stay() -> None:
     from src.video.producer import steps
 
@@ -187,7 +184,6 @@ def test_the_gather_step_curates_after_media_validation() -> None:
         TimeoutError(),
     ],
 )
-@pytest.mark.asyncio
 async def test_a_failed_call_is_an_unknown_score(tmp_path: Path, error) -> None:
     image = _image(tmp_path)
     client = AsyncMock()
@@ -202,7 +198,6 @@ async def test_a_failed_call_is_an_unknown_score(tmp_path: Path, error) -> None:
     assert read_cached(image) is None
 
 
-@pytest.mark.asyncio
 async def test_the_total_minimum_counts_toward_the_floor() -> None:
     from src.video.producer import steps
 

@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from src.publisher.constants import WEBHOOK_EVENT_HISTORY_LIMIT
 from src.publisher.webhooks import (
     WebhookEvent,
     WebhookEventType,
@@ -301,11 +300,14 @@ class TestIdempotency:
         tracking = load_tracking(temp_outputs_dir)
         assert "evt_duplicate" in tracking.get("webhook_events", {})
 
-    def test_event_history_pruning(self, handler: WebhookHandler):
+    def test_event_history_pruning(self, handler: WebhookHandler, monkeypatch):
         """Test that event history is pruned to configured limit."""
-        # Create more events than the limit
-        overflow_count = 50
-        for i in range(WEBHOOK_EVENT_HISTORY_LIMIT + overflow_count):
+        # A small limit: each event rewrites the tracking file, so the real
+        # one (1000) made this a minute-long test.
+        limit = 10
+        monkeypatch.setattr("src.publisher.webhooks.WEBHOOK_EVENT_HISTORY_LIMIT", limit)
+        overflow_count = 5
+        for i in range(limit + overflow_count):
             event = WebhookEvent(
                 event_id=f"evt_{i:05d}",
                 event_type=WebhookEventType.POST_PUBLISHED,
@@ -317,7 +319,7 @@ class TestIdempotency:
         from src.publisher.tracking import load_tracking
 
         tracking = load_tracking(handler.outputs_dir)
-        assert len(tracking.get("webhook_events", {})) <= WEBHOOK_EVENT_HISTORY_LIMIT
+        assert len(tracking.get("webhook_events", {})) == limit
 
 
 class TestStatusTracking:

@@ -24,7 +24,7 @@ from src.publisher.late.cli import _load_trial_posts, cmd_analytics
 from src.publisher.models import AnalyticsConfig, PublisherConfig
 from src.publisher.product_registry import RegistryEntry, save_registry
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-PUB-180")]
+pytestmark = pytest.mark.req("REQ-PUB-180")
 
 NOTE = "Instagram trial reels left out of the Instagram figures"
 

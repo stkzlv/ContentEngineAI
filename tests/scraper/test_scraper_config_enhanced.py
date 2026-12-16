@@ -16,7 +16,6 @@ from src.scraper.amazon.config import (
 )
 
 
-@pytest.mark.unit
 class TestEnhancedScraperConfig:
     """Test enhanced scraper configuration features."""
 
@@ -186,7 +185,6 @@ class TestEnhancedScraperConfig:
         assert isinstance(fallback_filename, str)
 
 
-@pytest.mark.unit
 class TestConfigurationDocumentation:
     """Test that configuration is well-documented."""
 
@@ -256,7 +254,6 @@ class TestConfigurationDocumentation:
             ), f"Missing validation setting: {setting}"
 
 
-@pytest.mark.unit
 class TestConfigurationValues:
     """Test configuration value types and ranges."""
 

@@ -9,7 +9,6 @@ from src.publisher.link_in_bio.manager import update_link_in_bio_safe
 from src.publisher.models import LinkInBioConfig
 
 
-@pytest.mark.asyncio
 async def test_defaults_to_enabled():
     """No config means enabled: the manager is created and update runs."""
     with patch(
@@ -24,7 +23,6 @@ async def test_defaults_to_enabled():
         mgr.update.assert_awaited_once_with("B0TEST", Path("outputs"))
 
 
-@pytest.mark.asyncio
 async def test_disabled_config_is_a_noop():
     with patch(
         "src.publisher.link_in_bio.manager.create_link_in_bio_manager"
@@ -35,7 +33,6 @@ async def test_disabled_config_is_a_noop():
         factory.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_config_values_reach_the_factory():
     cfg = LinkInBioConfig(provider="lnkbio", max_links=5, max_title_length=40)
     with patch(
@@ -50,7 +47,6 @@ async def test_config_values_reach_the_factory():
         )
 
 
-@pytest.mark.asyncio
 async def test_provider_errors_never_raise():
     with patch(
         "src.publisher.link_in_bio.manager.create_link_in_bio_manager"
@@ -61,7 +57,6 @@ async def test_provider_errors_never_raise():
         await update_link_in_bio_safe("B0TEST", Path("outputs"))
 
 
-@pytest.mark.asyncio
 async def test_unsuccessful_result_never_raises():
     with patch(
         "src.publisher.link_in_bio.manager.create_link_in_bio_manager"

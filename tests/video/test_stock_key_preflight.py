@@ -49,7 +49,6 @@ def _config(**profiles):
     )
 
 
-@pytest.mark.unit
 class TestNeedsStockMedia:
     """Shared with `step_gather_visuals`, so the check and the step it
     protects cannot disagree about which profiles need a key.
@@ -69,7 +68,6 @@ class TestNeedsStockMedia:
         assert not profile_needs_stock_media(STOCK_ZERO)
 
 
-@pytest.mark.unit
 class TestKeyCheck:
     def test_a_missing_key_names_the_variable_and_the_profiles(self, monkeypatch):
         monkeypatch.delenv("PEXELS_API_KEY", raising=False)
@@ -135,7 +133,6 @@ class TestKeyCheck:
         assert "OTHER_KEY" in error
 
 
-@pytest.mark.unit
 class TestOnlyStockOnlyProfilesBlock:
     """A profile that also draws scraped media renders fine without the key.
 
@@ -189,7 +186,6 @@ class TestOnlyStockOnlyProfilesBlock:
         assert "mixed" not in error
 
 
-@pytest.mark.unit
 class TestCandidateProfiles:
     """Which profiles the producer decides a run might select.
 
@@ -264,7 +260,6 @@ class TestCandidateProfiles:
         assert _profiles_this_run_may_use(args, self._config_with("a")) == []
 
 
-@pytest.mark.unit
 class TestWhichRunsAreExempt:
     """`--step` skips the check, except for the step that needs the key.
 
@@ -291,7 +286,6 @@ class TestWhichRunsAreExempt:
         assert self._exempt(step)
 
 
-@pytest.mark.unit
 class TestBatchCheckOrdering:
     """The batch check must run before anything destructive.
 

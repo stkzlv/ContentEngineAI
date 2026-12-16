@@ -21,7 +21,6 @@ class TestFreesoundClient:
         ) as mock_class:
             yield mock_class
 
-    @pytest.mark.asyncio
     async def test_search_music_success(self, mock_freesound_client_class):
         """Test successful music search with all parameters."""
         mock_client = MagicMock()
@@ -56,7 +55,6 @@ class TestFreesoundClient:
             sort="rating_desc",
         )
 
-    @pytest.mark.asyncio
     async def test_search_music_empty_results(self, mock_freesound_client_class):
         """Test search returning empty results."""
         mock_client = MagicMock()
@@ -73,7 +71,6 @@ class TestFreesoundClient:
         assert len(results) == 0
         assert isinstance(results, list)
 
-    @pytest.mark.asyncio
     async def test_search_music_timeout(self, mock_freesound_client_class):
         """Test search handling timeout gracefully."""
         mock_client = MagicMock()
@@ -96,7 +93,6 @@ class TestFreesoundClient:
 
         assert results == []
 
-    @pytest.mark.asyncio
     async def test_search_music_api_exception(self, mock_freesound_client_class):
         """Test search handling API exceptions gracefully."""
         mock_client = MagicMock()
@@ -109,7 +105,6 @@ class TestFreesoundClient:
 
         assert results == []
 
-    @pytest.mark.asyncio
     async def test_search_music_with_duration_filter(self, mock_freesound_client_class):
         """Test search with duration filter construction."""
         mock_client = MagicMock()
@@ -129,7 +124,6 @@ class TestFreesoundClient:
         assert call_kwargs["filter"] == "duration:[60 TO 180]"
         assert call_kwargs["page_size"] == 5
 
-    @pytest.mark.asyncio
     async def test_search_music_default_parameters(self, mock_freesound_client_class):
         """Test search with default parameters."""
         mock_client = MagicMock()
@@ -148,7 +142,6 @@ class TestFreesoundClient:
             sort="rating_desc",
         )
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_success(
         self, temp_dir: Path, mock_aioresponses
     ):
@@ -173,7 +166,6 @@ class TestFreesoundClient:
         assert result is not None
         assert result[0].exists()
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_fallback_url(
         self, temp_dir: Path, mock_aioresponses
     ):
@@ -199,7 +191,6 @@ class TestFreesoundClient:
         assert result is not None
         assert result[0].exists()
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_download_failure(
         self, temp_dir: Path, mock_aioresponses
     ):
@@ -221,7 +212,6 @@ class TestFreesoundClient:
 
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_get_valid_oauth2_token_existing_valid(self):
         """Test getting valid OAuth2 token when one already exists."""
         client = FreesoundClient(FREESOUND_API_KEY="test_key")
@@ -235,7 +225,6 @@ class TestFreesoundClient:
 
         assert result == "existing_token"
 
-    @pytest.mark.asyncio
     async def test_get_valid_oauth2_token_refresh_needed(self):
         """Test getting valid OAuth2 token when refresh is needed."""
         client = FreesoundClient(
@@ -256,7 +245,6 @@ class TestFreesoundClient:
 
             assert result == "new_access_token"
 
-    @pytest.mark.asyncio
     async def test_download_full_sound_oauth2_success(
         self, temp_dir: Path, mock_aioresponses
     ):
@@ -300,7 +288,6 @@ class TestFreesoundClient:
 class TestFreesoundOAuth2:
     """Test OAuth2 token management functionality."""
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_success(self, mock_aioresponses):
         """Test successful OAuth2 token refresh."""
         client = FreesoundClient(
@@ -331,7 +318,6 @@ class TestFreesoundOAuth2:
                 "FREESOUND_REFRESH_TOKEN", "new_refresh_token"
             )
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_no_credentials(self):
         """Test token refresh fails without credentials."""
         client = FreesoundClient(FREESOUND_API_KEY="test_key")
@@ -342,7 +328,6 @@ class TestFreesoundOAuth2:
         assert result is False
         assert client.oauth_access_token is None
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_auth_failure_401(self, mock_aioresponses):
         """Test token refresh fast-fails on 401 authentication error."""
         client = FreesoundClient(
@@ -363,7 +348,6 @@ class TestFreesoundOAuth2:
         assert result is False
         assert client.oauth_access_token is None
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_auth_failure_403(self, mock_aioresponses):
         """Test token refresh fast-fails on 403 forbidden error."""
         client = FreesoundClient(
@@ -383,7 +367,6 @@ class TestFreesoundOAuth2:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_missing_access_token(self, mock_aioresponses):
         """Test token refresh fails when access_token missing from response."""
         client = FreesoundClient(
@@ -404,7 +387,6 @@ class TestFreesoundOAuth2:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_timeout_retry(self, mock_aioresponses):
         """Test token refresh retries on timeout with exponential backoff."""
         client = FreesoundClient(
@@ -428,7 +410,6 @@ class TestFreesoundOAuth2:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_network_error_exhausts_retries(
         self, mock_aioresponses
     ):
@@ -454,7 +435,6 @@ class TestFreesoundOAuth2:
         assert result is False
         assert client.oauth_access_token is None
 
-    @pytest.mark.asyncio
     async def test_refresh_oauth2_token_env_update_failure(self, mock_aioresponses):
         """Test token refresh continues when .env update fails."""
         client = FreesoundClient(
@@ -485,7 +465,6 @@ class TestFreesoundOAuth2:
         assert client.oauth_access_token == "new_access_token"  # noqa: S105
         assert client.oauth_refresh_token == "new_refresh_token"  # noqa: S105
 
-    @pytest.mark.asyncio
     async def test_get_valid_oauth2_token_within_buffer(self):
         """Test token refresh triggered when within expiry buffer window."""
         client = FreesoundClient(
@@ -507,7 +486,6 @@ class TestFreesoundOAuth2:
             mock_refresh.assert_called_once()
             assert result == "refreshed_token"
 
-    @pytest.mark.asyncio
     async def test_get_valid_oauth2_token_expired(self):
         """Test token refresh triggered when token is expired."""
         client = FreesoundClient(
@@ -529,7 +507,6 @@ class TestFreesoundOAuth2:
             mock_refresh.assert_called_once()
             assert result == "new_token"
 
-    @pytest.mark.asyncio
     async def test_get_valid_oauth2_token_refresh_fails(self):
         """Test returns None when token refresh fails."""
         client = FreesoundClient(
@@ -569,7 +546,6 @@ class TestFreesoundOAuth2:
 class TestFreesoundDownloads:
     """Test download methods for OAuth2 and preview downloads."""
 
-    @pytest.mark.asyncio
     async def test_download_full_sound_oauth2_success_with_attribution(
         self, mock_aioresponses, tmp_path
     ):
@@ -626,7 +602,6 @@ class TestFreesoundDownloads:
         assert attribution["id"] == str(sound_id)
         assert "path" in attribution
 
-    @pytest.mark.asyncio
     async def test_download_full_sound_oauth2_no_token(self, tmp_path):
         """Test OAuth2 download fails gracefully without valid token."""
         client = FreesoundClient(
@@ -641,7 +616,6 @@ class TestFreesoundDownloads:
 
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_download_full_sound_oauth2_http_error(
         self, mock_aioresponses, tmp_path
     ):
@@ -669,7 +643,6 @@ class TestFreesoundDownloads:
 
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_download_full_sound_oauth2_timeout(
         self, mock_aioresponses, tmp_path
     ):
@@ -698,7 +671,6 @@ class TestFreesoundDownloads:
 
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_download_full_sound_oauth2_incomplete_attribution(
         self, mock_aioresponses, tmp_path
     ):
@@ -737,7 +709,6 @@ class TestFreesoundDownloads:
         assert attribution["license"] == "Unknown"
         assert attribution["url"] == f"https://freesound.org/s/{sound_id}/"
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_hq_quality(self, mock_aioresponses, tmp_path):
         """Test preview download uses HQ preview URL when available."""
         client = FreesoundClient(FREESOUND_API_KEY="test_key")
@@ -781,7 +752,6 @@ class TestFreesoundDownloads:
         assert attribution["name"] == "Test Preview Sound"
         assert attribution["author"] == "TestUser"
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_fallback_lq(
         self, mock_aioresponses, tmp_path
     ):
@@ -817,7 +787,6 @@ class TestFreesoundDownloads:
         file_path, attribution = result
         assert file_path.exists()
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_no_api_key(self, tmp_path):
         """Test preview download fails without API key."""
         client = FreesoundClient()  # No API key
@@ -832,7 +801,6 @@ class TestFreesoundDownloads:
 
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_download_sound_preview_no_preview_urls(self, tmp_path):
         """Test preview download handles missing preview URLs."""
         client = FreesoundClient(FREESOUND_API_KEY="test_key")
@@ -851,7 +819,6 @@ class TestFreesoundDownloads:
 
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_download_filename_sanitization(self, mock_aioresponses, tmp_path):
         """Test filename sanitization for special characters."""
         client = FreesoundClient(FREESOUND_API_KEY="test_key")
@@ -886,7 +853,6 @@ class TestFreesoundDownloads:
         assert "*" not in file_path.name
         assert "?" not in file_path.name
 
-    @pytest.mark.asyncio
     async def test_download_preview_attribution_validation(
         self, mock_aioresponses, tmp_path
     ):

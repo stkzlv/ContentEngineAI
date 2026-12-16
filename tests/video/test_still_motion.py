@@ -71,7 +71,6 @@ def test_the_shipped_config_turns_still_motion_on() -> None:
 
 
 @pytest.mark.req("REQ-VID-010")
-@pytest.mark.asyncio
 async def test_every_still_moves_and_the_moves_vary(tmp_path: Path) -> None:
     parts = await _chain(tmp_path, StillMotionSettings(enabled=True))
 
@@ -95,7 +94,6 @@ async def test_every_still_moves_and_the_moves_vary(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-VID-010")
-@pytest.mark.asyncio
 async def test_off_renders_the_plain_scale(tmp_path: Path) -> None:
     with patch(
         "src.video.assembler.visual_builder._build_still_motion_scale"
@@ -111,7 +109,6 @@ async def test_off_renders_the_plain_scale(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-VID-010")
-@pytest.mark.asyncio
 async def test_the_first_image_keeps_its_settle_zoom(tmp_path: Path) -> None:
     parts = await _chain(tmp_path, StillMotionSettings(enabled=True), pre_motion=True)
 
@@ -125,7 +122,6 @@ async def test_the_first_image_keeps_its_settle_zoom(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-VID-169")
-@pytest.mark.asyncio
 async def test_a_static_first_image_holds_still(tmp_path: Path) -> None:
     parts = await _chain(
         tmp_path,

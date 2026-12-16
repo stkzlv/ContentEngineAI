@@ -182,7 +182,6 @@ async def _sweep(tmp_path: Path, analytics_side_effect) -> None:
 
 
 @pytest.mark.req("REQ-PUB-084")
-@pytest.mark.asyncio
 async def test_the_sweep_stores_each_posts_platform_metrics(tmp_path: Path) -> None:
     await _sweep(tmp_path, [{"platformAnalytics": PLATFORM_ANALYTICS}])
 
@@ -190,7 +189,6 @@ async def test_the_sweep_stores_each_posts_platform_metrics(tmp_path: Path) -> N
     assert stored["instagram"]["igReelsAvgWatchTime"] == 4330
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "error",
     [

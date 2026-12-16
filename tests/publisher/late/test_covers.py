@@ -102,7 +102,6 @@ def _cover_keys(entry: dict) -> list[str]:
     return [k for k in keys if any(w in k for w in COVER_WORDS)]
 
 
-@pytest.mark.asyncio
 class TestEachPlatformGetsItsCover:
     @pytest.mark.req("REQ-PUB-154")
     @pytest.mark.req("REQ-PUB-155")
@@ -171,7 +170,6 @@ class TestEachPlatformGetsItsCover:
         assert sdk.uploads == [VIDEO_NAME]
 
 
-@pytest.mark.asyncio
 @pytest.mark.req("REQ-PUB-158")
 class TestOnePostPerPlatform:
     """The per-platform mode posts one video several times."""
@@ -211,7 +209,6 @@ class TestOnePostPerPlatform:
         )
 
 
-@pytest.mark.asyncio
 @pytest.mark.req("REQ-PUB-159")
 class TestNoCoverStillPublishes:
     async def _publish(self, sdk, video, caplog):
@@ -329,7 +326,6 @@ def _assert_covered(posts: list[dict], video: Path) -> None:
     assert entries["tiktok"]["platformSpecificData"]["videoCoverTimestampMs"] == 750
 
 
-@pytest.mark.asyncio
 @pytest.mark.req("REQ-PUB-158")
 class TestEveryPublishPath:
     """`single`, the batch and the pipeline phase post through

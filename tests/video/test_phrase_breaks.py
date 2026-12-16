@@ -41,7 +41,6 @@ def _greedy(words: list[str], max_chars: int, min_chars: int) -> list[int]:
     return ends
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-157")
 class TestWhereASegmentEnds:
     def test_a_clause_starts_on_its_conjunction(self) -> None:
@@ -224,7 +223,6 @@ def _build(monkeypatch, tmp_path: Path, splitters: list, **settings) -> list:
     return result
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-157")
 class TestTheSwitch:
     def test_on_swaps_the_char_splitter_and_keeps_its_limits(
@@ -266,7 +264,6 @@ class TestTheSwitch:
         assert PycapsSettings(**raw["subtitle_settings"]["pycaps"]).phrase_breaks
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-157")
 class TestAgainstTheRealLibrary:
     @pytest.fixture

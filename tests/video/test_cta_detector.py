@@ -9,7 +9,6 @@ from src.video.cta_detector import (
 )
 
 
-@pytest.mark.unit
 class TestCTAKeywordDetection:
     """Test CTA keyword detection."""
 
@@ -38,7 +37,6 @@ class TestCTAKeywordDetection:
         assert not contains_cta_keyword("This is a great product", ["link", "bio"])
 
 
-@pytest.mark.unit
 class TestTimingWindowMerge:
     """Test timing window merging."""
 
@@ -81,7 +79,6 @@ class TestTimingWindowMerge:
         assert merged[0] == (5.0, 10.0)
 
 
-@pytest.mark.unit
 class TestCTATimingDetection:
     """Test CTA timing window detection."""
 

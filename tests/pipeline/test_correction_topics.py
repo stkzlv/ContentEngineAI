@@ -184,7 +184,6 @@ def _write_record(outputs: Path) -> str:
 
 @pytest.mark.req("REQ-PUB-166")
 class TestTheFirstComment:
-    @pytest.mark.asyncio
     async def test_it_links_the_original_post_per_platform(self, tmp_path) -> None:
         from src.publisher.product_registry import RegistryEntry, save_registry
 
@@ -216,7 +215,6 @@ class TestTheFirstComment:
         assert instagram == f"Corrects: {TITLE}"
         publisher.get_post_platforms.assert_awaited_once_with("p1")
 
-    @pytest.mark.asyncio
     async def test_any_other_record_gets_no_links(self, tmp_path) -> None:
         (tmp_path / "B0TEST0002").mkdir()
         (tmp_path / "B0TEST0002" / "data.json").write_text(json.dumps({"title": "x"}))
@@ -247,7 +245,6 @@ class TestTheFirstComment:
 
 
 @pytest.mark.req("REQ-PUB-166")
-@pytest.mark.asyncio
 async def test_the_provider_leg_carries_its_post_url() -> None:
     from unittest.mock import patch
 
@@ -283,7 +280,6 @@ async def test_the_provider_leg_carries_its_post_url() -> None:
 
 
 @pytest.mark.req("REQ-CNT-175")
-@pytest.mark.asyncio
 async def test_a_correction_keeps_to_its_figures_and_asks_nothing() -> None:
     from tests.ai.test_commentary_checks import _generate, _take
 
@@ -302,7 +298,6 @@ LINKS = {"youtube": (TITLE, "https://youtu.be/x")}
 
 
 @pytest.mark.req("REQ-PUB-166")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("platform_specific", [False, True])
 async def test_each_publish_mode_passes_the_links(
     tmp_path: Path, platform_specific: bool
@@ -342,7 +337,6 @@ async def test_each_publish_mode_passes_the_links(
 
 
 @pytest.mark.req("REQ-PUB-166")
-@pytest.mark.asyncio
 async def test_the_schedule_passes_the_links(tmp_path: Path) -> None:
     from datetime import UTC, datetime
     from unittest.mock import patch

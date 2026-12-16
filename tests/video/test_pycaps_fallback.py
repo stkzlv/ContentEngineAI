@@ -89,7 +89,6 @@ async def _run_generate_step(
     return ctx, captured
 
 
-@pytest.mark.unit
 class TestFallbackDrivesTheRealStep:
     """Drives `step_generate_subtitles` with pycaps reported unavailable."""
 
@@ -140,7 +139,6 @@ class TestFallbackDrivesTheRealStep:
         assert captured["engine"] == "ffmpeg"
 
 
-@pytest.mark.unit
 class TestAvailabilityProbe:
     def test_the_probe_answers_for_this_environment(self):
         """Whichever way it answers, it must not raise.
@@ -151,7 +149,6 @@ class TestAvailabilityProbe:
         assert isinstance(is_pycaps_available(), bool)
 
 
-@pytest.mark.unit
 class TestFallbackPolicyWiring:
     """The three policies are distinct outcomes, not shades of one.
 
@@ -206,7 +203,6 @@ class TestFallbackPolicyWiring:
         assert cfg["subtitle_settings"]["subtitle_engine"] == "pycaps"
 
 
-@pytest.mark.unit
 class TestBurnStepHonoursTheFallback:
     """The burn step recomputed the engine from config.
 
@@ -317,7 +313,6 @@ class TestBurnStepHonoursTheFallback:
             await self._run_burn(monkeypatch, tmp_path, {}, available=True)
 
 
-@pytest.mark.unit
 class TestExplicitEngineOverridesTheDict:
     """The generator must act on the passed engine, not the dict's copy.
 

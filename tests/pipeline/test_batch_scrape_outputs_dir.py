@@ -36,10 +36,8 @@ class _RecordingScraper:
         return [{"input": i, "products": [], "skipped_asins": []} for i in inputs]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-OPS-031")
 class TestTheBatchScrapesIntoItsOutputsRoot:
-    @pytest.mark.asyncio
     async def test_the_scraper_is_given_the_batch_root(self, tmp_path, monkeypatch):
         _RecordingScraper.built = []
         monkeypatch.setattr(

@@ -32,7 +32,6 @@ def mock_config():
     return config
 
 
-@pytest.mark.asyncio
 class TestSequentialStrategy:
     async def test_no_media(self, mock_inspector, mock_config):
         strategy = SequentialStrategy(mock_inspector, mock_config, "test_prod")
@@ -102,7 +101,6 @@ class TestSequentialStrategy:
         assert "last trimmed" in info
 
 
-@pytest.mark.asyncio
 class TestSingleBestStrategy:
     async def test_no_videos_fallback(self, mock_inspector, mock_config):
         strategy = SingleBestStrategy(mock_inspector, mock_config, "test_prod")
@@ -144,7 +142,6 @@ class TestSingleBestStrategy:
         assert timed_visuals[2][1] == 2.0
 
 
-@pytest.mark.asyncio
 class TestMixedMediaStrategy:
     async def test_no_videos(self, mock_inspector, mock_config):
         strategy = MixedMediaStrategy(mock_inspector, mock_config, "test_prod")
@@ -187,7 +184,6 @@ class TestMixedMediaStrategy:
         assert timed_visuals[3][2] is False
 
 
-@pytest.mark.asyncio
 class TestVideoFirstFallbackStrategy:
     async def test_no_videos(self, mock_inspector, mock_config):
         strategy = VideoFirstFallbackStrategy(mock_inspector, mock_config, "test_prod")

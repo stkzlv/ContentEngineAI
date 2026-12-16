@@ -15,8 +15,6 @@ from src.video.producer.utils import (
     select_profile_for_product,
 )
 
-pytestmark = pytest.mark.unit
-
 
 @pytest.fixture
 def mock_config():

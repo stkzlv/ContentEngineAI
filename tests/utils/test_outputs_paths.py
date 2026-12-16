@@ -33,19 +33,16 @@ from src.utils.outputs_paths import (
 class TestGetProjectRoot:
     """Tests for get_project_root()."""
 
-    @pytest.mark.unit
     def test_returns_path_object(self):
         """Test that get_project_root returns a Path object."""
         result = get_project_root()
         assert isinstance(result, Path)
 
-    @pytest.mark.unit
     def test_returns_resolved_path(self):
         """Test that returned path is resolved (absolute)."""
         result = get_project_root()
         assert result.is_absolute()
 
-    @pytest.mark.unit
     def test_path_exists(self):
         """Test that returned project root exists."""
         result = get_project_root()
@@ -55,7 +52,6 @@ class TestGetProjectRoot:
 class TestGetOutputsRoot:
     """Tests for get_outputs_root()."""
 
-    @pytest.mark.unit
     def test_default_outputs_dir(self):
         """Test default outputs directory name is 'outputs'."""
         with (
@@ -68,7 +64,6 @@ class TestGetOutputsRoot:
             assert result.name == "outputs"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_custom_outputs_dir(self):
         """Test custom outputs directory name."""
         with (
@@ -81,7 +76,6 @@ class TestGetOutputsRoot:
             assert result.name == "custom_outputs"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_creates_directory_if_not_exists(self):
         """Test that directory is created if it doesn't exist."""
         with (
@@ -99,7 +93,6 @@ class TestGetOutputsRoot:
 class TestGetProductDirectory:
     """Tests for get_product_directory()."""
 
-    @pytest.mark.unit
     def test_creates_product_directory(self):
         """Test product directory is created."""
         with (
@@ -113,7 +106,6 @@ class TestGetProductDirectory:
             assert result.exists()
             assert result.parent.name == "outputs"
 
-    @pytest.mark.unit
     def test_with_custom_outputs_dir(self):
         """Test product directory with custom outputs dir."""
         with (
@@ -131,7 +123,6 @@ class TestGetProductDirectory:
 class TestGetGlobalDirectory:
     """Tests for get_global_directory()."""
 
-    @pytest.mark.unit
     def test_creates_global_directory(self):
         """Test global directory is created."""
         with (
@@ -148,7 +139,6 @@ class TestGetGlobalDirectory:
 class TestGlobalDirectoryGetters:
     """Tests for cache, logs, reports, temp, and performance_history getters."""
 
-    @pytest.mark.unit
     def test_get_cache_directory(self):
         """Test get_cache_directory returns correct path."""
         with (
@@ -161,7 +151,6 @@ class TestGlobalDirectoryGetters:
             assert result.name == "cache"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_get_logs_directory(self):
         """Test get_logs_directory returns correct path."""
         with (
@@ -174,7 +163,6 @@ class TestGlobalDirectoryGetters:
             assert result.name == "logs"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_get_reports_directory(self):
         """Test get_reports_directory returns correct path."""
         with (
@@ -187,7 +175,6 @@ class TestGlobalDirectoryGetters:
             assert result.name == "reports"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_get_temp_directory(self):
         """Test get_temp_directory returns correct path."""
         with (
@@ -200,7 +187,6 @@ class TestGlobalDirectoryGetters:
             assert result.name == "temp"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_get_botasaurus_cache_directory(self):
         """Test get_botasaurus_cache_directory returns correct nested path."""
         with (
@@ -218,7 +204,6 @@ class TestGlobalDirectoryGetters:
 class TestProductSubdirectoryGetters:
     """Tests for product-specific subdirectory getters."""
 
-    @pytest.mark.unit
     def test_get_product_images_directory(self):
         """Test get_product_images_directory creates images subdir."""
         with (
@@ -232,7 +217,6 @@ class TestProductSubdirectoryGetters:
             assert result.parent.name == "B0IMG12345"
             assert result.exists()
 
-    @pytest.mark.unit
     def test_get_product_videos_directory(self):
         """Test get_product_videos_directory creates videos subdir."""
         with (
@@ -250,7 +234,6 @@ class TestProductSubdirectoryGetters:
 class TestEnsureOutputsStructure:
     """Tests for ensure_outputs_structure()."""
 
-    @pytest.mark.unit
     def test_creates_all_global_directories(self):
         """Test that all global directories are created."""
         with (
@@ -271,7 +254,6 @@ class TestEnsureOutputsStructure:
 class TestCustomOutputsDirParameter:
     """Tests for custom_outputs_dir parameter across functions."""
 
-    @pytest.mark.unit
     def test_all_functions_support_custom_dir(self):
         """Test that all path functions support custom_outputs_dir."""
         with (

@@ -38,7 +38,6 @@ def _write_product(outputs_dir, product_id, **extra):
     return d
 
 
-@pytest.mark.unit
 class TestArmIsRecorded:
     def test_a_topic_record_is_labelled_topic(self, tmp_path):
         _write_product(
@@ -83,7 +82,6 @@ class TestArmIsRecorded:
         assert entries[0].content_format == CONTENT_FORMAT_TOPIC
 
 
-@pytest.mark.unit
 class TestRegistryPersistence:
     def test_the_csv_header_follows_the_dataclass(self, tmp_path):
         """It used to be a hand-written list.
@@ -136,7 +134,6 @@ class TestRegistryPersistence:
         assert entries[0].content_format == ""
 
 
-@pytest.mark.unit
 class TestSummary:
     def test_counts_each_arm(self):
         entries = [

@@ -115,7 +115,6 @@ def _script(body: str) -> str:
 
 
 @pytest.mark.req("REQ-CNT-053")
-@pytest.mark.asyncio
 async def test_a_tell_is_retried_when_on_and_accepted_when_off() -> None:
     tell = _script("It's not a bug, it's a setting.")
     clean = _script("The fix is one setting.")
@@ -128,7 +127,6 @@ async def test_a_tell_is_retried_when_on_and_accepted_when_off() -> None:
 
 
 @pytest.mark.req("REQ-CNT-053")
-@pytest.mark.asyncio
 async def test_a_script_failing_only_the_lint_ships_as_a_last_resort() -> None:
     tell = _script("It's not a bug, it's a setting.")
 
@@ -138,7 +136,6 @@ async def test_a_script_failing_only_the_lint_ships_as_a_last_resort() -> None:
 
 
 @pytest.mark.req("REQ-CNT-053")
-@pytest.mark.asyncio
 async def test_the_lint_last_resort_beats_a_script_missing_its_cta() -> None:
     no_cta = "Open the settings and turn the switch off. " * 9
     tell = _script("It's not a bug, it's a setting.")
@@ -150,7 +147,6 @@ async def test_the_lint_last_resort_beats_a_script_missing_its_cta() -> None:
 
 
 @pytest.mark.req("REQ-CNT-053")
-@pytest.mark.asyncio
 async def test_a_tutorial_is_not_held_to_the_duration_cap() -> None:
     from src.ai.step_list import Step, StepList
 
@@ -184,7 +180,6 @@ async def _prompt(lint_on: bool, step_list=None) -> str:
 
 
 @pytest.mark.req("REQ-CNT-053")
-@pytest.mark.asyncio
 async def test_the_prompt_states_the_lint_limits_only_when_on() -> None:
     from src.ai.step_list import Step, StepList
 

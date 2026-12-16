@@ -22,14 +22,11 @@ class TestStockMediaFetcher:
             api_settings=mock_config.api_settings,
         )
 
-    @pytest.mark.unit
     def test_initialization(self, stock_media_fetcher: StockMediaFetcher):
         """Test that StockMediaFetcher initializes correctly."""
         assert stock_media_fetcher is not None
         assert hasattr(stock_media_fetcher, "fetch_and_download_stock")
 
-    @pytest.mark.asyncio
-    @pytest.mark.integration
     async def test_fetch_and_download_stock_basic(
         self, stock_media_fetcher: StockMediaFetcher, temp_dir: Path
     ):

@@ -21,13 +21,11 @@ def _bundled() -> dict:
     return raw
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-162")
 def test_the_ffmpeg_pulse_stays_within_the_limit() -> None:
     assert _bundled()["subtitle_effects"]["pulse_scale_max"] <= MAX_SCALE * 100
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-162")
 def test_no_pool_template_scales_a_word_past_the_limit() -> None:
     pytest.importorskip(

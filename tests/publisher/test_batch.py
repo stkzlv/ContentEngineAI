@@ -195,7 +195,6 @@ class TestVideoDiscovery:
 class TestBatchPublishing:
     """Test batch publishing operations."""
 
-    @pytest.mark.asyncio
     async def test_publish_batch_empty_directory(
         self, mock_publisher, empty_outputs_dir
     ):
@@ -209,7 +208,6 @@ class TestBatchPublishing:
         assert summary.failed == 0
         assert summary.skipped == 0
 
-    @pytest.mark.asyncio
     async def test_publish_batch_success(self, mock_publisher, outputs_dir):
         """Test successful batch publishing."""
         batch = BatchPublisher(
@@ -234,7 +232,6 @@ class TestBatchPublishing:
         assert mock_publisher.upload_media.call_count == 3
         assert mock_publisher.publish.call_count == 3
 
-    @pytest.mark.asyncio
     async def test_publish_batch_with_failures(self, mock_publisher, outputs_dir):
         """Test batch publishing with some failures."""
         # Make first publish fail
@@ -274,7 +271,6 @@ class TestBatchPublishing:
         assert summary.failed >= 1
         assert len(summary.errors) >= 1
 
-    @pytest.mark.asyncio
     async def test_publish_batch_fail_fast(self, mock_publisher, outputs_dir):
         """Test fail-fast mode stops on first failure."""
         # Make first publish fail
@@ -300,7 +296,6 @@ class TestBatchPublishing:
         # Not all videos should be attempted
         assert mock_publisher.upload_media.call_count == 1
 
-    @pytest.mark.asyncio
     async def test_publish_batch_skips_missing_metadata(
         self, mock_publisher, outputs_dir
     ):
@@ -433,7 +428,6 @@ class TestCleanupIntegration:
         args.debug = False
         return args
 
-    @pytest.mark.asyncio
     async def test_cleanup_runs_after_successful_batch(
         self, mock_publisher, mock_config, mock_args, outputs_dir
     ):
@@ -467,7 +461,6 @@ class TestCleanupIntegration:
             mock_cleanup_class.assert_called_once()
             mock_cleanup_instance.cleanup_all.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_no_cleanup_flag_prevents_cleanup(
         self, mock_publisher, mock_config, mock_args, outputs_dir
     ):
@@ -496,7 +489,6 @@ class TestCleanupIntegration:
 
             mock_cleanup_class.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_cleanup_disabled_in_config_skips_cleanup(
         self, mock_publisher, mock_config, mock_args, outputs_dir
     ):
@@ -525,7 +517,6 @@ class TestCleanupIntegration:
 
             mock_cleanup_class.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_cleanup_skipped_when_no_successful_publishes(
         self, mock_publisher, mock_config, mock_args, outputs_dir
     ):
@@ -552,7 +543,6 @@ class TestCleanupIntegration:
 
             mock_cleanup_class.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_cleanup_failure_does_not_fail_batch(
         self, mock_publisher, mock_config, mock_args, outputs_dir
     ):
@@ -591,7 +581,6 @@ class TestCleanupIntegration:
 class TestStaggerDelay:
     """Test staggered delay between posts."""
 
-    @pytest.mark.asyncio
     async def test_stagger_delay_applied(self, mock_publisher, outputs_dir):
         """Test that stagger delay is applied between videos."""
         batch = BatchPublisher(
@@ -615,7 +604,6 @@ class TestStaggerDelay:
         # Sleep should be called between videos (n-1 times for n videos)
         assert mock_sleep.call_count == 2  # 3 videos, 2 delays
 
-    @pytest.mark.asyncio
     async def test_no_stagger_delay_after_last_video(self, mock_publisher, outputs_dir):
         """Test that no delay is applied after the last video."""
         # Create directory with single video
@@ -655,7 +643,6 @@ class TestBatchCarriesTheDisclosureDecision:
     render declares commercial content to TikTok again with nothing failing.
     """
 
-    @pytest.mark.asyncio
     async def test_a_topic_render_does_not_declare_commercial_content(
         self, mock_publisher, outputs_dir
     ):
@@ -679,7 +666,6 @@ class TestBatchCarriesTheDisclosureDecision:
         for call in mock_publisher.publish.call_args_list:
             assert call.kwargs["carries_affiliate_content"] is False
 
-    @pytest.mark.asyncio
     async def test_an_affiliate_render_still_discloses(
         self, mock_publisher, outputs_dir
     ):
@@ -703,7 +689,6 @@ class TestBatchCarriesTheDisclosureDecision:
         for call in mock_publisher.publish.call_args_list:
             assert call.kwargs["carries_affiliate_content"] is True
 
-    @pytest.mark.asyncio
     async def test_the_rate_limit_retry_carries_it_too(
         self, mock_publisher, outputs_dir
     ):

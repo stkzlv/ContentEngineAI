@@ -161,7 +161,6 @@ def _product():
 
 
 @pytest.mark.req("REQ-VID-121", "REQ-CNT-146")
-@pytest.mark.asyncio
 async def test_the_script_is_written_from_the_steps() -> None:
     from src.ai import script_generator
 
@@ -190,7 +189,6 @@ async def test_the_script_is_written_from_the_steps() -> None:
     assert script is not None
 
 
-@pytest.mark.asyncio
 async def test_a_short_draft_is_retried_then_used_as_a_last_resort() -> None:
     from src.ai import script_generator
 
@@ -228,7 +226,6 @@ def _ctx(tmp_path: Path, enabled: bool, topic: bool = True) -> SimpleNamespace:
 
 
 @pytest.mark.req("REQ-VID-121", "REQ-VID-122")
-@pytest.mark.asyncio
 async def test_the_step_records_the_list_or_drops_the_topic(tmp_path: Path) -> None:
     from src.video.producer import steps
     from src.video.producer.context import InsufficientMediaError
@@ -271,7 +268,6 @@ def test_the_script_step_builds_the_list_and_passes_it_on() -> None:
     )
 
 
-@pytest.mark.asyncio
 async def test_a_short_draft_without_its_cta_is_not_the_cta_fallback() -> None:
     from src.ai import script_generator
 
@@ -310,7 +306,6 @@ def test_an_empty_step_drops_the_topic_like_an_unsourced_one() -> None:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_a_one_step_script_may_be_shorter_than_the_general_floor() -> None:
     from src.ai import script_generator
 
@@ -336,7 +331,6 @@ async def test_a_one_step_script_may_be_shorter_than_the_general_floor() -> None
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_a_one_step_draft_inside_the_tolerance_is_accepted() -> None:
     from src.ai import script_generator
 

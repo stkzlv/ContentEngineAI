@@ -73,7 +73,6 @@ def outputs(tmp_path: Path) -> Path:
 
 
 @pytest.mark.req("REQ-BAT-057")
-@pytest.mark.asyncio
 async def test_a_random_batch_draws_from_the_yaml_pool(outputs: Path) -> None:
     config = load_video_config_modular()
     config.batch.profile_pool = ["slideshow_images2"]
@@ -103,7 +102,6 @@ async def test_a_random_batch_draws_from_the_yaml_pool(outputs: Path) -> None:
 
 
 @pytest.mark.req("REQ-BAT-058")
-@pytest.mark.asyncio
 async def test_a_yaml_pool_naming_a_missing_profile_stops_the_batch(
     outputs: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

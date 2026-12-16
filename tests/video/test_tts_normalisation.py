@@ -84,7 +84,6 @@ async def _voice(tmp_path: Path, settings: TTSNormalisationSettings) -> str:
 
 
 @pytest.mark.req("REQ-CNT-076")
-@pytest.mark.asyncio
 async def test_the_voice_gets_the_spoken_form_and_the_script_keeps_its_own(
     tmp_path: Path,
 ) -> None:
@@ -94,7 +93,6 @@ async def test_the_voice_gets_the_spoken_form_and_the_script_keeps_its_own(
     assert "A two three three seven" in sent
 
 
-@pytest.mark.asyncio
 async def test_off_sends_todays_text(tmp_path: Path) -> None:
     sent = await _voice(tmp_path, TTSNormalisationSettings())
 

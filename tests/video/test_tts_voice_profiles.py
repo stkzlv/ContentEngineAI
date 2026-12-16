@@ -255,21 +255,18 @@ class TestMarkupRules:
 class TestGenerateSpeechRouting:
     """Tests for generate_speech profile routing and metadata capture."""
 
-    @pytest.mark.asyncio
     async def test_empty_text_returns_none(self):
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES)
         mgr = TTSManager(cfg, {})
         result = await mgr.generate_speech("", Path("/tmp/out.wav"))  # noqa: S108
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_whitespace_text_returns_none(self):
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES)
         mgr = TTSManager(cfg, {})
         result = await mgr.generate_speech("   \n  ", Path("/tmp/out.wav"))  # noqa: S108
         assert result is None
 
-    @pytest.mark.asyncio
     async def test_gemini_profile_tries_gemini_first(self):
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES, pool=["warm"])
         mgr = TTSManager(cfg, {}, product_id="B0TEST")
@@ -286,7 +283,6 @@ class TestGenerateSpeechRouting:
             assert mgr.selected_profile_name == "warm"
             assert mgr.selected_voice_name == "Kore"
 
-    @pytest.mark.asyncio
     async def test_gemini_failure_falls_back_to_google_cloud(self):
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES, pool=["warm"])
         mgr = TTSManager(cfg, {}, product_id="B0TEST")
@@ -308,7 +304,6 @@ class TestGenerateSpeechRouting:
             assert result == fake_path
             assert mgr.selected_voice_name == "en-US-Chirp3-HD-Achird"
 
-    @pytest.mark.asyncio
     async def test_google_cloud_profile_skips_gemini(self):
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES, pool=["chirp"])
         mgr = TTSManager(cfg, {}, product_id="B0TEST")
@@ -330,7 +325,6 @@ class TestGenerateSpeechRouting:
             mock_gc.assert_called_once()
             assert mgr.selected_profile_name == "chirp"
 
-    @pytest.mark.asyncio
     async def test_markup_stripped_on_fallback(self):
         """When Gemini fails and fallback to google_cloud, markup should be stripped."""
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES, pool=["warm"])
@@ -355,7 +349,6 @@ class TestGenerateSpeechRouting:
             text_arg = call_args[0][0]  # first positional arg is text
             assert "[short pause]" not in text_arg
 
-    @pytest.mark.asyncio
     async def test_no_providers_returns_none(self):
         cfg = _make_tts_config(profiles=SAMPLE_PROFILES, pool=["chirp"])
         cfg.provider_order = []
@@ -398,7 +391,6 @@ class TestGenerateGeminiSpeechErrors:
         v.language_codes = ["en-US"]
         return v
 
-    @pytest.mark.asyncio
     async def test_empty_gemini_voice_catalog_returns_none(self, tmp_path):
         """All voices have hyphens in their names → Gemini filter yields []."""
         from src.video import tts as tts_module
@@ -425,7 +417,6 @@ class TestGenerateGeminiSpeechErrors:
         assert result == (None, None)
         assert not out_path.exists()
 
-    @pytest.mark.asyncio
     async def test_no_matching_voice_returns_none(self, tmp_path):
         """Gemini voice list non-empty but filter returns None."""
         from src.video import tts as tts_module
@@ -449,7 +440,6 @@ class TestGenerateGeminiSpeechErrors:
         assert result == (None, None)
         assert not out_path.exists()
 
-    @pytest.mark.asyncio
     async def test_google_api_error_exhausts_retries(self, tmp_path):
         """GoogleAPIError on every attempt → (None, None) after retries."""
         from src.video import tts as tts_module
@@ -483,7 +473,6 @@ class TestGenerateGeminiSpeechErrors:
         assert result == (None, None)
         assert not out_path.exists()
 
-    @pytest.mark.asyncio
     async def test_timeout_exhausts_retries(self, tmp_path):
         """asyncio.wait_for timeout on every attempt → (None, None).
 
@@ -522,7 +511,6 @@ class TestGenerateGeminiSpeechErrors:
         assert result == (None, None)
         assert not out_path.exists()
 
-    @pytest.mark.asyncio
     async def test_default_credentials_error_breaks_immediately(self, tmp_path):
         """DefaultCredentialsError is non-retryable: break after first attempt."""
         from src.video import tts as tts_module
@@ -556,7 +544,6 @@ class TestGenerateGeminiSpeechErrors:
         mock_sleep.assert_not_called()
         assert result == (None, None)
 
-    @pytest.mark.asyncio
     async def test_generic_exception_exhausts_retries(self, tmp_path):
         """Catch-all Exception branch also retries up to the configured limit."""
         from src.video import tts as tts_module

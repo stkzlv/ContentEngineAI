@@ -27,7 +27,7 @@ from src.scraper.base.throttle import (
 )
 from src.scraper.config_models import ScraperConfig
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-SCR-044", "REQ-SCR-046")]
+pytestmark = pytest.mark.req("REQ-SCR-044", "REQ-SCR-046")
 
 
 def _tracker(**kwargs) -> ThrottleTracker:
@@ -1055,7 +1055,7 @@ class TestThePaginationGate:
         scraper._scrape_single_pass = single_pass  # type: ignore[method-assign,assignment]
         return scraper
 
-    def test_a_retryable_input_keeps_paginating(self) -> None:
+    def test_a_retryable_input_keeps_paginating(self, instant_sleep) -> None:
         """One error page and a wait is not a reason to stop."""
         scraper = self._scraper(lambda page: [], max_attempts=6)
         scraper.throttle.record_error_page("usb hub")

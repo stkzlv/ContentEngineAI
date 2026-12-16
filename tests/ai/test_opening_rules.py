@@ -105,7 +105,6 @@ def test_a_bad_pattern_fails_validation() -> None:
 
 
 @pytest.mark.req("REQ-CNT-187")
-@pytest.mark.asyncio
 async def test_a_self_introduction_is_retried() -> None:
     greeting, clean = _script("Hey, my name is Sam."), _script("This stand tilts.")
     out, call = await _generate([greeting, clean], PATTERNS)
@@ -113,7 +112,6 @@ async def test_a_self_introduction_is_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-187")
-@pytest.mark.asyncio
 async def test_when_every_attempt_introduces_one_ships_as_a_near_miss() -> None:
     greeting = _script("Hey, my name is Sam.")
     out, call = await _generate([greeting], PATTERNS)
@@ -121,7 +119,6 @@ async def test_when_every_attempt_introduces_one_ships_as_a_near_miss() -> None:
 
 
 @pytest.mark.req("REQ-CNT-187")
-@pytest.mark.asyncio
 async def test_without_patterns_a_greeting_ships_first_time() -> None:
     greeting = _script("Hey, my name is Sam.")
     out, call = await _generate([greeting], [])
@@ -141,7 +138,6 @@ def test_the_lint_near_miss_is_kept_before_a_self_introduction() -> None:
 
 
 @pytest.mark.req("REQ-CNT-187")
-@pytest.mark.asyncio
 async def test_the_cta_fallback_prefers_a_draft_that_does_not_greet() -> None:
     body = "The stand tilts back far enough for a video call at a desk. " * 6
     greeting, clean = f"Hey, my name is Sam. {body}", f"This stand tilts. {body}"

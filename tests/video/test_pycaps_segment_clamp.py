@@ -18,7 +18,7 @@ pycaps_common = pytest.importorskip("pycaps.common")
 
 REPO = Path(__file__).resolve().parents[2]
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-VID-171")]
+pytestmark = pytest.mark.req("REQ-VID-171")
 
 
 def _document(*segments: list[tuple[str, float, float]]):

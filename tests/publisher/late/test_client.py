@@ -70,7 +70,6 @@ def mock_late_sdk():
     mock_client.posts.create.return_value = Mock(post=Mock(field_id="post_123"))
     return mock_client
 
-@pytest.mark.asyncio
 async def test_upload_small_file_integration(mock_late_sdk):
     with patch('src.publisher.late.client.Late', return_value=mock_late_sdk):
         publisher = LatePublisher(api_key="test")
@@ -267,7 +266,6 @@ class TestLatePublisherInit:
 class TestLatePublisherAuthenticate:
     """Test LatePublisher authentication."""
 
-    @pytest.mark.asyncio
     async def test_authenticate_success(self):
         """Test successful authentication."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -281,7 +279,6 @@ class TestLatePublisherAuthenticate:
         assert result is True
         publisher.client.accounts.list.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_authenticate_auth_failure_401(self):
         """Test authentication failure with 401 error."""
         publisher = LatePublisher(api_key="sk_test_invalid")
@@ -295,7 +292,6 @@ class TestLatePublisherAuthenticate:
         with pytest.raises(AuthenticationError, match="Invalid or expired API key"):
             await publisher.authenticate()
 
-    @pytest.mark.asyncio
     async def test_authenticate_auth_failure_403(self):
         """Test authentication failure with 403 error."""
         publisher = LatePublisher(api_key="sk_test_invalid")
@@ -318,7 +314,6 @@ class TestLatePublisherAuthenticate:
 class TestLatePublisherGetAccounts:
     """Test LatePublisher get_accounts method."""
 
-    @pytest.mark.asyncio
     async def test_get_accounts_success(self):
         """Test successful account listing."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -342,7 +337,6 @@ class TestLatePublisherGetAccounts:
         assert result[1]["platform"] == "tiktok"
         publisher.client.accounts.list.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_get_accounts_empty(self):
         """Test account listing with no accounts."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -354,7 +348,6 @@ class TestLatePublisherGetAccounts:
 
         assert result == []
 
-    @pytest.mark.asyncio
     async def test_get_accounts_auth_failure(self):
         """Test account listing with authentication failure."""
         publisher = LatePublisher(api_key="sk_test_invalid")
@@ -464,7 +457,6 @@ class TestLatePublisherGetAccounts:
 class TestLatePublisherGetStatus:
     """Test LatePublisher get_status method."""
 
-    @pytest.mark.asyncio
     async def test_get_status_scheduled(self):
         """Test getting status of scheduled post."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -485,7 +477,6 @@ class TestLatePublisherGetStatus:
         assert result["status"] == "scheduled"
         assert "scheduled_time" in result
 
-    @pytest.mark.asyncio
     async def test_get_status_failed(self):
         """Test getting status of failed post."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -506,7 +497,6 @@ class TestLatePublisherGetStatus:
         assert result["status"] == "failed"
         assert "error_message" in result
 
-    @pytest.mark.asyncio
     async def test_get_status_with_timezone_conversion(self):
         """Test getting status with timezone conversion."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -542,7 +532,6 @@ class TestLatePublisherRetryLogic:
     # 3. Backoff timing is better verified through integration tests with real API calls
     # 4. The actual retry logic (max retries, exception handling) is tested by other tests
 
-    @pytest.mark.asyncio
     async def test_retry_extract_retry_after_header(self):
         """Test extraction of Retry-After header."""
         publisher = LatePublisher(api_key="sk_test_abc123", max_retries=2)
@@ -569,7 +558,6 @@ class TestLatePublisherRetryLogic:
         assert result == {"success": True}
         sleep.assert_awaited_once_with(10.0)
 
-    @pytest.mark.asyncio
     async def test_retry_no_retry_on_auth_errors(self):
         """Test that authentication errors (401/403) are not retried."""
         publisher = LatePublisher(api_key="sk_test_invalid", max_retries=3)
@@ -590,7 +578,6 @@ class TestLatePublisherRetryLogic:
         # Should only be called once (no retries)
         assert mock_operation.call_count == 1
 
-    @pytest.mark.asyncio
     async def test_retry_no_retry_on_validation_errors(self):
         """Test that validation errors (400/422) are not retried."""
         publisher = LatePublisher(api_key="sk_test_abc123", max_retries=3)
@@ -611,7 +598,6 @@ class TestLatePublisherRetryLogic:
         # Should only be called once (no retries)
         assert mock_operation.call_count == 1
 
-    @pytest.mark.asyncio
     async def test_retry_max_retries_exceeded(self):
         """Test that operation fails after max retries exceeded."""
         publisher = LatePublisher(api_key="sk_test_abc123", max_retries=2)
@@ -632,7 +618,6 @@ class TestLatePublisherRetryLogic:
         # Should be called max_retries times
         assert mock_operation.call_count == 2
 
-    @pytest.mark.asyncio
     async def test_retry_network_timeout(self):
         """Test retry on network timeout errors."""
         publisher = LatePublisher(api_key="sk_test_abc123", max_retries=2)
@@ -650,7 +635,6 @@ class TestLatePublisherRetryLogic:
         assert result == {"success": True}
         assert mock_operation.call_count == 2
 
-    @pytest.mark.asyncio
     async def test_retry_connection_error(self):
         """Test retry on connection errors."""
         publisher = LatePublisher(api_key="sk_test_abc123", max_retries=2)
@@ -672,7 +656,6 @@ class TestLatePublisherRetryLogic:
 class TestLatePublisherContextManager:
     """Test LatePublisher context manager functionality."""
 
-    @pytest.mark.asyncio
     async def test_context_manager_session_cleanup(self):
         """Test that session is closed when using context manager."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -686,7 +669,6 @@ class TestLatePublisherContextManager:
         # Session should be closed after exiting context
         assert publisher._session is None or publisher._session.closed
 
-    @pytest.mark.asyncio
     async def test_context_manager_with_custom_session(self):
         """Test that custom session is not closed by context manager."""
         mock_session = AsyncMock(spec=aiohttp.ClientSession)
@@ -708,7 +690,6 @@ class TestLatePublisherContextManager:
 class TestLatePublisherDeletePost:
     """Test LatePublisher delete_post() functionality."""
 
-    @pytest.mark.asyncio
     async def test_delete_post_success(self):
         """Test successful post deletion."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -720,7 +701,6 @@ class TestLatePublisherDeletePost:
         assert result is True
         publisher.client.posts.delete.assert_called_once_with("post_123")
 
-    @pytest.mark.asyncio
     async def test_delete_post_not_found_returns_true(self):
         """Test 404 error returns True (post already deleted)."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -734,7 +714,6 @@ class TestLatePublisherDeletePost:
         # 404 should be treated as successful deletion
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_delete_post_auth_error(self):
         """Test 401 error raises AuthenticationError."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -746,7 +725,6 @@ class TestLatePublisherDeletePost:
         with pytest.raises(AuthenticationError):
             await publisher.delete_post("post_123")
 
-    @pytest.mark.asyncio
     async def test_delete_post_other_error_raises_publish_error(self):
         """Test other errors raise PublishError."""
         publisher = LatePublisher(api_key="sk_test_abc123")
@@ -767,7 +745,6 @@ class TestYouTubeShortsGetNoCover:
     """
 
     @pytest.mark.req("REQ-PUB-157")
-    @pytest.mark.asyncio
     async def test_the_created_post_carries_no_cover_for_youtube(self):
         from src.publisher.late.client import LatePublisher
 

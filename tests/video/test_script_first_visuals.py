@@ -30,7 +30,6 @@ SCRAPED = SimpleNamespace(use_scraped_images=True, use_scraped_videos=False)
 SCRAPED_VIDEO = SimpleNamespace(use_scraped_images=False, use_scraped_videos=True)
 
 
-@pytest.mark.unit
 class TestWhichProfilesReorder:
     def test_a_stock_only_profile_draws_from_the_script(self):
         assert draws_visuals_from_script(STOCK_ONLY)
@@ -43,7 +42,6 @@ class TestWhichProfilesReorder:
         assert not draws_visuals_from_script(SCRAPED_VIDEO)
 
 
-@pytest.mark.unit
 class TestStepOrder:
     def test_a_product_profile_keeps_the_stored_order(self):
         assert resolved_step_order(SCRAPED) == VALID_STEPS
@@ -76,7 +74,6 @@ class TestStepOrder:
         assert before == VALID_STEPS
 
 
-@pytest.mark.unit
 class TestSanitizePhrases:
     def test_reads_one_phrase_per_line(self):
         raw = "wifi router on a shelf\nfrustrated person with laptop"
@@ -139,7 +136,6 @@ class TestSanitizePhrases:
         assert sanitize_visual_search_phrases("I cannot help with that.") == []
 
 
-@pytest.mark.unit
 class TestNextShare:
     def test_asks_each_search_for_a_fair_share(self):
         assert next_share(6, 3) == 2
@@ -186,7 +182,6 @@ class _FakeFetcher:
         return [_FakeItem(f"{query}-{i}.jpg") for i in range(image_count)]
 
 
-@pytest.mark.unit
 class TestFetchAcrossQueries:
     async def test_searches_each_phrase_separately(self):
         """Joined into one query string, the phrases collapse onto one shot."""
@@ -313,7 +308,6 @@ def _phrase_ctx(*, script="A script.", stock_only=True, enabled=True, topic="A t
     )
 
 
-@pytest.mark.unit
 class TestPhraseResolutionGates:
     """When the render must NOT ask, and must NOT pay for the asking.
 
@@ -381,7 +375,6 @@ class TestPhraseResolutionGates:
         ]
 
 
-@pytest.mark.unit
 class TestPreloaderGate:
     """The preloader prefetches from title words before the script exists.
 
@@ -402,7 +395,6 @@ class TestPreloaderGate:
         assert _uses_script_visual_phrases(_phrase_ctx(enabled=False)) is False
 
 
-@pytest.mark.unit
 class TestStaleArtifactRemoval:
     """Dropping a step from the state is not enough to make it re-run.
 
@@ -524,7 +516,6 @@ class TestStaleArtifactRemoval:
         )
 
 
-@pytest.mark.unit
 class TestTruncationRemovesBlockingArtifacts:
     """The call site, not just the helper.
 

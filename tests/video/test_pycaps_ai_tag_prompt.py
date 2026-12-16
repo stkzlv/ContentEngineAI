@@ -126,7 +126,6 @@ def _build(monkeypatch, tmp_path: Path, builder: _RecordingBuilder, **settings):
     return builder
 
 
-@pytest.mark.unit
 class TestTheBuildOverridesTheInstruction:
     def test_every_rule_gets_the_configured_recipe(self, monkeypatch, tmp_path):
         """A template may define several rules; leaving one stock tags filler."""
@@ -161,7 +160,6 @@ class TestTheBuildOverridesTheInstruction:
         assert PycapsSettings().ai_tag_prompt_override is None
 
 
-@pytest.mark.unit
 class TestTheBundledConfigCarriesARecipe:
     def test_the_recipe_reaches_the_merged_settings(self):
         from src.video.config import load_video_config_modular

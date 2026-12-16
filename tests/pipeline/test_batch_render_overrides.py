@@ -106,7 +106,6 @@ EXPECTED = {
 
 
 @pytest.mark.req("REQ-BAT-017")
-@pytest.mark.asyncio
 async def test_the_batch_passes_the_overrides_to_the_render(tmp_path: Path) -> None:
     path = tmp_path / "pipeline.yaml"
     path.write_text(

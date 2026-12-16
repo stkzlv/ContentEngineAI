@@ -293,7 +293,6 @@ class TestBasePublisher:
         publisher = ConcretePublisher()
         assert publisher.provider == PublisherProvider.LATE
 
-    @pytest.mark.asyncio
     async def test_concrete_implementation_methods_work(self):
         """Test that concrete implementation methods can be called."""
 

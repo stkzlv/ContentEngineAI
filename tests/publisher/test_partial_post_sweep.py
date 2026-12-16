@@ -18,7 +18,6 @@ def _leg(platform, status, error_message=None, error_category=None):
     }
 
 
-@pytest.mark.asyncio
 async def test_sweep_flags_partial_and_failed_only():
     client = AsyncMock()
     client.list_posts = AsyncMock(
@@ -53,7 +52,6 @@ async def test_sweep_flags_partial_and_failed_only():
     assert part.failed_legs[0].error_category == "platform_rejected"
 
 
-@pytest.mark.asyncio
 async def test_sweep_partial_with_no_failed_leg_still_flagged():
     # A partial post whose legs don't report a failed status still gets flagged
     # on the top-level status, with an empty failed_legs list.
@@ -71,7 +69,6 @@ async def test_sweep_partial_with_no_failed_leg_still_flagged():
     assert results[0].failed_legs == []
 
 
-@pytest.mark.asyncio
 async def test_sweep_respects_limit():
     client = AsyncMock()
     client.list_posts = AsyncMock(
@@ -86,7 +83,6 @@ async def test_sweep_respects_limit():
     assert len(results) == 3  # only the first 3 of 10 swept
 
 
-@pytest.mark.asyncio
 async def test_sweep_empty_when_all_delivered():
     client = AsyncMock()
     client.list_posts = AsyncMock(

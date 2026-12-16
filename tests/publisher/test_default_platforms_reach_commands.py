@@ -16,7 +16,6 @@ from src.publisher.models import Platform
 
 
 @pytest.mark.req("REQ-PUB-117")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("argv", "command"),
     [
@@ -40,7 +39,6 @@ async def test_no_platform_flag_takes_the_configured_platforms(
 
 
 @pytest.mark.req("REQ-PUB-116")
-@pytest.mark.asyncio
 async def test_a_platform_flag_wins_over_the_configured_platforms() -> None:
     config = MagicMock(default_platforms=[Platform.YOUTUBE], active_account=None)
     stub = AsyncMock()

@@ -13,7 +13,6 @@ from src.video.assembler.visual_builder import VisualGeometry
 from src.video.config import VideoConfig
 
 
-@pytest.mark.unit
 class TestVisualGeometry:
     """Unit tests for VisualGeometry dataclass."""
 
@@ -42,7 +41,6 @@ class TestVisualGeometry:
         assert geom.rendered_h < 1920
 
 
-@pytest.mark.unit
 class TestImagePositioning:
     """Unit tests for image positioning calculations."""
 

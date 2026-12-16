@@ -19,7 +19,6 @@ from src.utils.script_sanitizer import sanitize_script
 class TestEnsureDirsExist:
     """Test directory creation utilities."""
 
-    @pytest.mark.unit
     def test_ensure_dirs_exist_file_path(self, temp_dir: Path):
         """Test creating directories for a file path."""
         file_path = temp_dir / "subdir" / "nested" / "file.txt"
@@ -28,7 +27,6 @@ class TestEnsureDirsExist:
         assert file_path.parent.exists()
         assert file_path.parent.is_dir()
 
-    @pytest.mark.unit
     def test_ensure_dirs_exist_directory_path(self, temp_dir: Path):
         """Test creating a directory path."""
         dir_path = temp_dir / "newdir" / "nested"
@@ -63,31 +61,26 @@ class TestEnsureDirsExist:
 class TestSanitizeFilename:
     """Test filename sanitization."""
 
-    @pytest.mark.unit
     def test_sanitize_filename_basic(self):
         """Test basic filename sanitization."""
         result = sanitize_filename("test file.txt")
         assert result == "test_file.txt"
 
-    @pytest.mark.unit
     def test_sanitize_filename_special_chars(self):
         """Test sanitization of special characters."""
         result = sanitize_filename("file@#$%^&*()+.txt")
         assert result == "file@#$%^&_()+.txt"  # Only invalid chars are replaced with _
 
-    @pytest.mark.unit
     def test_sanitize_filename_multiple_dots(self):
         """Test handling of multiple dots."""
         result = sanitize_filename("file..name..txt")
         assert result == "file..name..txt"  # Dots are preserved
 
-    @pytest.mark.unit
     def test_sanitize_filename_empty(self):
         """Test handling empty filename."""
         result = sanitize_filename("")
         assert result == "file"  # Current fallback name
 
-    @pytest.mark.unit
     def test_sanitize_filename_whitespace_only(self):
         """Test handling whitespace-only filename."""
         result = sanitize_filename("   ")
@@ -217,7 +210,6 @@ class TestCleanupTempDirs:
 class TestTakeScreenshot:
     """Test screenshot functionality."""
 
-    @pytest.mark.asyncio
     async def test_take_screenshot(self, temp_dir: Path):
         """Test taking a screenshot."""
         # Mock page object

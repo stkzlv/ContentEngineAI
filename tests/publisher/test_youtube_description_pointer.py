@@ -51,7 +51,6 @@ def _entries(meta: PublishMetadata, product_id: str, *, pointer: bool = True):
     return {name: entry["content"] for name, entry in out.items()}
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 class TestYouTubeEntry:
     def test_a_url_is_removed_and_the_pointer_added(self):
@@ -152,7 +151,6 @@ def _schedule_publisher(pointer: bool = True):
     return publisher, calls
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 class TestTheSchedulerPathsToo:
     """`schedule` builds its captions itself, not through publish_modes."""
@@ -174,7 +172,6 @@ class TestTheSchedulerPathsToo:
             "next_idx": 0,
         }
 
-    @pytest.mark.asyncio
     async def test_per_platform(self, tmp_path):
         from src.publisher.schedule import ScheduleManager
 
@@ -190,7 +187,6 @@ class TestTheSchedulerPathsToo:
         assert "Link in bio." in sent["youtube"]
         assert "Link in bio." not in sent["tiktok"]
 
-    @pytest.mark.asyncio
     async def test_unified(self, tmp_path):
         from src.publisher.schedule import ScheduleManager
 
@@ -206,7 +202,6 @@ class TestTheSchedulerPathsToo:
         assert "Link in bio." in entries["youtube"]["content"]
         assert "Link in bio." not in entries["tiktok"]["content"]
 
-    @pytest.mark.asyncio
     async def test_unified_off_a_pointer_only_description_takes_the_title(
         self, tmp_path
     ):
@@ -233,7 +228,6 @@ class TestTheSchedulerPathsToo:
         assert "bio" not in youtube.lower() and "amzn" not in youtube
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 @pytest.mark.req("REQ-OPS-121")
 def test_the_bundled_config_ships_the_pointer_off(monkeypatch):
@@ -249,7 +243,6 @@ def test_the_bundled_config_ships_the_pointer_off(monkeypatch):
     assert profile_pointer_on() is False
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 @pytest.mark.parametrize(
     "text",
@@ -259,7 +252,6 @@ def test_pointer_phrasings_are_recognised(text):
     assert with_profile_pointer(text) == text
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 @pytest.mark.parametrize(
     ("text", "expected"),
@@ -278,7 +270,6 @@ def test_without_profile_pointer(text, expected):
     assert without_profile_pointer(text) == expected
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 @pytest.mark.parametrize(
     ("value", "expected"),
@@ -301,7 +292,6 @@ def test_the_publisher_reads_the_pointer_as_the_render_does(value, expected):
     assert factory.call_args.kwargs["youtube_profile_pointer"] is expected
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 @pytest.mark.req("REQ-PUB-148")
 @pytest.mark.parametrize("text", ["Link in bio.", "Link in bio: https://amzn.to/abc"])
@@ -311,7 +301,6 @@ def test_off_a_pointer_only_description_becomes_the_title(text):
     assert youtube.description == "Tilted cat bowl"
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 def test_off_unified_tiktok_metadata_takes_youtubes_own_title(tmp_path, monkeypatch):
     # Unified mode may hand YouTube TikTok's metadata, which has no title.

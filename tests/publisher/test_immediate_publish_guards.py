@@ -77,7 +77,6 @@ def immediate(provider: AsyncMock, outputs: Path, **kwargs) -> BatchPublisher:
 
 
 @pytest.mark.req("REQ-PUB-043", "REQ-PUB-057", "REQ-PUB-068")
-@pytest.mark.asyncio
 async def test_an_immediate_post_carries_what_a_scheduled_one_does(
     provider: AsyncMock, outputs: Path
 ) -> None:
@@ -94,7 +93,6 @@ async def test_an_immediate_post_carries_what_a_scheduled_one_does(
 
 
 @pytest.mark.req("REQ-PUB-046")
-@pytest.mark.asyncio
 async def test_a_second_immediate_run_does_not_post_again(
     provider: AsyncMock, outputs: Path
 ) -> None:
@@ -107,7 +105,6 @@ async def test_a_second_immediate_run_does_not_post_again(
 
 
 @pytest.mark.req("REQ-PUB-047")
-@pytest.mark.asyncio
 async def test_force_posts_again(provider: AsyncMock, outputs: Path) -> None:
     await immediate(provider, outputs).publish_batch()
     await immediate(provider, outputs, force=True).publish_batch()
@@ -116,7 +113,6 @@ async def test_force_posts_again(provider: AsyncMock, outputs: Path) -> None:
 
 
 @pytest.mark.req("REQ-PUB-024")
-@pytest.mark.asyncio
 async def test_an_immediate_dry_run_contacts_no_provider(outputs: Path) -> None:
     from src.publisher.late import cli as late_cli
 
@@ -145,7 +141,6 @@ def test_an_unreadable_registry_is_left_alone(outputs: Path) -> None:
 
 
 @pytest.mark.req("REQ-PUB-068")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("discloses", [True, False])
 async def test_a_scheduled_post_carries_the_phrase_when_it_discloses(
     provider: AsyncMock, outputs: Path, tmp_path: Path, discloses: bool
@@ -201,7 +196,6 @@ def two_platform(outputs: Path, provider: AsyncMock) -> None:
 
 
 @pytest.mark.req("REQ-PUB-046")
-@pytest.mark.asyncio
 async def test_a_rate_limit_retries_only_the_leg_that_hit_it(
     provider: AsyncMock, outputs: Path
 ) -> None:
@@ -234,7 +228,6 @@ async def test_a_rate_limit_retries_only_the_leg_that_hit_it(
 
 
 @pytest.mark.req("REQ-PUB-057")
-@pytest.mark.asyncio
 async def test_a_leg_that_posted_is_recorded_when_a_later_one_fails(
     provider: AsyncMock, outputs: Path
 ) -> None:
@@ -258,7 +251,6 @@ async def test_a_leg_that_posted_is_recorded_when_a_later_one_fails(
     assert not is_already_published(PRODUCT, "tiktok", outputs)
 
 
-@pytest.mark.asyncio
 async def test_a_queued_product_published_since_leaves_the_queue(
     provider: AsyncMock, outputs: Path
 ) -> None:
@@ -272,7 +264,6 @@ async def test_a_queued_product_published_since_leaves_the_queue(
     assert get_retry_queue(outputs) == []
 
 
-@pytest.mark.asyncio
 async def test_metadata_for_an_unconnected_platform_does_not_count(
     provider: AsyncMock, outputs: Path
 ) -> None:
@@ -296,7 +287,6 @@ async def test_metadata_for_an_unconnected_platform_does_not_count(
 
 
 @pytest.mark.req("REQ-PUB-024")
-@pytest.mark.asyncio
 async def test_a_retry_dry_run_lists_the_queue(outputs: Path, caplog) -> None:
     from src.publisher.late import cli as late_cli
     from src.publisher.tracking import add_to_retry_queue
@@ -322,7 +312,6 @@ async def test_a_retry_dry_run_lists_the_queue(outputs: Path, caplog) -> None:
     assert listed == ["[DRY RUN] Would publish B0QUEUED01 now"]
 
 
-@pytest.mark.asyncio
 async def test_a_leg_without_its_own_metadata_posts_from_another(
     provider: AsyncMock, outputs: Path
 ) -> None:

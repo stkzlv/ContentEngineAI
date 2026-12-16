@@ -94,7 +94,6 @@ class TestTheFilterCarriesTheDarkening:
         assert "colorlevels" not in chain
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestItRendersAndActuallyDarkens:
     """Through real FFmpeg, not by reading the string.
@@ -245,7 +244,6 @@ class TestTheVideoChainIsDarkenedToo:
 
         assert "romax=0.35:gomax=0.35:bomax=0.35" in chain
 
-    @pytest.mark.asyncio
     async def test_it_reads_its_own_field_and_not_the_image_one(self, tmp_path):
         """Drives `build_visual_chain`, where the two fields are read.
 
@@ -294,7 +292,6 @@ class TestTheVideoChainIsDarkenedToo:
         assert "romax=0.31" in chain, "the video chain did not read its own field"
         assert "0.22" not in chain, "the video chain read the image field"
 
-    @pytest.mark.asyncio
     async def test_both_image_call_sites_read_the_image_field(self, tmp_path):
         """There are two, and only one was reachable by the earlier test.
 
@@ -390,7 +387,6 @@ class TestTheImageChainAlsoSkipsTheNoOp:
         assert darken_at < scale_at
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestAnAlphaSourceIsNotCorrupted:
     """`colorlevels` on packed RGBA produces stripes and still exits 0.

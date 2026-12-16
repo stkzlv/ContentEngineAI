@@ -63,7 +63,6 @@ def _mock_curl_failure(
     return _fake_exec
 
 
-@pytest.mark.asyncio
 async def test_search_success(provider, mock_aioresponses):
     mock_aioresponses.get(
         JAMENDO_TRACKS_PATTERN,
@@ -95,14 +94,12 @@ async def test_search_success(provider, mock_aioresponses):
         assert tracks[0].author == "Test Artist"
 
 
-@pytest.mark.asyncio
 async def test_search_no_client_id(provider_no_key, mock_aioresponses):
     async with aiohttp.ClientSession() as session:
         tracks = await provider_no_key.search("query", 60, 300, 10, session)
         assert tracks == []
 
 
-@pytest.mark.asyncio
 async def test_search_api_error(provider, mock_aioresponses):
     mock_aioresponses.get(
         JAMENDO_TRACKS_PATTERN,
@@ -115,7 +112,6 @@ async def test_search_api_error(provider, mock_aioresponses):
         assert tracks == []
 
 
-@pytest.mark.asyncio
 async def test_search_api_error_in_body(provider, mock_aioresponses):
     """Jamendo can return 200 with error status in JSON body."""
     mock_aioresponses.get(
@@ -136,7 +132,6 @@ async def test_search_api_error_in_body(provider, mock_aioresponses):
         assert tracks == []
 
 
-@pytest.mark.asyncio
 async def test_search_timeout(provider, mock_aioresponses):
     mock_aioresponses.get(
         JAMENDO_TRACKS_PATTERN,
@@ -148,7 +143,6 @@ async def test_search_timeout(provider, mock_aioresponses):
         assert tracks == []
 
 
-@pytest.mark.asyncio
 async def test_download_success(provider, temp_dir):
     from src.audio.base import AudioTrack
 
@@ -182,7 +176,6 @@ async def test_download_success(provider, temp_dir):
     assert attribution["id"] == "12345"
 
 
-@pytest.mark.asyncio
 async def test_download_falls_back_to_stream(provider, temp_dir):
     from src.audio.base import AudioTrack
 
@@ -213,7 +206,6 @@ async def test_download_falls_back_to_stream(provider, temp_dir):
     assert path.read_bytes() == b"stream data"
 
 
-@pytest.mark.asyncio
 async def test_download_no_url(provider, temp_dir):
     from src.audio.base import AudioTrack
 
@@ -236,7 +228,6 @@ async def test_download_no_url(provider, temp_dir):
         assert result is None
 
 
-@pytest.mark.asyncio
 async def test_search_circuit_breaker_open(provider, mock_aioresponses):
     """Skip search when circuit breaker is open."""
     # Trip the breaker by recording failures
@@ -248,7 +239,6 @@ async def test_search_circuit_breaker_open(provider, mock_aioresponses):
         assert tracks == []
 
 
-@pytest.mark.asyncio
 async def test_search_uses_random_query(mock_aioresponses):
     """search_queries config picks randomly, ignoring the passed query."""
     provider = JamendoProvider(
@@ -268,7 +258,6 @@ async def test_search_uses_random_query(mock_aioresponses):
         assert len(mock_aioresponses.requests) > 0
 
 
-@pytest.mark.asyncio
 async def test_download_curl_failure(provider, temp_dir):
     """A non-zero curl exit code returns None and cleans up the partial file."""
     from src.audio.base import AudioTrack

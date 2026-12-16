@@ -30,7 +30,6 @@ def _summary(
     )
 
 
-@pytest.mark.unit
 class TestExitCode:
     def test_nothing_produced_is_a_failure(self):
         assert _summary(succeeded=0, failed=3).exit_code() == 1
@@ -68,7 +67,6 @@ class TestExitCode:
         assert _summary(succeeded=19, failed=1).exit_code(strict=True) == 1
 
 
-@pytest.mark.unit
 class TestTheVerdictMatchesTheExitCode:
     """The log line and the exit code are derived from one place.
 
@@ -101,7 +99,6 @@ class TestTheVerdictMatchesTheExitCode:
                 assert summary.outcome() != "succeeded"
 
 
-@pytest.mark.unit
 class TestBothEntryPointsOfferIt:
     """Module/Batch Alignment: the scraper re-implements this reporting."""
 
@@ -124,7 +121,6 @@ class TestBothEntryPointsOfferIt:
         assert parser.parse_args(["--batch"]).strict is False
 
 
-@pytest.mark.unit
 class TestTheScraperUnderStrict:
     """Driven through `main`, because the flag has to reach an exit code.
 
@@ -206,7 +202,6 @@ class TestTheScraperUnderStrict:
         assert code == 0
 
 
-@pytest.mark.unit
 class TestChunkedRunsKeepTheirLosses:
     """`--batch-size` splits a run into chunks whose summaries are merged."""
 
@@ -291,7 +286,6 @@ class TestChunkedRunsKeepTheirLosses:
         assert controller.run_batch.call_count == 2
 
 
-@pytest.mark.unit
 class TestTheProducerCountsSkips:
     """The producer's summary carries the same contract as the batch's."""
 

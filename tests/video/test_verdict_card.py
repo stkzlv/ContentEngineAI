@@ -190,7 +190,6 @@ def _llm(*replies):
     )
 
 
-@pytest.mark.asyncio
 class TestTheProducer:
     async def test_the_verdict_sentence_is_labelled_with_the_script(self, ctx):
         from src.video.producer import steps
@@ -325,7 +324,6 @@ class TestTheCard:
             assert steps._verdict_card(ctx) is None
 
 
-@pytest.mark.asyncio
 async def test_the_label_is_mirrored_into_the_script_entry(ctx):
     from src.video.producer.state import STEP_GENERATE_SCRIPT, _update_state_after_step
 

@@ -118,7 +118,6 @@ class TestANaturalisedScriptStillValidates:
         assert ok, reason
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("intensity", [0, 2])
 async def test_the_configured_intensity_reaches_the_composed_prompt(
     monkeypatch: pytest.MonkeyPatch, intensity: int

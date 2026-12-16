@@ -16,7 +16,6 @@ from src.video.config.subtitle_models import (
 )
 
 
-@pytest.mark.unit
 class TestSubtitleSettingsDefaults:
     """Defaults match the caption defaults in docs/explanation/captions.md."""
 
@@ -48,7 +47,6 @@ class TestSubtitleSettingsDefaults:
         assert s.two_part_subtitles.enabled is False
 
 
-@pytest.mark.unit
 class TestExtraForbidCatchesTypos:
     def test_typo_in_top_level_field_rejected(self):
         with pytest.raises(ValidationError, match="font_nam"):
@@ -59,7 +57,6 @@ class TestExtraForbidCatchesTypos:
             PartialSubtitleSettings(max_duratio=5.0)
 
 
-@pytest.mark.unit
 class TestFromLegacyDict:
     """from_legacy_dict translates renames and drops dead keys."""
 
@@ -108,7 +105,6 @@ class TestFromLegacyDict:
         assert s.max_words_per_line == 3
 
 
-@pytest.mark.unit
 class TestAllBundledProfilesLoad:
     """Every shipped VideoProfile merges cleanly into SubtitleSettings."""
 
@@ -134,7 +130,6 @@ class TestAllBundledProfilesLoad:
         assert not issues, "Profile round-trip issues: " + " | ".join(issues)
 
 
-@pytest.mark.unit
 class TestPartialSubtitleSettingsMergeInto:
     """merge_into applies only non-None fields; nested models deep-merge."""
 

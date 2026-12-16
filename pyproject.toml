@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ContentEngineAI"
-version = "0.285.2"
+version = "0.285.3"
 description = "AI-powered content automation pipeline for e-commerce platforms"
 authors = ["ContentEngineAI Team <stkzlv+ContentEngineAI@gmail.com>"]
 license = "MIT"
@@ -279,8 +279,8 @@ python_functions = ["test_*"]
 # runs where it is asked for: `make test-cov` and the CI job, which pass
 # --cov explicitly; the floor lives in [tool.coverage.report] fail_under.
 # The `external` live-API tests are excluded by a conftest collection hook
-# rather than an addopts `-m`: a CLI `-m` REPLACES the addopts one, so the
-# documented `-m integration` run would have re-selected them.
+# rather than an addopts `-m`: a CLI `-m` REPLACES the addopts one, so any
+# `-m` run would have re-selected them.
 addopts = [
     "--strict-markers",
     "--strict-config",
@@ -288,13 +288,8 @@ addopts = [
     "--timeout-method=thread",
 ]
 markers = [
-    "unit: Unit tests",
-    "integration: Integration tests",
-    "e2e: End-to-end tests",
-    "slow: Slow running tests",
-    "external: Tests requiring external services",
-    "mock: Tests using mocks",
-    "asyncio: Async tests",
+    "slow: real encodes and renders; skip them in a quick loop with -m 'not slow'",
+    "external: live-API tests, skipped unless the -m expression names external",
     "req(*ids): requirement ids from docs/requirements/ that the test checks",
 ]
 asyncio_mode = "auto"

@@ -40,7 +40,6 @@ def product(**fields):
     return SimpleNamespace(**{**base, **fields})
 
 
-@pytest.mark.unit
 class TestResolvingTheText:
     def test_the_affiliate_link_is_preferred_shortened(self) -> None:
         text, reason = resolve_upper_line_text(
@@ -123,7 +122,6 @@ class TestResolvingTheText:
         assert text is None and "empty" in reason
 
 
-@pytest.mark.unit
 class TestOnePredicateForEveryGate:
     """The three gates used to differ, and the gap lost the line.
 
@@ -211,7 +209,6 @@ class TestOnePredicateForEveryGate:
         assert subs.two_part_subtitles.upper_line.enabled is True
 
 
-@pytest.mark.unit
 class TestTheLineHasToFitTheFrame:
     """`max_chars` bounds characters, not rendered width.
 
@@ -305,7 +302,6 @@ class TestTheLineHasToFitTheFrame:
         assert text == "https://a.co/d/xY9"
 
 
-@pytest.mark.unit
 class TestTheDrawnFilter:
     def _apply(self, tmp_path, **over):
         settings = UpperLineSettings(enabled=True, **over)
@@ -423,7 +419,6 @@ class TestTheDrawnFilter:
         assert out[-1].endswith("[v_out]")
 
 
-@pytest.mark.unit
 class TestTheImageMakesRoom:
     def test_the_band_starts_below_the_line(self) -> None:
         """Without this the image is fitted under the header and the line is
@@ -472,7 +467,6 @@ class TestTheImageMakesRoom:
         assert plain.bottom == with_line.bottom
 
 
-@pytest.mark.unit
 class TestTheAssemblerReservesTheRows:
     """The assignment has to precede the builders that capture it.
 
@@ -535,7 +529,6 @@ class TestTheAssemblerReservesTheRows:
         )
 
 
-@pytest.mark.unit
 class TestItSupersedesTheTwoPartUpperLine:
     """Both draw a static line above the visual.
 
@@ -593,7 +586,6 @@ class TestItSupersedesTheTwoPartUpperLine:
         )
 
 
-@pytest.mark.unit
 class TestTheProfileDecides:
     def test_a_partial_override_keeps_the_other_fields(self) -> None:
         """A profile turning the line on must not reset the styling to the

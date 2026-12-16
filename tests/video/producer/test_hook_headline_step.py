@@ -55,7 +55,6 @@ def _ctx(*, state=None, hook_enabled=True, max_words=7):
     )
 
 
-@pytest.mark.asyncio
 class TestEnsureHookHeadline:
     async def test_generates_when_missing(self) -> None:
         ctx = _ctx()

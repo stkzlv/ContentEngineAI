@@ -32,7 +32,6 @@ from src.pipeline.config import (
 )
 
 
-@pytest.mark.unit
 class TestTheRotationIsWorthHaving:
     """Guards the property the issue asks for, not the implementation."""
 
@@ -81,7 +80,6 @@ class TestTheRotationIsWorthHaving:
         assert keywords_for_run([], 5, day_ordinal=739000) == []
 
 
-@pytest.mark.unit
 class TestTheBatchDrawsTheScraperPool:
     def test_the_bundled_config_no_longer_shadows_the_scraper(self):
         """`global_batch.keywords` is empty, so the fallback is load-bearing."""
@@ -188,7 +186,6 @@ class TestTheBatchDrawsTheScraperPool:
         assert pillars == {}
 
 
-@pytest.mark.unit
 class TestAlreadyPublishedProductsAreNotRendered:
     """The filter sits before the render, which is where the cost is."""
 
@@ -398,7 +395,6 @@ class TestAlreadyPublishedProductsAreNotRendered:
         assert len(kept) == 1
 
 
-@pytest.mark.unit
 class TestTheForceFlagExists:
     """The filter needs an escape hatch, and the other paths already have one."""
 
@@ -420,7 +416,6 @@ class TestTheForceFlagExists:
         assert config.force is False
 
 
-@pytest.mark.unit
 class TestARunThatFindsNothingNewIsNotAFailure:
     """A dropped product is not a lost one.
 
@@ -531,7 +526,6 @@ class TestARunThatFindsNothingNewIsNotAFailure:
         assert "B0ZZZ" in summary.format()
 
 
-@pytest.mark.unit
 class TestKeywordsPerRunIsValidated:
     """Its sibling `topics_per_run` is; this was not.
 
@@ -585,7 +579,6 @@ class TestKeywordsPerRunIsValidated:
         assert config.keywords
 
 
-@pytest.mark.unit
 class TestTheDropReachesTheVerdict:
     """Driven through `run_pipeline`, because the wiring was the defect.
 
@@ -601,7 +594,6 @@ class TestTheDropReachesTheVerdict:
     wiring. This one asserts the verdict the operator actually sees.
     """
 
-    @pytest.mark.asyncio
     async def test_a_run_whose_products_are_all_published_exits_zero(
         self, tmp_path, monkeypatch
     ):
@@ -667,7 +659,6 @@ class TestTheDropReachesTheVerdict:
         assert summary.exit_code() == 0
         assert summary.exit_code(strict=True) == 0
 
-    @pytest.mark.asyncio
     async def test_a_resume_does_not_republish_a_dropped_product(
         self, tmp_path, monkeypatch
     ):
@@ -774,7 +765,6 @@ class TestTheDropReachesTheVerdict:
         ]
         assert summary.production.already_published == 1
 
-    @pytest.mark.asyncio
     async def test_a_mixed_run_reports_both_the_render_and_the_drop(
         self, tmp_path, monkeypatch
     ):
@@ -867,7 +857,6 @@ class TestTheDropReachesTheVerdict:
         assert summary.production.total_attempted == 1
 
 
-@pytest.mark.unit
 class TestTheDryRunPlanMatchesTheRun:
     """The plan must not promise a filter the run will not apply."""
 
@@ -913,7 +902,6 @@ class TestTheDryRunPlanMatchesTheRun:
         assert "already published" not in self._plan(force=True)
 
 
-@pytest.mark.unit
 class TestTheResumePicksTheSameCutAsThePublisher:
     """A product rendered twice has two files; the resume must not guess.
 
@@ -979,7 +967,6 @@ class TestTheResumePicksTheSameCutAsThePublisher:
         assert "platforms_for_resume" in call
 
 
-@pytest.mark.unit
 class TestBothSummaryRoutesAgree:
     """One run's drops must read the same whichever branch built the summary.
 
@@ -1078,7 +1065,6 @@ def _pipeline_with(tmp_path: Path, keywords: list[str], **batch) -> str:
     return str(tmp_path / "pipeline.yaml")
 
 
-@pytest.mark.unit
 class TestShuffledKeywords:
     """REQ-BAT-089: `shuffle_keywords` puts a different keyword first.
 

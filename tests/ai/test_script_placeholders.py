@@ -79,7 +79,6 @@ async def _generate(replies: list[str]):
 
 
 @pytest.mark.req("REQ-CNT-052")
-@pytest.mark.asyncio
 async def test_a_script_with_a_placeholder_is_retried() -> None:
     clean = _script("It shows how many days are left.")
 
@@ -89,7 +88,6 @@ async def test_a_script_with_a_placeholder_is_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-052")
-@pytest.mark.asyncio
 async def test_when_every_attempt_has_a_placeholder_one_still_ships() -> None:
     held = _script("It shows [number] days left.")
 
@@ -100,7 +98,6 @@ async def test_when_every_attempt_has_a_placeholder_one_still_ships() -> None:
 
 
 @pytest.mark.req("REQ-CNT-052")
-@pytest.mark.asyncio
 async def test_a_script_without_brackets_ships_on_the_first_call() -> None:
     clean = _script("It shows how many days are left.")
 
@@ -110,7 +107,6 @@ async def test_a_script_without_brackets_ships_on_the_first_call() -> None:
 
 
 @pytest.mark.req("REQ-CNT-052")
-@pytest.mark.asyncio
 async def test_brackets_the_listing_carries_are_not_retried() -> None:
     from src.ai import script_generator
 
@@ -130,7 +126,6 @@ async def test_brackets_the_listing_carries_are_not_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-052")
-@pytest.mark.asyncio
 async def test_brackets_a_step_lists_ui_path_carries_are_not_retried() -> None:
     from src.ai import script_generator
     from src.ai.step_list import Step, StepList

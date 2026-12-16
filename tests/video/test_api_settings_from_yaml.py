@@ -47,7 +47,6 @@ def test_a_nested_block_fails_the_load_naming_it() -> None:
         load_with(lambda a: a.update(llm={"model_fetch_timeout_sec": 15}))
 
 
-@pytest.mark.asyncio
 async def test_stock_downloads_use_the_configured_retry(tmp_path) -> None:
     """The fetcher read these through `getattr` with its own fallbacks, so a
     removed or renamed field changed the wait without any error.

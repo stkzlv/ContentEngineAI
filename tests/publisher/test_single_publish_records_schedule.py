@@ -177,7 +177,6 @@ class TestCalendarSeesTheProvider:
 
             raise AuthenticationError("Authentication expired: 401")
 
-    @pytest.mark.asyncio
     async def test_a_rotated_key_is_none_not_a_crash(self):
         """`AuthenticationError` is a `PublisherError`, not a `PublishError`.
 
@@ -186,7 +185,6 @@ class TestCalendarSeesTheProvider:
         """
         assert await _provider_upcoming_count(self.ExpiredKeyPublisher()) is None
 
-    @pytest.mark.asyncio
     async def test_it_counts_only_future_posts_with_a_time(self):
         now = datetime.now(UTC)
         posts = [
@@ -199,7 +197,6 @@ class TestCalendarSeesTheProvider:
         ]
         assert await _provider_upcoming_count(self.FakePublisher(posts)) == 2
 
-    @pytest.mark.asyncio
     async def test_an_unreachable_provider_is_none_not_zero(self):
         """Zero would read as an empty schedule, which is the defect."""
         assert await _provider_upcoming_count(self.BrokenPublisher()) is None

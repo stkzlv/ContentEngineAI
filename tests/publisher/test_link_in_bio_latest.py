@@ -89,10 +89,8 @@ def _entry(url: str) -> dict[str, Any]:
     return {"link_id": LINK_ID, "title": "Old", "link": url}
 
 
-@pytest.mark.unit
 class TestFindingTheVideo:
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_a_newer_post_of_another_kind_loses(self, tmp_path):
         _history(
             tmp_path,
@@ -113,7 +111,6 @@ class TestFindingTheVideo:
         assert video is not None and video.video_id == "vidA"
 
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_a_post_with_no_live_youtube_leg_is_skipped(self, tmp_path):
         _history(
             tmp_path,
@@ -138,7 +135,6 @@ class TestFindingTheVideo:
         assert video is not None and video.video_id == "vidA"
 
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_the_leg_that_went_live_last_wins_not_the_last_record(self, tmp_path):
         _history(
             tmp_path,
@@ -162,7 +158,6 @@ class TestFindingTheVideo:
         assert video is not None and video.video_id == "vidB"
 
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_queued_posts_ahead_do_not_hide_a_live_one(self, tmp_path):
         rows = [("B0TESTL", "p-live", "2026-01-01T00:00:00+00:00", "commentary")]
         rows += [
@@ -183,7 +178,6 @@ class TestFindingTheVideo:
         assert video is not None and video.video_id == "vidL"
 
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_a_post_queued_far_ahead_still_wins(self, tmp_path):
         _history(
             tmp_path,
@@ -221,7 +215,6 @@ class TestFindingTheVideo:
         assert candidate_post_ids(tmp_path, ["commentary"]) == ["p-b"]
 
     @pytest.mark.req("REQ-PUB-201")
-    @pytest.mark.asyncio
     async def test_the_url_is_the_shorts_url(self, tmp_path):
         _history(
             tmp_path, [("B0TESTA", "p-a", "2026-01-01T00:00:00+00:00", "commentary")]
@@ -234,7 +227,6 @@ class TestFindingTheVideo:
         assert video.url == "https://www.youtube.com/shorts/vidA"
 
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_an_unreadable_post_is_skipped(self, tmp_path, caplog):
         _history(
             tmp_path,
@@ -259,7 +251,6 @@ class TestFindingTheVideo:
         assert "p-b unreadable" in caplog.text
 
 
-@pytest.mark.unit
 class TestTheTitle:
     @pytest.mark.req("REQ-PUB-202")
     def test_the_template_is_filled(self):
@@ -273,7 +264,6 @@ class TestTheTitle:
         assert len(title) == 20
 
 
-@pytest.mark.unit
 class TestTheUpdate:
     @pytest.fixture
     def outputs(self, tmp_path: Path) -> Path:
@@ -289,7 +279,6 @@ class TestTheUpdate:
         )
 
     @pytest.mark.req("REQ-PUB-204")
-    @pytest.mark.asyncio
     async def test_an_entry_already_on_the_video_is_not_edited(self, outputs, source):
         provider = _provider([_entry("https://www.youtube.com/shorts/vidA")])
 
@@ -299,7 +288,6 @@ class TestTheUpdate:
         provider.edit_link.assert_not_awaited()
 
     @pytest.mark.req("REQ-PUB-202", "REQ-PUB-205")
-    @pytest.mark.asyncio
     async def test_a_stale_entry_is_edited_in_place(self, outputs, source):
         provider = _provider([_entry("https://www.youtube.com/shorts/old")])
 
@@ -315,7 +303,6 @@ class TestTheUpdate:
         provider.delete_link.assert_not_awaited()
 
     @pytest.mark.req("REQ-PUB-207")
-    @pytest.mark.asyncio
     async def test_the_dry_run_edits_nothing(self, outputs, source, caplog):
         provider = _provider([_entry("https://www.youtube.com/shorts/old")])
 
@@ -330,7 +317,6 @@ class TestTheUpdate:
         assert not durable_state_path(outputs, STATE_FILE).exists()
 
     @pytest.mark.req("REQ-PUB-206")
-    @pytest.mark.asyncio
     async def test_an_unset_link_id_warns_and_calls_nothing(
         self, outputs, source, caplog
     ):
@@ -347,7 +333,6 @@ class TestTheUpdate:
         provider.list_links.assert_not_awaited()
 
     @pytest.mark.req("REQ-PUB-204")
-    @pytest.mark.asyncio
     async def test_an_entry_past_the_list_window_is_compared_with_the_last_set(
         self, outputs, source
     ):
@@ -361,7 +346,6 @@ class TestTheUpdate:
         provider.edit_link.assert_awaited_once()
 
     @pytest.mark.req("REQ-PUB-200")
-    @pytest.mark.asyncio
     async def test_switched_off_it_calls_nothing(self, outputs, source):
         provider = _provider([])
 
@@ -374,10 +358,8 @@ class TestTheUpdate:
         provider.authenticate.assert_not_awaited()
 
 
-@pytest.mark.unit
 class TestTheSweepHook:
     @pytest.mark.req("REQ-PUB-206")
-    @pytest.mark.asyncio
     async def test_a_deleted_entry_warns_and_the_sweep_goes_on(self, tmp_path, caplog):
         _history(
             tmp_path, [("B0TESTA", "p-a", "2026-01-01T00:00:00+00:00", "commentary")]
@@ -401,7 +383,6 @@ class TestTheSweepHook:
         assert "Latest link update failed: 404 link" in caplog.text
 
     @pytest.mark.req("REQ-PUB-208")
-    @pytest.mark.asyncio
     async def test_it_runs_with_the_per_product_adds_off(self, tmp_path):
         _history(
             tmp_path, [("B0TESTA", "p-a", "2026-01-01T00:00:00+00:00", "commentary")]
@@ -420,7 +401,6 @@ class TestTheSweepHook:
         provider.edit_link.assert_awaited_once()
 
     @pytest.mark.req("REQ-PUB-208")
-    @pytest.mark.asyncio
     async def test_the_per_product_adds_on_do_not_turn_it_on(self, tmp_path):
         client = _source({})
         config = LinkInBioConfig(enabled=True)
@@ -466,7 +446,6 @@ class TestTheSweepHook:
         assert "update_latest_link_safe" in names
 
 
-@pytest.mark.unit
 class TestTheRecordAndTheLeg:
     @pytest.mark.req("REQ-PUB-200")
     def test_the_history_row_keeps_the_kind(self, tmp_path):
@@ -484,7 +463,6 @@ class TestTheRecordAndTheLeg:
         assert "content_kind" not in rows["B0TESTB:youtube"]
 
     @pytest.mark.req("REQ-PUB-201", "REQ-PUB-202")
-    @pytest.mark.asyncio
     async def test_the_leg_carries_its_title_and_live_time(self):
         from late.models import PostGetResponse
 
@@ -521,7 +499,6 @@ class TestTheRecordAndTheLeg:
         assert (legs[1]["title"], legs[1]["published_at"]) == (None, None)
 
 
-@pytest.mark.unit
 class TestTheConfig:
     @pytest.mark.req("REQ-PUB-209")
     def test_the_shipped_config_leaves_it_off_without_an_id(self, monkeypatch):

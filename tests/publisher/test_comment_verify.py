@@ -29,7 +29,6 @@ def _client(platforms: list[dict], comments_by_id: dict[str, list]) -> AsyncMock
     return client
 
 
-@pytest.mark.asyncio
 async def test_owner_comment_present():
     client = _client(
         [{"platform": "youtube", "platform_post_id": "vid1", "account_id": "acc"}],
@@ -41,7 +40,6 @@ async def test_owner_comment_present():
     assert checks[0].present is True
 
 
-@pytest.mark.asyncio
 async def test_owner_comment_absent():
     # Only a viewer comment exists, no owner first comment.
     client = _client(
@@ -53,7 +51,6 @@ async def test_owner_comment_absent():
     assert checks[0].present is False
 
 
-@pytest.mark.asyncio
 async def test_tiktok_skipped():
     client = _client(
         [{"platform": "tiktok", "platform_post_id": "tt1", "account_id": "acc"}],
@@ -64,7 +61,6 @@ async def test_tiktok_skipped():
     client.get_post_comments.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_not_live_skipped():
     # No platform_post_id yet -> the post isn't live, skip without an API call.
     client = _client(
@@ -83,7 +79,6 @@ def test_first_comment_platforms_excludes_tiktok():
 
 
 @pytest.mark.req("REQ-PUB-161", "REQ-PUB-044")
-@pytest.mark.asyncio
 async def test_a_leg_sent_without_a_first_comment_is_not_checked():
     # REQ-PUB-161: a post whose metadata skipped the comment carries none, so
     # its absence is not a miss. A leg that doesn't say is still checked.
@@ -125,7 +120,6 @@ def test_first_comment_sent_reads_the_leg(specific, sent):
 
 
 @pytest.mark.req("REQ-PUB-161")
-@pytest.mark.asyncio
 async def test_sent_flag_from_the_sdk_models_get_post_platforms_reads():
     # REQ-PUB-161: real runs read pydantic models, not dicts. The SDK's
     # platformSpecificData is an undiscriminated union, so check the parsed
@@ -176,7 +170,6 @@ async def test_sent_flag_from_the_sdk_models_get_post_platforms_reads():
 
 
 @pytest.mark.req("REQ-PUB-044", "REQ-PUB-161")
-@pytest.mark.asyncio
 async def test_verify_comments_counts_unsent_legs_apart(monkeypatch, caplog, tmp_path):
     # REQ-PUB-044, REQ-PUB-161: the command, not only the function, keeps a leg
     # sent without a comment out of the missing count.

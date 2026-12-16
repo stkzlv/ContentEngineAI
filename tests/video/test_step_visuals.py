@@ -52,7 +52,6 @@ def _plan(steps: list[dict] = STEPS, **kwargs) -> list[Screen]:
     return plan_step_visuals(steps, _spoken(), **options)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 class TestThePlan:
     def test_each_step_starts_with_the_sentence_that_names_it(self) -> None:
@@ -165,7 +164,6 @@ class TestThePlan:
         assert screens[2].start == 10.0
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-152")
 def test_the_mistake_sentence_stays_on_its_step_screen() -> None:
     """A mistake named after step 2's action keeps step 2 on screen through it."""
@@ -186,7 +184,6 @@ def test_the_mistake_sentence_stays_on_its_step_screen() -> None:
     assert steps[2].start == 13.0
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 class TestTheDrawing:
     def test_a_screen_is_an_opaque_frame(self) -> None:
@@ -224,7 +221,6 @@ class TestTheDrawing:
         assert image.getpixel((int(0.95 * 540), row_y)) == (27, 31, 39)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 class TestLoading:
     def test_draws_a_png_per_screen(self, tmp_path: Path) -> None:
@@ -265,7 +261,6 @@ def _chain() -> tuple:
     return (["[0:v]null[v_base]"], ["-i", "base.mp4"], [], "[v_base]", [], False)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 class TestTheOverlay:
     def test_none_leaves_the_chain(self) -> None:
@@ -333,7 +328,6 @@ class TestTheOverlay:
         assert dominant(3.3) == 0  # the footage after them
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 def test_the_render_passes_its_screens_to_the_assembler() -> None:
     """Both hops, read at their call sites; the real path is a full render."""
@@ -349,7 +343,6 @@ def test_the_render_passes_its_screens_to_the_assembler() -> None:
     assert "step_visuals=_step_visuals(ctx, total_duration)" in inspect.getsource(steps)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 def test_the_producer_draws_them_only_when_on(tmp_path: Path) -> None:
     from src.video.producer.steps import _step_visuals

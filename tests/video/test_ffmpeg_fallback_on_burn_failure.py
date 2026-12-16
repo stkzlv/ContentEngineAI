@@ -116,12 +116,10 @@ def settings(video_config):
     return merged.subtitle_settings
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestTheFallbackProducesACaptionedVideo:
     """The acceptance criterion is a video with captions, not a return code."""
 
-    @pytest.mark.asyncio
     async def test_it_burns_and_reports_success(self, tmp_path, settings, video_config):
         transcript = _transcript(tmp_path / "transcript.json")
         video = _video(tmp_path / "video.mp4")
@@ -135,7 +133,6 @@ class TestTheFallbackProducesACaptionedVideo:
         assert video.exists()
         assert video.stat().st_size != before, "the file was not replaced"
 
-    @pytest.mark.asyncio
     async def test_the_burned_video_is_still_playable(
         self, tmp_path, settings, video_config
     ):
@@ -166,7 +163,6 @@ class TestTheFallbackProducesACaptionedVideo:
         )
         assert probe.stdout.strip() == "640,360"
 
-    @pytest.mark.asyncio
     async def test_the_audio_survives(self, tmp_path, settings, video_config):
         """The burn copies the audio stream rather than re-encoding it."""
         transcript = _transcript(tmp_path / "transcript.json")
@@ -195,7 +191,6 @@ class TestTheFallbackProducesACaptionedVideo:
         )
         assert probe.stdout.strip() == "aac"
 
-    @pytest.mark.asyncio
     async def test_the_file_is_replaced_by_the_burn(
         self, tmp_path, settings, video_config
     ):
@@ -247,7 +242,6 @@ class TestTheFallbackProducesACaptionedVideo:
         assert before != after, "the burn did not re-encode the file in place"
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestACaptionFreeSubtitleFileIsRefused:
     """The case `result.success` cannot see, and the burn cannot either.
@@ -260,7 +254,6 @@ class TestACaptionFreeSubtitleFileIsRefused:
     the file rather than an inference from the exit code.
     """
 
-    @pytest.mark.asyncio
     async def test_an_ass_with_no_dialogue_lines_returns_false(
         self, tmp_path, settings, video_config, monkeypatch
     ):
@@ -290,11 +283,9 @@ class TestACaptionFreeSubtitleFileIsRefused:
         )
 
 
-@pytest.mark.unit
 class TestItRefusesRatherThanShippingSilently:
     """A failed fallback must let the caller abort, not report success."""
 
-    @pytest.mark.asyncio
     async def test_a_missing_transcript_returns_false(
         self, tmp_path, settings, video_config
     ):
@@ -307,7 +298,6 @@ class TestItRefusesRatherThanShippingSilently:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_an_unreadable_transcript_returns_false(
         self, tmp_path, settings, video_config
     ):
@@ -320,7 +310,6 @@ class TestItRefusesRatherThanShippingSilently:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_a_transcript_with_no_word_timings_returns_false(
         self, tmp_path, settings, video_config
     ):
@@ -333,7 +322,6 @@ class TestItRefusesRatherThanShippingSilently:
 
         assert result is False
 
-    @pytest.mark.asyncio
     @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
     async def test_a_missing_video_returns_false(
         self, tmp_path, settings, video_config
@@ -347,7 +335,6 @@ class TestItRefusesRatherThanShippingSilently:
 
         assert result is False
 
-    @pytest.mark.asyncio
     @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
     async def test_a_failed_burn_leaves_no_partial_file(
         self, tmp_path, settings, video_config
@@ -366,7 +353,6 @@ class TestItRefusesRatherThanShippingSilently:
         assert not (tmp_path / "v_ffmpeg_burn.mp4").exists()
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestTheStepReachesTheFallback:
     """Drives `step_burn_pycaps_subtitles`, not the helper it calls.
@@ -423,7 +409,6 @@ class TestTheStepReachesTheFallback:
         }
         return ctx, video
 
-    @pytest.mark.asyncio
     async def test_a_render_failure_degrades_instead_of_aborting(
         self, tmp_path, video_config, monkeypatch
     ):
@@ -483,7 +468,6 @@ class TestTheStepReachesTheFallback:
         subtitle = next(video.parent.glob("*_fallback.ass"))
         assert "0:00:02.00" in subtitle.read_text(encoding="utf-8")
 
-    @pytest.mark.asyncio
     async def test_pycaps_vanishing_mid_run_also_degrades(
         self, tmp_path, video_config, monkeypatch
     ):
@@ -573,7 +557,6 @@ class TestTheStepReachesTheFallback:
         # sends a `below_content` anchor to the safe-zone floor instead.
         assert seen["bounds"] is not None
 
-    @pytest.mark.asyncio
     async def test_a_fallback_clears_stale_pycaps_metadata(
         self, tmp_path, video_config, monkeypatch
     ):
@@ -642,7 +625,6 @@ class TestTheStepReachesTheFallback:
         for name in [n for n in sys.modules if n.startswith("pycaps")]:
             monkeypatch.delitem(sys.modules, name, raising=False)
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "bail_out",
         ["_drop_transcript", "_drop_video", "_drop_pycaps"],
@@ -691,7 +673,6 @@ class TestTheStepReachesTheFallback:
         ), "an exit that never burned left metadata naming an unapplied template"
         assert "pycaps_metadata" not in ctx.state
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("policy", ["raise", "fallback_ffmpeg"])
     async def test_pycaps_vanishing_aborts_when_the_fallback_cannot_save_it(
         self, policy, tmp_path, video_config, monkeypatch
@@ -736,7 +717,6 @@ class TestTheStepReachesTheFallback:
         assert not ctx.run_paths["pycaps_burn_marker_file"].exists()
         assert video.read_bytes() == original.read_bytes()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("policy", ["raise", "warn_and_skip"])
     async def test_only_fallback_ffmpeg_degrades_when_pycaps_is_gone(
         self, policy, tmp_path, video_config, monkeypatch

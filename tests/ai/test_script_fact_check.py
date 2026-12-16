@@ -59,7 +59,6 @@ def swap(script: str, old: str, new: str) -> str:
     return script.replace(old, new)
 
 
-@pytest.mark.unit
 class TestParsingTheAnswer:
     def test_a_labelled_flag(self) -> None:
         r = parse_check_answer(
@@ -371,7 +370,6 @@ class TestParsingTheAnswer:
         assert r.ran is True and r.flagged == [] and r.error
 
 
-@pytest.mark.unit
 class TestAcceptingARevision:
     def test_a_contained_fix_is_accepted(self) -> None:
         revised = swap(
@@ -721,9 +719,7 @@ def checker_settings(**over) -> ScriptFactCheckConfig:
     return ScriptFactCheckConfig(**{"enabled": True, **over})
 
 
-@pytest.mark.unit
 class TestTheCheckerCall:
-    @pytest.mark.asyncio
     async def test_the_search_tool_is_actually_passed(self) -> None:
         """Without the tool this is an ungrounded model asserting from memory,
         which is the failure mode being caught rather than a check of it.
@@ -736,7 +732,6 @@ class TestTheCheckerCall:
         cfg = client.aio.models.generate_content.await_args.kwargs["config"]
         assert cfg.tools and cfg.tools[0].google_search is not None
 
-    @pytest.mark.asyncio
     async def test_the_script_and_subject_reach_the_prompt(self) -> None:
         client = fake_client()
         with patch("google.genai.Client", return_value=client):
@@ -746,7 +741,6 @@ class TestTheCheckerCall:
         prompt = client.aio.models.generate_content.await_args.kwargs["contents"]
         assert GOOD in prompt and "usb charging" in prompt
 
-    @pytest.mark.asyncio
     async def test_the_configured_model_is_used(self) -> None:
         client = fake_client()
         with patch("google.genai.Client", return_value=client):
@@ -758,14 +752,12 @@ class TestTheCheckerCall:
             == "gemini-3-pro"
         )
 
-    @pytest.mark.asyncio
     async def test_the_client_is_closed(self) -> None:
         client = fake_client()
         with patch("google.genai.Client", return_value=client):
             await check_script(GOOD, "s", api_key="k", settings=checker_settings())
         client.aio.aclose.assert_awaited_once()
 
-    @pytest.mark.asyncio
     async def test_the_client_is_closed_even_when_the_call_fails(self) -> None:
         client = fake_client()
         client.aio.models.generate_content = AsyncMock(side_effect=OSError("down"))
@@ -774,7 +766,6 @@ class TestTheCheckerCall:
         assert r.ran is False
         client.aio.aclose.assert_awaited_once()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "boom",
         [
@@ -791,13 +782,11 @@ class TestTheCheckerCall:
             r = await check_script(GOOD, "s", api_key="k", settings=checker_settings())
         assert r.ran is False and r.flagged == []
 
-    @pytest.mark.asyncio
     async def test_a_missing_library_is_not_an_exception(self) -> None:
         with patch("google.genai.Client", side_effect=ImportError("no genai")):
             r = await check_script(GOOD, "s", api_key="k", settings=checker_settings())
         assert r.ran is False
 
-    @pytest.mark.asyncio
     async def test_a_timeout_is_bounded_by_the_configured_seconds(self) -> None:
         """A grounded call has a search round trip inside it, so it can hang
         past any generation timeout the pipeline is used to.
@@ -854,7 +843,6 @@ FLAGGED_ANSWER = (
 FIXED = GOOD.replace("go to Devices, then select", "go to System, then select")
 
 
-@pytest.mark.unit
 class TestNothingCanLoseTheRender:
     """The governing rule. A checker is a net under the generator, and a net
     that can drop the render is worse than no net: the fabrication it prevents
@@ -863,21 +851,18 @@ class TestNothingCanLoseTheRender:
     the type cannot express the bad outcome; these are the paths to it.
     """
 
-    @pytest.mark.asyncio
     async def test_disabled_ships_the_original_and_calls_nothing(self) -> None:
         with patch("google.genai.Client") as client:
             out = await run(enabled=False)
         assert out.script == GOOD and client.call_count == 0
         assert out.record["revision"]["reason"] == "disabled"
 
-    @pytest.mark.asyncio
     async def test_no_api_key_ships_the_original(self) -> None:
         with patch("google.genai.Client") as client:
             out = await run(secrets={})
         assert out.script == GOOD and client.call_count == 0
         assert out.record["revision"]["reason"] == "no api key"
 
-    @pytest.mark.asyncio
     async def test_a_checker_that_raises_outright_ships_the_original(self) -> None:
         """Not the handled failures -- this is the one nobody predicted."""
         with patch(
@@ -888,7 +873,6 @@ class TestNothingCanLoseTheRender:
         assert out.script == GOOD
         assert "checker raised" in out.record["revision"]["reason"]
 
-    @pytest.mark.asyncio
     async def test_a_dead_checker_ships_the_original_and_records_it(self) -> None:
         with patch("google.genai.Client", side_effect=ImportError("gone")):
             out = await run()
@@ -896,7 +880,6 @@ class TestNothingCanLoseTheRender:
         assert out.record["ran"] is False
         assert out.record["revision"]["reason"] == "checker unavailable"
 
-    @pytest.mark.asyncio
     async def test_a_clean_verdict_is_recorded_as_having_run(self) -> None:
         """Ran-and-found-nothing must be distinguishable from never-ran,
         or the record cannot be read back to re-measure precision.
@@ -906,7 +889,6 @@ class TestNothingCanLoseTheRender:
         assert out.script == GOOD and out.record["ran"] is True
         assert out.record["revision"]["reason"] == "nothing flagged"
 
-    @pytest.mark.asyncio
     async def test_a_reviser_returning_nothing_ships_the_original(self) -> None:
         with (
             patch("google.genai.Client", return_value=fake_client(FLAGGED_ANSWER)),
@@ -920,7 +902,6 @@ class TestNothingCanLoseTheRender:
         assert out.record["revision"]["attempted"] is True
         assert out.record["revision"]["accepted"] is False
 
-    @pytest.mark.asyncio
     async def test_a_reviser_that_raises_ships_the_original(self) -> None:
         with (
             patch("google.genai.Client", return_value=fake_client(FLAGGED_ANSWER)),
@@ -933,7 +914,6 @@ class TestNothingCanLoseTheRender:
         assert out.script == GOOD
         assert "reviser raised" in out.record["revision"]["reason"]
 
-    @pytest.mark.asyncio
     async def test_a_revision_failing_the_guards_ships_the_original(self) -> None:
         wrecked = GOOD.replace(CTA, "Thanks for watching.")
         with (
@@ -946,7 +926,6 @@ class TestNothingCanLoseTheRender:
             out = await run()
         assert out.script == GOOD and out.record["revision"]["accepted"] is False
 
-    @pytest.mark.asyncio
     async def test_a_good_revision_ships_and_is_recorded(self) -> None:
         with (
             patch("google.genai.Client", return_value=fake_client(FLAGGED_ANSWER)),
@@ -960,7 +939,6 @@ class TestNothingCanLoseTheRender:
         assert out.record["revision"]["accepted"] is True
         assert out.record["flagged"][0]["fix"].startswith("It is Settings")
 
-    @pytest.mark.asyncio
     async def test_the_grounded_call_happens_once_per_script(self) -> None:
         """One grounded query is roughly $0.035, and grounded queries bill
         separately from tokens, so the query count is the cost. There is no
@@ -978,7 +956,6 @@ class TestNothingCanLoseTheRender:
             await run()
         assert client.aio.models.generate_content.await_count == 1
 
-    @pytest.mark.asyncio
     async def test_the_reviser_never_enters_the_grounded_path(self) -> None:
         """The reviser is handed the correct fact; a second search would pay
         the grounded rate to answer a question already answered.
@@ -993,7 +970,6 @@ class TestNothingCanLoseTheRender:
         assert gen.await_count == 1
         assert client.aio.models.generate_content.await_count == 1
 
-    @pytest.mark.asyncio
     async def test_the_reviser_can_reach_the_fallback_provider(self) -> None:
         """The fallback provider looks its own key up in `secrets`, not in the
         `api_key` it is handed. Passing only the key made a rate-limited
@@ -1009,7 +985,6 @@ class TestNothingCanLoseTheRender:
         assert gen.await_args is not None
         assert gen.await_args.kwargs["secrets"] == {"GEMINI_API_KEY": "k"}
 
-    @pytest.mark.asyncio
     async def test_no_more_flags_are_revised_than_configured(self) -> None:
         many = "VERDICT: FLAGGED\n" + "\n---\n".join(
             f"CLAIM: c{i}.\nREASON: r\nFIX: f" for i in range(6)
@@ -1026,7 +1001,6 @@ class TestNothingCanLoseTheRender:
         assert listing.count("SENTENCE:") == 2
 
 
-@pytest.mark.unit
 class TestConfigAndPrompts:
     def test_the_code_default_is_off(self) -> None:
         """A fork that ships no `pycaps:`-style block must not start paying a
@@ -1167,7 +1141,6 @@ REMOVE_FLAG = [
 ]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-151")
 class TestARemovalIsCarriedOut:
     """A rewrite of a sentence the checker said to remove invented a new
@@ -1290,7 +1263,6 @@ class TestARemovalIsCarriedOut:
         assert accepted is None
         assert reason == "the revision kept what a fix asked to remove: clamp, mount"
 
-    @pytest.mark.asyncio
     async def test_a_removal_ships_without_asking_a_model(self) -> None:
         answer = (
             "VERDICT: FLAGGED\n"
@@ -1310,7 +1282,6 @@ class TestARemovalIsCarriedOut:
         assert out.record["revision"]["removed"] is True
         reviser.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_a_removal_failing_validation_falls_back_to_the_reviser(
         self,
     ) -> None:
@@ -1335,7 +1306,6 @@ class TestARemovalIsCarriedOut:
         assert out.script == short
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-151")
 class TestRemovalEdges:
     def test_filler_words_are_not_the_removed_subject(self) -> None:
@@ -1428,7 +1398,6 @@ GMAIL_ANSWER = (
 )
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-154")
 class TestARevisionIsNarrationNotTheFix:
     """A revision pasted the fixes in: "Tap Charging or Charging Optimization
@@ -1545,7 +1514,6 @@ class TestARevisionIsNarrationNotTheFix:
         assert accepted == twice, reason
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-154")
 class TestADenialIsARemoval:
     """A fix replaced an invented 50,000-email limit with an equally
@@ -1686,7 +1654,6 @@ class TestADenialIsARemoval:
         assert accepted is None
         assert reason == "the revision answers a removed limit with a universal"
 
-    @pytest.mark.asyncio
     async def test_the_sentence_is_deleted_without_a_rewrite(self) -> None:
         reviser = AsyncMock(return_value="It works for any number of emails.")
         with (

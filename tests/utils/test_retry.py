@@ -274,7 +274,6 @@ class TestRetryNetworkSync:
 class TestRetryNetworkAsync:
     """Tests for @retry_network decorator with async functions."""
 
-    @pytest.mark.asyncio
     async def test_async_successful_call_no_retry(self):
         """Async successful call should not trigger any retries."""
         call_count = 0
@@ -289,7 +288,6 @@ class TestRetryNetworkAsync:
         assert result == "async success"
         assert call_count == 1
 
-    @pytest.mark.asyncio
     async def test_async_transient_failure_then_success(self):
         """Async should retry on transient failure and eventually succeed."""
         call_count = 0
@@ -306,7 +304,6 @@ class TestRetryNetworkAsync:
         assert result == "recovered"
         assert call_count == 2
 
-    @pytest.mark.asyncio
     async def test_async_max_attempts_exceeded(self):
         """Async should raise after max attempts exceeded."""
         call_count = 0
@@ -321,7 +318,6 @@ class TestRetryNetworkAsync:
             await async_always_fails()
         assert call_count == 2
 
-    @pytest.mark.asyncio
     async def test_async_non_retryable_raises_immediately(self):
         """Async non-retryable exceptions should raise immediately."""
         call_count = 0
@@ -336,7 +332,6 @@ class TestRetryNetworkAsync:
             await async_auth_error()
         assert call_count == 1
 
-    @pytest.mark.asyncio
     async def test_async_preserves_function_metadata(self):
         """Async decorator should preserve function metadata."""
 

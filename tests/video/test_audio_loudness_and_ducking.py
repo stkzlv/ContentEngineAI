@@ -235,7 +235,6 @@ def _mean_dbfs(path: Path, start: float, end: float) -> float:
     )
 
 
-@pytest.mark.integration
 class TestTheMixIsMasteredToTheTarget:
     def test_the_output_lands_on_the_configured_target(self, tmp_path):
         """The claim the feature exists to make, measured on real audio."""
@@ -355,7 +354,6 @@ class TestTheMixIsMasteredToTheTarget:
         )
 
 
-@pytest.mark.integration
 class TestTheDuck:
     """Off by default, so these drive it explicitly."""
 
@@ -440,7 +438,6 @@ class TestTheDuck:
         assert not any("sidechaincompress" in f for f in music_only)
 
 
-@pytest.mark.unit
 class TestTheChainShape:
     def test_normalisation_precedes_the_pad(self):
         """`apad` appends silence to reach the video duration.
@@ -479,7 +476,6 @@ def test_the_bundled_ceiling_leaves_room_for_the_aac_encode() -> None:
     assert ceiling + 0.2 < -1.0
 
 
-@pytest.mark.unit
 class TestTheMeasurementHelper:
     """#801: a killed ffmpeg is retried once; any other miss names its exit."""
 

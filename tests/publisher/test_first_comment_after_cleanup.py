@@ -41,7 +41,6 @@ def _render(tmp_path: Path, product_id: str = "B0KEEP") -> Path:
     return product
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-153")
 class TestTheRecord:
     def test_the_first_comment_is_built_after_temp_is_removed(
@@ -94,7 +93,6 @@ class TestTheRecord:
         assert not (product / SCRIPT_RECORD).exists()
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-153")
 def test_the_producer_keeps_the_record_before_cleaning_up() -> None:
     from src.video.producer import orchestration

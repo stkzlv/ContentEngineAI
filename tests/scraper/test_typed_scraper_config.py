@@ -28,7 +28,6 @@ def _bundled() -> dict:
     return dict(yaml.safe_load(BUNDLED.read_text()))
 
 
-@pytest.mark.unit
 class TestTheBundledFileLoads:
     def test_it_validates_under_the_strict_models(self) -> None:
         cfg = ScraperConfig.from_legacy_dict(_bundled())
@@ -47,7 +46,6 @@ class TestTheBundledFileLoads:
         assert runtime["scrapers"]["amazon"]["max_products"] == 1
 
 
-@pytest.mark.unit
 class TestAMisspelledKeyFailsAtLoad:
     """The whole point: a typo is an error, not a default."""
 
@@ -109,7 +107,6 @@ class TestAMisspelledKeyFailsAtLoad:
             BotasaurusAmazonScraper._load_config(scraper, str(f))
 
 
-@pytest.mark.unit
 class TestASectionLeftOutTakesTheDefaults:
     def test_no_batch_block_reads_as_the_model(self) -> None:
         runtime = ScraperConfig.from_legacy_dict(
@@ -210,7 +207,6 @@ class TestASectionLeftOutTakesTheDefaults:
             BotasaurusAmazonScraper._load_config(scraper, str(f))
 
 
-@pytest.mark.unit
 class TestTheBatchsPerRunLimitReachesTheBrowser:
     """The batch sets a per-keyword share on the scraper. It wrote it into
     the dict the browser phase used to read; the typed read ignored it
@@ -266,7 +262,6 @@ class TestTheBatchsPerRunLimitReachesTheBrowser:
         assert source.count("scraper.run_max_products = ") == 2
 
 
-@pytest.mark.unit
 class TestDefaultsLiveInTheModel:
     def test_the_model_defaults_are_the_numbers_the_readers_used_to_carry(self) -> None:
         cfg = ScraperConfig()
@@ -311,7 +306,6 @@ class TestDefaultsLiveInTheModel:
         assert get_settings().amazon.max_products == 1  # the bundled value, not 2
 
 
-@pytest.mark.unit
 class TestNoReaderCarriesItsOwnNumber:
     """No config reader falls back to a literal of its own.
 

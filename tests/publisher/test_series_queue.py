@@ -82,7 +82,6 @@ def test_a_published_post_marks_its_row_live(outputs):
     assert marked == 1 and _row(queue)["status"] == "live"
 
 
-@pytest.mark.asyncio
 async def test_the_sweep_makes_no_extra_call_without_a_series(tmp_path):
     from src.publisher import partial_post_sweep
 
@@ -92,7 +91,6 @@ async def test_the_sweep_makes_no_extra_call_without_a_series(tmp_path):
     publisher.list_posts.assert_not_awaited()
 
 
-@pytest.mark.asyncio
 async def test_the_sweep_marks_live_when_a_series_is_configured(outputs):
     from src.publisher import partial_post_sweep
     from src.publisher.tracking import record_publish
@@ -107,7 +105,6 @@ async def test_the_sweep_marks_live_when_a_series_is_configured(outputs):
     assert _row(queue)["status"] == "live"
 
 
-@pytest.mark.asyncio
 async def test_the_delivery_sweep_runs_the_live_marks(tmp_path):
     from src.publisher import partial_post_sweep
     from src.publisher.models import DeliverySweepConfig

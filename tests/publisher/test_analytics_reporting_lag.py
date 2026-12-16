@@ -31,7 +31,6 @@ def _row(platform: str, day: int, views: int) -> dict:
     }
 
 
-@pytest.mark.unit
 class TestFirstReportDates:
     def test_earliest_date_per_platform(self):
         rows = [
@@ -53,7 +52,6 @@ class TestFirstReportDates:
         assert first_report_dates(None) == {}
 
 
-@pytest.mark.unit
 class TestDayNBlanksOnALaggingLeg:
     def test_the_live_example_from_the_report(self):
         # Post 6a3c42e56c05e44a97f5072a: TikTok's first row is day 17,
@@ -103,7 +101,6 @@ class TestDayNBlanksOnALaggingLeg:
         assert m.views_day_7 == 30
 
 
-@pytest.mark.unit
 class TestDurabilityRatioBlanksToo:
     def test_a_leg_starting_after_the_window_blanks_the_ratio(self):
         # The late leg's whole lifetime figure lands in the "after" half
@@ -130,7 +127,6 @@ class TestDurabilityRatioBlanksToo:
         assert m.durability_ratio > 0
 
 
-@pytest.mark.unit
 class TestASweepBeforeTheLagAppears:
     """The sweep that first measures a post usually cannot see the lag.
 
@@ -242,7 +238,6 @@ class TestASweepBeforeTheLagAppears:
         assert later.timeline_end != pinned
 
 
-@pytest.mark.unit
 class TestATruncatedSweepDoesNotWithdraw:
     """Past the retention horizon, a first row is not a start.
 
@@ -293,7 +288,6 @@ class TestATruncatedSweepDoesNotWithdraw:
         assert later.lagged_cutoff_days == []
 
 
-@pytest.mark.unit
 class TestRowsWrittenBeforeThisRule:
     """A missing provenance key must not read as "measured from a stub".
 
@@ -360,7 +354,6 @@ class TestRowsWrittenBeforeThisRule:
         assert rows[0].views_total == 5
 
 
-@pytest.mark.unit
 class TestATruncatedSweepStillWithholdsItsOwnFigure:
     """Marking and withholding answer different questions.
 
@@ -394,7 +387,6 @@ class TestATruncatedSweepStillWithholdsItsOwnFigure:
         assert m.views_total == 5200
 
 
-@pytest.mark.unit
 class TestProvenanceFollowsTheStoredRatio:
     """`covers_publication` records where the *stored ratio* came from.
 

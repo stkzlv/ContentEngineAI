@@ -25,8 +25,6 @@ from src.scraper.base.throttle import ThrottleSettings, ThrottleTracker
 # inputs and none of them is measuring the pause.
 _NO_PACING = ThrottleSettings(inter_input_delay_sec=(0.0, 0.0))
 
-pytestmark = pytest.mark.unit
-
 
 @pytest.fixture
 def mock_scraper():
@@ -1396,7 +1394,6 @@ class TestSummaryLogging:
         assert summary.duration_sec >= 0
 
 
-@pytest.mark.unit
 class TestLostKeywordsAreRecorded:
     """The keyword arm records no per-product failure, so a lost keyword
     would otherwise leave no trace in the summary at all.

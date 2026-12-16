@@ -116,7 +116,6 @@ def test_the_assembly_step_records_with_the_configured_ceiling() -> None:
 
 
 @pytest.mark.req("REQ-VID-159", "REQ-VID-160")
-@pytest.mark.asyncio
 async def test_the_step_entry_keeps_the_length(monkeypatch) -> None:
     from src.video.producer import state
 

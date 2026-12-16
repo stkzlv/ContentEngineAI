@@ -62,7 +62,6 @@ class TestTheHelper:
 
 
 class TestTheBuilderSubstitutesIt:
-    @pytest.mark.asyncio
     async def test_the_input_command_references_the_bounded_copy(self, tmp_path):
         from src.video.assembler.visual_builder import VisualFilterBuilder
         from src.video.config import config as video_config
@@ -100,7 +99,6 @@ class TestTheBuilderSubstitutesIt:
         with Image.open(inputs[0]) as img:
             assert max(img.size) == settings.video_settings.max_image_input_edge
 
-    @pytest.mark.asyncio
     async def test_without_a_temp_dir_the_original_is_used(self, tmp_path):
         """The default parameter keeps every other caller working."""
         from src.video.assembler.visual_builder import VisualFilterBuilder

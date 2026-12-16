@@ -13,7 +13,6 @@ import pytest
 from src.video.config.visual_models import VideoProfile
 
 
-@pytest.mark.unit
 class TestTheProfileSummaryUsesRealFields:
     """A field the model does not declare raises rather than printing."""
 
@@ -65,7 +64,6 @@ class TestTheProfileSummaryUsesRealFields:
         assert "8 stock images" in printed
 
 
-@pytest.mark.unit
 class TestDryRunDeletesNothing:
     """The flag that reports must not be the one that removes the inputs."""
 
@@ -117,7 +115,6 @@ class TestDryRunDeletesNothing:
         assert "PHASE 3: VIDEO PRODUCTION" in capsys.readouterr().out
 
 
-@pytest.mark.unit
 class TestTheCleanPreviewMatchesTheClean:
     """The preview and the deletion read one list, so they cannot diverge."""
 
@@ -197,7 +194,6 @@ class TestTheCleanPreviewMatchesTheClean:
         assert "published_products.json" not in printed
 
 
-@pytest.mark.unit
 class TestTheBatchVerdictMatchesItsExitCode:
     """Driven through `main`, because the verdict is emitted there.
 

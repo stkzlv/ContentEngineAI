@@ -16,8 +16,6 @@ from src.scraper.amazon.media_validator import (
     verify_video_file,
 )
 
-pytestmark = pytest.mark.unit
-
 
 @pytest.fixture
 def mock_image_path(tmp_path):

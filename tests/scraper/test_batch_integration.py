@@ -31,7 +31,6 @@ from src.scraper.config_models import ScraperConfig
 _NO_PACING = ThrottleSettings(inter_input_delay_sec=(0.0, 0.0))
 
 # Test markers
-pytestmark = pytest.mark.integration
 
 
 @pytest.fixture

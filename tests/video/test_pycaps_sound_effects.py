@@ -107,7 +107,6 @@ def _build(monkeypatch, tmp_path: Path, effects: list, **settings):
     return builder
 
 
-@pytest.mark.unit
 class TestTheEffectsAreMuted:
     def test_a_ding_per_highlighted_word_is_dropped(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -173,7 +172,6 @@ class TestTheEffectsAreMuted:
         _mute_template_sound_effects(_Old())
 
 
-@pytest.mark.unit
 class TestTheShippedConfigMutesThem:
     def test_the_yaml_sets_it(self) -> None:
         import yaml
@@ -195,7 +193,6 @@ class TestTheShippedConfigMutesThem:
         assert "explosive" in raw["subtitle_settings"]["pycaps"]["template_pool"]
 
 
-@pytest.mark.unit
 class TestAgainstTheRealTemplate:
     """The fake supplies whatever attribute name the code asks for.
 

@@ -155,7 +155,6 @@ class TestRecordingNothingIsNotSilent:
     decide a run failed and subtitles can legitimately be disabled.
     """
 
-    @pytest.mark.asyncio
     async def test_an_empty_artifact_set_warns(self, tmp_path, caplog):
         from src.video.producer.state import _update_state_after_step
 
@@ -175,7 +174,6 @@ class TestRecordingNothingIsNotSilent:
             "no caption artifact" in record.message for record in caplog.records
         ), "recording a subtitle step with nothing to show must not be silent"
 
-    @pytest.mark.asyncio
     async def test_a_produced_artifact_is_recorded(self, tmp_path, caplog):
         from src.video.producer.state import _update_state_after_step
 

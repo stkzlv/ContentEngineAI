@@ -17,7 +17,6 @@ from src.video.pipeline_graph import PipelineGraph, StepStatus
 class TestOptimizationIntegration:
     """Test suite to verify all optimization integrations."""
 
-    @pytest.mark.asyncio
     async def test_pipeline_parallelization_integration(self):
         """Test that pipeline parallelization is properly integrated."""
         # Test that PipelineGraph can execute steps in parallel
@@ -67,7 +66,6 @@ class TestOptimizationIntegration:
         # Verify all results are successful
         assert all(result.status == StepStatus.COMPLETED for result in results)
 
-    @pytest.mark.asyncio
     async def test_async_io_operations_integration(self):
         """Test that async I/O operations are properly implemented."""
         # Test async FFmpeg execution
@@ -129,7 +127,6 @@ class TestOptimizationIntegration:
         finally:
             tmp_path.unlink(missing_ok=True)
 
-    @pytest.mark.asyncio
     async def test_connection_pooling_integration(self):
         """Test that connection pooling is properly implemented."""
         # Test global session creation
@@ -154,7 +151,6 @@ class TestOptimizationIntegration:
             # Verify session was reused
             mock_get.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_producer_integration_status(self):
         """Test that optimization utilities are properly integrated in their modules."""
         # Verify PipelineGraph is available in pipeline_graph module
@@ -190,7 +186,6 @@ class TestOptimizationIntegration:
         assert not hasattr(client, "_global_session")
         assert not hasattr(client, "connection_pool")
 
-    @pytest.mark.asyncio
     async def test_performance_monitoring_integration(self):
         """Test that performance monitoring is properly integrated."""
         from src.utils.performance import PerformanceMonitor
@@ -220,7 +215,6 @@ class TestOptimizationIntegration:
 class TestOptimizationPerformance:
     """Performance-focused tests to measure optimization effectiveness."""
 
-    @pytest.mark.asyncio
     async def test_parallel_vs_sequential_performance(self):
         """Compare parallel vs sequential execution performance."""
 

@@ -126,7 +126,6 @@ async def _durations(beat_snap: BeatSnapSettings, beats) -> list[float]:
 
 
 @pytest.mark.req("REQ-VID-013")
-@pytest.mark.asyncio
 async def test_the_builder_snaps_only_when_on() -> None:
     off = await _durations(BeatSnapSettings(enabled=False), BEATS)
     on = await _durations(BeatSnapSettings(enabled=True), BEATS)

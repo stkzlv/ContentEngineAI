@@ -84,10 +84,8 @@ def blocking_scraper(monkeypatch):
     return _BlockingScraper
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-SCR-083")
 class TestTheBatch:
-    @pytest.mark.asyncio
     async def test_a_blocked_input_is_retried_in_a_fresh_session(
         self, blocking_scraper
     ):
@@ -98,7 +96,6 @@ class TestTheBatch:
         assert summary.successful_products == ["B0TEST0"]
         assert blocking_scraper.calls == [("phone stand", 1), ("phone stand", 1)]
 
-    @pytest.mark.asyncio
     async def test_the_fresh_session_waits_first(self, blocking_scraper, monkeypatch):
         pauses: list[float] = []
         monkeypatch.setattr(scraping_phase, "sleep", pauses.append)
@@ -109,7 +106,6 @@ class TestTheBatch:
 
         assert pauses == [60.0]
 
-    @pytest.mark.asyncio
     async def test_a_second_block_in_a_row_stops_browsing(self, blocking_scraper):
         blocking_scraper.blocks = [True, True]
 
@@ -132,7 +128,6 @@ def _standalone_scraper():
     return scraper
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-SCR-083")
 class TestTheStandaloneScraper:
     def test_a_blocked_call_is_made_again(self):

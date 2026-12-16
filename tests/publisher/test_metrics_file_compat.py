@@ -19,7 +19,7 @@ from src.publisher.analytics import (
     save_metrics,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-PUB-181")]
+pytestmark = pytest.mark.req("REQ-PUB-181")
 
 
 def _store(tmp_path: Path, content: str) -> Path:

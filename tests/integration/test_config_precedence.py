@@ -160,7 +160,6 @@ def test_the_batch_takes_its_outputs_dir_from_the_yaml(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-OPS-002")
-@pytest.mark.asyncio
 async def test_the_producer_scans_the_configured_outputs_dir(tmp_path: Path) -> None:
     from src.video.config import load_video_config_modular
 
@@ -311,7 +310,6 @@ def _publisher_main(
 
 
 @pytest.mark.req("REQ-OPS-001")
-@pytest.mark.asyncio
 async def test_the_publisher_reads_outputs_dir_set_in_dotenv(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -333,7 +331,6 @@ async def test_the_publisher_reads_outputs_dir_set_in_dotenv(
 
 
 @pytest.mark.req("REQ-OPS-001")
-@pytest.mark.asyncio
 async def test_the_publisher_calendar_reads_the_schedule_under_that_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -360,7 +357,6 @@ async def test_the_publisher_calendar_reads_the_schedule_under_that_root(
 
 
 @pytest.mark.req("REQ-OPS-001")
-@pytest.mark.asyncio
 async def test_a_single_publish_looks_for_the_product_under_that_root(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

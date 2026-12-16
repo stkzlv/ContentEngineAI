@@ -34,7 +34,6 @@ def _product() -> ProductData:
     )
 
 
-@pytest.mark.unit
 class TestTopicTemplateSelection:
     """Which template a topic gets.
 
@@ -74,7 +73,6 @@ class TestTopicTemplateSelection:
         assert a == b
 
 
-@pytest.mark.unit
 class TestTopicPromptContent:
     """What actually reaches the model."""
 
@@ -114,7 +112,6 @@ class TestTopicPromptContent:
         assert prompt == "Anker 65W USB-C"
 
 
-@pytest.mark.unit
 class TestTopicNarratorProfile:
     """A topic render gets its own voice and its own calls to action.
 
@@ -151,7 +148,6 @@ class TestTopicNarratorProfile:
         assert product and set(product).isdisjoint(topic)
 
 
-@pytest.mark.unit
 class TestNarratorResolver:
     """One resolver, because three call sites need the same answer.
 
@@ -204,7 +200,6 @@ class TestNarratorResolver:
             ) not in text, path
 
 
-@pytest.mark.unit
 class TestEachFamilyGetsItsOwnPillarVocabulary:
     """`--pillar` works for both, because each has its own maps.
 
@@ -266,7 +261,6 @@ class TestEachFamilyGetsItsOwnPillarVocabulary:
         assert cfg.audiences_for(False) == cfg.pillar_audiences
 
 
-@pytest.mark.unit
 class TestPillarSelectionOnATopic:
     """A pillar narrows product templates; on a topic it shapes the preamble.
 
@@ -326,7 +320,6 @@ class TestPillarSelectionOnATopic:
         assert "intersecting current pool" in caplog.text
 
 
-@pytest.mark.unit
 class TestTheHookHeadlineHasATopicVariant:
     """The product headline prompt requires a product category noun.
 
@@ -371,7 +364,6 @@ class TestTheHookHeadlineHasATopicVariant:
         assert "The product category noun MUST appear" in text
 
 
-@pytest.mark.unit
 class TestTheWiringSelectsTheTopicVariants:
     """Asserting the files exist does not assert anything reads them.
 
@@ -379,7 +371,6 @@ class TestTheWiringSelectsTheTopicVariants:
     these capture the argument the code actually passes.
     """
 
-    @pytest.mark.asyncio
     async def test_a_topic_render_loads_the_topic_headline_prompt(self):
         from src.video.config import config
 
@@ -402,7 +393,6 @@ class TestTheWiringSelectsTheTopicVariants:
 
         assert captured["path"].name == "hook_headline_topic.md"
 
-    @pytest.mark.asyncio
     async def test_a_product_render_still_loads_the_product_prompt(self):
         from src.video.config import config
 
@@ -447,7 +437,6 @@ class TestTheWiringSelectsTheTopicVariants:
         )
 
 
-@pytest.mark.unit
 class TestTheWholePromptStackFollowsTheFamily:
     """The hook headline resolves the family, behaviourally.
 
@@ -479,7 +468,6 @@ class TestTheWholePromptStackFollowsTheFamily:
         ctx.state = {"pillar": pillar}
         return ctx
 
-    @pytest.mark.asyncio
     async def test_the_hook_headline_gets_the_topic_preamble(self):
         from src.video.producer import steps
 

@@ -35,14 +35,12 @@ def test_provider_name(provider):
     assert provider.provider_name == "freesound"
 
 
-@pytest.mark.asyncio
 async def test_search_no_api_key(provider_no_key):
     session = MagicMock()
     tracks = await provider_no_key.search("query", 60, 300, 10, session)
     assert tracks == []
 
 
-@pytest.mark.asyncio
 async def test_search_converts_to_audio_tracks(provider):
     mock_sound = MagicMock()
     mock_sound.id = 123
@@ -67,7 +65,6 @@ async def test_search_converts_to_audio_tracks(provider):
         assert tracks[0].provider_data is mock_sound
 
 
-@pytest.mark.asyncio
 async def test_search_falls_back_to_general_filters(provider):
     with patch.object(
         provider._client, "search_music", new_callable=AsyncMock
@@ -90,7 +87,6 @@ async def test_search_falls_back_to_general_filters(provider):
         assert mock_search.call_count == 2
 
 
-@pytest.mark.asyncio
 async def test_download_tries_oauth2_first(provider, temp_dir):
     from src.audio.base import AudioTrack
 
@@ -118,7 +114,6 @@ async def test_download_tries_oauth2_first(provider, temp_dir):
         mock_oauth.assert_called_once()
 
 
-@pytest.mark.asyncio
 async def test_download_falls_back_to_preview(provider, temp_dir):
     from src.audio.base import AudioTrack
 
@@ -153,7 +148,6 @@ async def test_download_falls_back_to_preview(provider, temp_dir):
         mock_preview.assert_called_once()
 
 
-@pytest.mark.asyncio
 async def test_download_none_provider_data(provider, temp_dir):
     from src.audio.base import AudioTrack
 

@@ -9,7 +9,7 @@ run on every push there, through the ``pictex`` renderer. Locally:
 
     poetry install --with pycaps
     poetry run playwright install chromium  # only needed for 'css' renderer
-    poetry run pytest tests/video/test_pycaps_integration.py -v -m integration
+    poetry run pytest tests/video/test_pycaps_integration.py -v
 
 The fixture (~30s portrait video + matching whisper_json transcript) lives
 under ``tests/fixtures/pycaps/``.
@@ -35,6 +35,47 @@ from src.video.subtitle_positioning import VisualBounds  # noqa: E402
 FIXTURE_DIR = Path(__file__).parent.parent / "fixtures" / "pycaps"
 SAMPLE_VIDEO = FIXTURE_DIR / "sample_30s.mp4"
 SAMPLE_TRANSCRIPT = FIXTURE_DIR / "transcript_30s.json"
+# The render time scales with the clip, so the tests burn the first segment
+# only: the full 30 s fixture made the two renders take over two minutes.
+CLIP_SEC = 6.0
+
+
+@pytest.fixture(scope="module")
+def short_sample(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
+    """The fixture's first segment as a short video and its transcript."""
+    if not SAMPLE_VIDEO.exists():
+        pytest.skip(f"Fixture video missing: {SAMPLE_VIDEO}")
+    if not SAMPLE_TRANSCRIPT.exists():
+        pytest.skip(f"Fixture transcript missing: {SAMPLE_TRANSCRIPT}")
+    out_dir = tmp_path_factory.mktemp("pycaps_clip")
+    video = out_dir / "sample_clip.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(SAMPLE_VIDEO),
+            "-t",
+            str(CLIP_SEC),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-c:a",
+            "aac",
+            str(video),
+        ],
+        check=True,
+        timeout=60,
+    )
+    data = json.loads(SAMPLE_TRANSCRIPT.read_text(encoding="utf-8"))
+    data["segments"] = [s for s in data["segments"] if s["end"] <= CLIP_SEC]
+    data["text"] = " ".join(s["text"] for s in data["segments"])
+    transcript = out_dir / "transcript_clip.json"
+    transcript.write_text(json.dumps(data), encoding="utf-8")
+    return video, transcript
 
 
 def _ffprobe_stream_info(video: Path) -> dict:
@@ -67,13 +108,11 @@ def _ffprobe_stream_info(video: Path) -> dict:
 
 
 @pytest.mark.slow
-@pytest.mark.integration
-def test_pictex_renderer_burns_captions_on_fixture(tmp_path: Path):
+def test_pictex_renderer_burns_captions_on_fixture(
+    tmp_path: Path, short_sample: tuple[Path, Path]
+):
     """Pictex renderer path — no Chromium needed, suitable for CI when the group is installed."""
-    if not SAMPLE_VIDEO.exists():
-        pytest.skip(f"Fixture video missing: {SAMPLE_VIDEO}")
-    if not SAMPLE_TRANSCRIPT.exists():
-        pytest.skip(f"Fixture transcript missing: {SAMPLE_TRANSCRIPT}")
+    sample_video, sample_transcript = short_sample
 
     output_video = tmp_path / "sample_with_captions.mp4"
     settings = PycapsSettings(
@@ -88,8 +127,8 @@ def test_pictex_renderer_burns_captions_on_fixture(tmp_path: Path):
 
     renderer = PycapsRenderer()
     result = renderer.render(
-        input_video=SAMPLE_VIDEO,
-        transcript_path=SAMPLE_TRANSCRIPT,
+        input_video=sample_video,
+        transcript_path=sample_transcript,
         output_video=output_video,
         product_id="B0INTEG",
         visual_bounds=bounds,
@@ -105,13 +144,14 @@ def test_pictex_renderer_burns_captions_on_fixture(tmp_path: Path):
     assert info["width"] == 1080
     assert info["height"] == 1920
     # Allow 0.5s tolerance because pycaps may trim the trailing silence.
-    assert abs(info["duration"] - 30.0) < 0.5
+    assert abs(info["duration"] - CLIP_SEC) < 0.5
 
 
 @pytest.mark.slow
-@pytest.mark.integration
 def test_pycaps_ai_tagging_with_mocked_gemini(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    short_sample: tuple[Path, Path],
 ):
     """End-to-end render with AI tagging on a built-in template + mocked Gemini.
 
@@ -120,10 +160,7 @@ def test_pycaps_ai_tagging_with_mocked_gemini(
     same wiring ``step_burn_pycaps_subtitles`` does in production) and assert
     Gemini is called and the burned video is produced.
     """
-    if not SAMPLE_VIDEO.exists():
-        pytest.skip(f"Fixture video missing: {SAMPLE_VIDEO}")
-    if not SAMPLE_TRANSCRIPT.exists():
-        pytest.skip(f"Fixture transcript missing: {SAMPLE_TRANSCRIPT}")
+    sample_video, sample_transcript = short_sample
 
     # Install a fake google.genai module so the adapter doesn't reach the
     # real Gemini API. Returns a fixed response that pycaps' AI tagger
@@ -163,8 +200,8 @@ def test_pycaps_ai_tagging_with_mocked_gemini(
 
     renderer = PycapsRenderer()
     result = renderer.render(
-        input_video=SAMPLE_VIDEO,
-        transcript_path=SAMPLE_TRANSCRIPT,
+        input_video=sample_video,
+        transcript_path=sample_transcript,
         output_video=output_video,
         product_id="B0AITAG1",
         visual_bounds=None,

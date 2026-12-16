@@ -200,7 +200,6 @@ async def _generate(replies: list[str], virtual: bool = True):
 
 
 @pytest.mark.req("REQ-CNT-173")
-@pytest.mark.asyncio
 async def test_a_claim_is_retried() -> None:
     claiming, clean = _script("I bought one last week."), _script("Here's the stand.")
 
@@ -210,7 +209,6 @@ async def test_a_claim_is_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-173")
-@pytest.mark.asyncio
 async def test_when_every_attempt_claims_the_sentence_is_dropped() -> None:
     out, call = await _generate([_script("I bought one last week.")])
 
@@ -218,7 +216,6 @@ async def test_when_every_attempt_claims_the_sentence_is_dropped() -> None:
 
 
 @pytest.mark.req("REQ-CNT-173")
-@pytest.mark.asyncio
 async def test_without_the_flag_a_claim_ships() -> None:
     claiming = _script("I bought one last week.")
 
@@ -263,7 +260,6 @@ async def _prompt(kind: str | None, on: bool) -> str:
 
 
 @pytest.mark.req("REQ-CNT-174")
-@pytest.mark.asyncio
 async def test_a_commentary_prompt_carries_the_devices_when_on() -> None:
     assert "one comparison built only from numbers" in await _prompt("commentary", True)
     assert "one comparison built only from numbers" not in await _prompt(
@@ -272,7 +268,6 @@ async def test_a_commentary_prompt_carries_the_devices_when_on() -> None:
 
 
 @pytest.mark.req("REQ-CNT-174")
-@pytest.mark.asyncio
 async def test_another_topic_never_carries_them() -> None:
     assert "one comparison built only from numbers" not in await _prompt(None, True)
 

@@ -61,7 +61,6 @@ def sample_attribution(temp_dir):
     }
 
 
-@pytest.mark.asyncio
 async def test_first_provider_succeeds(sample_track, sample_attribution, temp_dir):
     path = Path(sample_attribution["path"])
     provider = FakeProvider(
@@ -77,7 +76,6 @@ async def test_first_provider_succeeds(sample_track, sample_attribution, temp_di
     assert result["source"] == "TestProvider"
 
 
-@pytest.mark.asyncio
 async def test_first_fails_second_succeeds(sample_track, sample_attribution, temp_dir):
     path = Path(sample_attribution["path"])
     failing = FakeProvider("failing", fail=True)
@@ -94,7 +92,6 @@ async def test_first_fails_second_succeeds(sample_track, sample_attribution, tem
     assert result["source"] == "TestProvider"
 
 
-@pytest.mark.asyncio
 async def test_all_providers_fail_local_fallback(temp_dir):
     source_dir = temp_dir / "source"
     source_dir.mkdir()
@@ -114,7 +111,6 @@ async def test_all_providers_fail_local_fallback(temp_dir):
     assert result["name"] == "fallback"
 
 
-@pytest.mark.asyncio
 async def test_no_providers_no_local(temp_dir):
     manager = AudioManager(providers=[], local_paths=[])
 
@@ -123,7 +119,6 @@ async def test_no_providers_no_local(temp_dir):
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_skips_short_tracks(temp_dir, sample_attribution):
     short_track = AudioTrack(
         id="1",
@@ -156,7 +151,6 @@ async def test_skips_short_tracks(temp_dir, sample_attribution):
     assert result is not None
 
 
-@pytest.mark.asyncio
 async def test_empty_search_tries_next(sample_track, sample_attribution, temp_dir):
     path = Path(sample_attribution["path"])
     empty = FakeProvider("empty", tracks=[])
@@ -186,7 +180,6 @@ class CircuitBreakerProvider(BaseAudioProvider):
         return None
 
 
-@pytest.mark.asyncio
 async def test_circuit_breaker_skips_to_next(
     sample_track, sample_attribution, temp_dir
 ):
@@ -205,7 +198,6 @@ async def test_circuit_breaker_skips_to_next(
     assert result["source"] == "TestProvider"
 
 
-@pytest.mark.asyncio
 async def test_local_fallback_nonexistent_paths(temp_dir):
     """Local paths that don't exist are filtered out."""
     manager = AudioManager(

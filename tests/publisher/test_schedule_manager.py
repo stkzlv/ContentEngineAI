@@ -555,7 +555,6 @@ class TestAddEntry:
 
 
 # Test auto_schedule (with mocked publisher)
-@pytest.mark.asyncio
 class TestAutoSchedule:
     """Tests for auto_schedule method."""
 
@@ -915,7 +914,6 @@ class TestRemoveEntriesAndDuplicates:
         assert len(manager2.entries) == 1
 
 
-@pytest.mark.asyncio
 class TestScheduleCarriesTheDisclosureDecision:
     """The schedule path reads raw metadata JSON, not `PublishMetadata`.
 

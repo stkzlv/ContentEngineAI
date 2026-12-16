@@ -485,7 +485,6 @@ class TestThePublishHistoryKeepsTheArm:
         assert "time_arm" not in _history(tmp_path, "B0TEST1")
 
 
-@pytest.mark.asyncio
 class TestScheduleRecordsTheArm:
     async def _schedule(self, tmp_path: Path, videos: list[Path], **kwargs):
         config = _config(_slot(EARLY, LATE))
@@ -624,7 +623,6 @@ def _arm_of(when: datetime) -> str:
     return {9: "early", 17: "late"}[when.astimezone(UTC).hour]
 
 
-@pytest.mark.asyncio
 class TestSingleRecordsTheArm:
     async def _single(self, tmp_path: Path, schedule: str | None = None):
         _rendered(tmp_path, "B0TEST1")
@@ -673,8 +671,6 @@ class TestSingleRecordsTheArm:
         assert "time_arm" not in _history(tmp_path, "B0TEST1")
 
 
-@pytest.mark.integration
-@pytest.mark.asyncio
 async def test_the_batch_sends_the_post_at_the_arm_and_both_records_name_it(
     tmp_path: Path,
 ):

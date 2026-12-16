@@ -45,7 +45,6 @@ def _render(name: str) -> str:
     )
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 class TestTheSetting:
     def test_on(self, tmp_path, monkeypatch):
@@ -82,7 +81,6 @@ class TestTheSetting:
         assert profile_pointer_on() is True
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 class TestThePrompts:
     @pytest.mark.parametrize("name", CAPTION_PROMPTS)
@@ -137,7 +135,6 @@ class TestThePrompts:
         assert "Test Gadget" in _render("video_description.md")
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-150")
 @pytest.mark.req("REQ-CNT-033")
 def test_the_default_script_prompt_closes_on_the_configured_cta():

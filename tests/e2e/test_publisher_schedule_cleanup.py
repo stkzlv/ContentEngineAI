@@ -327,7 +327,6 @@ class TestScheduleWorkflowIntegration:
         assert next_time > reference
         assert slot_idx in [0, 1, 2]
 
-    @pytest.mark.asyncio
     async def test_auto_schedule_dry_run(
         self,
         temp_outputs_dir,
@@ -355,7 +354,6 @@ class TestScheduleWorkflowIntegration:
         mock_publisher.upload_media.assert_not_called()
         mock_publisher.publish.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_auto_schedule_skips_published(
         self,
         temp_outputs_dir,
@@ -390,7 +388,6 @@ class TestScheduleWorkflowIntegration:
         assert summary["scheduled"] == 2
         assert summary["skipped"] == 1
 
-    @pytest.mark.asyncio
     async def test_auto_schedule_records_tracking_and_registry(
         self,
         temp_outputs_dir,
@@ -427,7 +424,6 @@ class TestScheduleWorkflowIntegration:
         registry = json.loads(get_registry_path(temp_outputs_dir, "json").read_text())
         assert product_id in [entry["product_id"] for entry in registry]
 
-    @pytest.mark.asyncio
     async def test_auto_schedule_dry_run_skips_tracking(
         self,
         temp_outputs_dir,
@@ -462,7 +458,6 @@ class TestScheduleWorkflowIntegration:
 class TestCleanupWorkflowIntegration:
     """Integration tests for complete cleanup workflow."""
 
-    @pytest.mark.asyncio
     async def test_cleanup_full_workflow(
         self,
         temp_outputs_dir,
@@ -504,7 +499,6 @@ class TestCleanupWorkflowIntegration:
         assert len(audit_data["cleanups"]) == 1
         assert audit_data["cleanups"][0]["product_id"] == product_id
 
-    @pytest.mark.asyncio
     async def test_cleanup_dry_run_no_deletion(
         self,
         temp_outputs_dir,
@@ -537,7 +531,6 @@ class TestCleanupWorkflowIntegration:
         archive_files = list(cleanup_config.archive_dir.glob("*.zip"))
         assert len(archive_files) == 0
 
-    @pytest.mark.asyncio
     async def test_cleanup_verification_fails(
         self,
         temp_outputs_dir,
@@ -570,7 +563,6 @@ class TestCleanupWorkflowIntegration:
         # Directory should still exist
         assert product_directory["product_dir"].exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_disabled_in_config(
         self,
         temp_outputs_dir,
@@ -597,7 +589,6 @@ class TestCleanupWorkflowIntegration:
         assert isinstance(message, str) and "disabled" in message.lower()
         assert product_directory["product_dir"].exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_all_batch(
         self,
         temp_outputs_dir,
@@ -631,7 +622,6 @@ class TestCleanupWorkflowIntegration:
         for product in multiple_products:
             assert not product["product_dir"].exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_respects_keep_days(
         self,
         temp_outputs_dir,
@@ -838,7 +828,6 @@ class TestNoCleanupFlagIntegration:
 
         assert args.no_cleanup is True
 
-    @pytest.mark.asyncio
     async def test_cleanup_runs_without_flag(
         self, temp_outputs_dir, cleanup_config, mock_publisher, product_directory
     ):
@@ -909,7 +898,6 @@ class TestComponentIntegration:
         assert restored.platforms == entry.platforms
         assert restored.slot_index == entry.slot_index
 
-    @pytest.mark.asyncio
     async def test_schedule_and_cleanup_integration(
         self,
         temp_outputs_dir,
@@ -1004,7 +992,6 @@ class TestErrorHandling:
 
         assert manager.entries == []
 
-    @pytest.mark.asyncio
     async def test_cleanup_handles_missing_directory(
         self, temp_outputs_dir, cleanup_config, mock_publisher
     ):
@@ -1022,7 +1009,6 @@ class TestErrorHandling:
         assert result["success"] is False
         assert isinstance(result["message"], str) and "not found" in result["message"]
 
-    @pytest.mark.asyncio
     async def test_cleanup_handles_api_errors(
         self,
         temp_outputs_dir,

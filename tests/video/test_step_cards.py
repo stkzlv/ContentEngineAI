@@ -60,7 +60,6 @@ def _word_at(text: str, start: float, gap: float = 0.4) -> str:
     return text.split()[round(start / gap)]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-124")
 class TestWhenACardShows:
     def test_each_card_starts_when_its_step_is_spoken(self) -> None:
@@ -219,7 +218,6 @@ class TestWhenACardShows:
         )
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-123")
 @pytest.mark.req("REQ-VID-124")
 class TestWhenTheLastLabelIsNotSpoken:
@@ -479,7 +477,6 @@ class TestWhenTheLastLabelIsNotSpoken:
         assert "searched nightshift, display" in caplog.text
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-124")
 class TestThePathShown:
     def test_placeholders_and_repeats(self) -> None:
@@ -494,7 +491,6 @@ class TestThePathShown:
         )
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-124")
 class TestLoading:
     def test_missing_or_unreadable_step_list_means_no_cards(
@@ -575,7 +571,6 @@ def _chain() -> list[str]:
     return ["[0:v]copy[v_out]"]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-124")
 class TestTheOverlay:
     CARDS = [StepCard("Step 1 of 2", "Settings > General", 0.5, 1.0)]
@@ -633,7 +628,6 @@ class TestTheOverlay:
         assert darkest(1.3) > 100  # gone after it
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-124")
 def test_the_render_passes_its_cards_to_the_assembler() -> None:
     """Both hops a card takes, read at their call sites.

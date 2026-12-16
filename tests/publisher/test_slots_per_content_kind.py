@@ -312,7 +312,6 @@ class TestASettledConflictKeepsToTheKind:
 
 
 @pytest.mark.req("REQ-PUB-176")
-@pytest.mark.asyncio
 class TestScheduleSendsEachKindToItsSlot:
     async def _schedule(
         self, tmp_path: Path, videos: list[Path], config: ScheduleConfig | None = None
@@ -405,7 +404,6 @@ def _single_args(outputs_dir: Path) -> argparse.Namespace:
 
 
 @pytest.mark.req("REQ-PUB-176")
-@pytest.mark.asyncio
 class TestSingleRefusesAKindWithoutASlot:
     async def test_it_exits_before_uploading_and_names_the_way_out(
         self, tmp_path: Path, caplog
@@ -441,8 +439,6 @@ class TestSingleRefusesAKindWithoutASlot:
 
 
 @pytest.mark.req("REQ-PUB-176")
-@pytest.mark.integration
-@pytest.mark.asyncio
 async def test_the_batch_fails_a_kind_without_a_slot_and_does_not_publish_it(
     tmp_path: Path,
 ):

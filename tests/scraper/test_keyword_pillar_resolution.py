@@ -21,7 +21,6 @@ from src.scraper.base.keyword_pillars import (
 )
 
 
-@pytest.mark.unit
 class TestReadingTheConfiguredKeywords:
     def test_a_pillar_dict_flattens_to_its_keywords(self):
         """The defect behind a no-flag run searching for pillar names."""
@@ -50,7 +49,6 @@ class TestReadingTheConfiguredKeywords:
         assert read_keyword_pillars(raw) == ([], {})
 
 
-@pytest.mark.unit
 class TestLookupIgnoresPresentation:
     """Case and spacing are how a keyword is written, not which keyword it is.
 
@@ -78,7 +76,6 @@ class TestLookupIgnoresPresentation:
         assert normalize_keyword(once) == once
 
 
-@pytest.mark.unit
 class TestEveryLoaderAndLookupAgrees:
     """#208: nothing covered the path from config through to a lookup.
 
@@ -214,7 +211,6 @@ class TestEveryLoaderAndLookupAgrees:
         assert scraper.pillar_for_keyword("  USB  C hub ") == "value"
 
 
-@pytest.mark.unit
 class TestTheNoFlagRunSearchesKeywords:
     """The defect site: the CLI reads `batch.keywords` when no `--keywords`
     is given, and it assigned the pillar-keyed dict straight through.

@@ -19,7 +19,6 @@ from src.scraper.amazon.config import (
 from src.scraper.config_adapter import ScraperConfigAdapter
 
 
-@pytest.mark.unit
 class TestEnhancedFallbackSystem:
     """Test enhanced fallback logic across the configuration system."""
 
@@ -209,7 +208,6 @@ class TestEnhancedFallbackSystem:
         manager._set_nested_value(config, "section.subsection.setting", "value")
         assert config["section"]["subsection"]["setting"] == "value"
 
-    @pytest.mark.integration
     def test_an_empty_config_directory_is_not_a_working_config(self):
         """The one case a substitute config made look healthy.
 

@@ -102,7 +102,8 @@ class TestAKilledEncodeIsNotAFinishedRender:
 
         async def run():
             task = asyncio.create_task(encode_then_get_cancelled())
-            await asyncio.sleep(3)
+            # The kill is synchronous, so one turn of the loop has run it.
+            await asyncio.sleep(0.1)
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task

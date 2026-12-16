@@ -217,7 +217,6 @@ class TestTheCallSitesUseTheSelector:
             ("src.ai.platform_metadata.instagram", "instagram_caption_topic.md"),
         ],
     )
-    @pytest.mark.asyncio
     async def test_a_platform_generator_loads_the_variant(
         self, module, expected, monkeypatch, tmp_path
     ):
@@ -273,7 +272,6 @@ class TestTheCallSitesUseTheSelector:
             "described by the product prompt"
         )
 
-    @pytest.mark.asyncio
     async def test_the_unified_generator_loads_the_variant(self, monkeypatch, tmp_path):
         import src.video.config  # noqa: F401
         from src.ai import description_generator as dg
