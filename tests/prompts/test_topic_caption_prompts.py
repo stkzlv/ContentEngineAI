@@ -177,7 +177,15 @@ class TestTheVariantsRender:
     render rather than degrading.
     """
 
-    @pytest.mark.parametrize("variant", _TOPIC_VARIANTS.values())
+    @pytest.mark.parametrize(
+        "variant",
+        [
+            v
+            for v in _TOPIC_VARIANTS.values()
+            # A variant that needs a script is covered by the platform call sites.
+            if "{VIDEO_SCRIPT}" not in (PROMPT_DIR / v).read_text(encoding="utf-8")
+        ],
+    )
     def test_the_unified_placeholders_are_enough(self, variant):
         # `src.video.config` first: importing `description_generator` as the
         # first project import trips a pre-existing cycle, the same one that
@@ -186,9 +194,6 @@ class TestTheVariantsRender:
         from src.ai.description_generator import format_prompt
 
         text = (PROMPT_DIR / variant).read_text(encoding="utf-8")
-        if "{VIDEO_SCRIPT}" in text:
-            pytest.skip("needs a script; covered by the platform call sites")
-
         rendered = format_prompt(text, topic_record())
 
         assert "Why your wifi keeps dropping" in rendered

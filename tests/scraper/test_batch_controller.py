@@ -73,25 +73,6 @@ def sample_product_data():
 class TestBatchControllerInit:
     """Test BatchController initialization."""
 
-    def test_initialization(self, mock_scraper, sample_search_params):
-        """Test BatchController initializes correctly."""
-        config = BatchConfig(
-            product_ids=["B0TEST123A"],
-            keywords=["test"],
-            fail_fast=False,
-            search_params=sample_search_params,
-            max_products=10,
-            products_per_keyword=5,
-        )
-
-        controller = BatchController(mock_scraper, config)
-
-        assert controller.scraper is mock_scraper
-        assert controller.config is config
-        assert controller.logger is mock_scraper.logger
-        assert controller.results == []
-        assert controller.seen_asins == set()
-
 
 class TestProductIDProcessing:
     """Test product ID list processing."""

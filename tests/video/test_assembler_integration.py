@@ -29,16 +29,6 @@ class TestVideoAssemblerIntegration:
         config.output.fps = 30
         return config
 
-    def test_assembler_initialization(self, mock_config):
-        """Test VideoAssembler initializes builder components."""
-        assembler = VideoAssembler(mock_config, debug_mode=True)
-
-        assert assembler.config == mock_config
-        assert assembler.debug_mode is True
-        assert assembler.ffmpeg_path == "ffmpeg"
-        assert assembler.media_inspector is not None
-        assert assembler.subtitle_styler is not None
-
 
 @pytest.mark.unit
 class TestVisualGeometry:

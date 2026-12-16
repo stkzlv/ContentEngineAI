@@ -168,9 +168,6 @@ class TestEveryMappedTargetHasAReader:
 
     @pytest.mark.parametrize("target", sorted(set(override_map().values())))
     def test_something_outside_the_config_package_reads_it(self, target):
-        if target in KNOWN_DEAD_TARGETS:
-            pytest.skip(f"{target} is recorded as dead; see KNOWN_DEAD_TARGETS")
-
         assert self._readers(target) > 0, (
             f"nothing outside the config package reads `{target}`, so every "
             "profile that overrides it is configuring a value with no effect"
@@ -182,8 +179,8 @@ class TestEveryMappedTargetHasAReader:
         This used to assert only that every recorded name was still mapped,
         which passes for any name a future author would plausibly add -- a
         dead target is by definition a mapped one. So the check that was
-        meant to stop the set growing could not, and the skip above would
-        have hidden the new target silently.
+        meant to stop the set growing could not, and the reader check would
+        have waved the new target through silently.
 
         The set is empty now that #330 removed the two that were in it, so
         the honest assertion is the strong one. If a genuinely unfixable

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.285.2] - 2026-12-16
+
+### Removed
+
+- Unused code: the platform detector, the subtitle validation module, the unused subtitle timing helpers, the unused outputs-directory helpers and validators, the unused result types, the timing-window filters in the CTA detector, `raise_for_retry_status` and `validate_url_accessibility`, along with their tests.
+- Tests that could not fail: tests that were always skipped, tests that assert on a copy of the logic instead of calling it, and tests whose only assert was `True` or an `isinstance` check on a value they built.
+
+### Changed
+
+- The config-manager override tests assert where each environment and CLI override lands, and the tests that read shipped config, prompts or tools fail instead of skipping when the file is missing.
+
 ## [0.285.1] - 2026-12-16
 
 ### Fixed

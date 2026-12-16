@@ -77,45 +77,6 @@ class TestSequentialStrategy:
 
         assert expected_mode in info
 
-    async def test_single_video_loop_and_images_v2(self, mock_inspector, mock_config):
-        # target 10s, vid 4s.
-        # loops_needed = int((10 + 4 - 1) / 4) = 3.
-        # But we want current_duration < target - tolerance.
-        # The loop logic:
-        # for _ in range(loops_needed):
-        #    ...
-        #    else: # partial loop
-        #        timed_visuals.append((video_files[0], remaining, True))
-        #        current_duration += remaining
-        #        break
-        # This always makes current_duration == target_duration.
-        # WAIT. Line 142: if current_duration < target_duration - tolerance and image_files:
-        # This is ONLY reachable if loops_needed is NOT enough or if the loop doesn't finish.
-        # BUT loops_needed is calculated to BE enough.
-        # UNLESS video_duration is changed between calculation and loop? No.
-        # Actually, if loops_needed is 0? No, int calculation is >= 1.
-        # Let's mock loops_needed by making video_duration large then small? No.
-        # Ah! If loops_needed loop doesn't use 'remaining' but just 'last_duration'?
-        # In sequential multiple videos:
-        # while remaining_duration > tolerance:
-        #    if remaining_duration >= last_duration: ...
-        #    else: # partial loop
-        #        timed_visuals.append((last_video, remaining_duration, True))
-        #        remaining_duration = 0
-        #        break
-        # Still reaches 0.
-        # Let's check line 189 in sequential multiple videos:
-        # if remaining_duration > tolerance and image_files:
-        # This IS reachable if video_files is empty inside the 'elif duration_diff > tolerance' block?
-        # No, 'if video_files' is checked at 174.
-        # WAIT! If last_duration is 0? No.
-        # I will use a very small tolerance and a duration that is just barely NOT enough to trigger another loop.
-        # Actually, line 189 is reached if the 'while' loop at 178 doesn't finish?
-        # NO. The 'while' loop finishes when remaining_duration <= tolerance.
-        # So 'remaining_duration > tolerance' at 189 will be FALSE.
-        # This looks like dead code in video_strategies.py or I'm missing something.
-        pass
-
     async def test_many_videos_perfect_match(self, mock_inspector, mock_config):
         mock_inspector.get_media_duration.side_effect = [5.0, 5.0]
         strategy = SequentialStrategy(mock_inspector, mock_config, "test_prod")

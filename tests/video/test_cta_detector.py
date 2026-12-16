@@ -5,8 +5,6 @@ import pytest
 from src.video.cta_detector import (
     contains_cta_keyword,
     detect_cta_timing_windows,
-    filter_segments_by_timing_windows,
-    is_within_timing_windows,
     merge_timing_windows,
 )
 
@@ -149,44 +147,3 @@ class TestCTATimingDetection:
         ]
         windows = detect_cta_timing_windows(segments)
         assert len(windows) == 0
-
-
-@pytest.mark.unit
-class TestTimingWindowOperations:
-    """Test timing window utility operations."""
-
-    def test_is_within_timing_windows(self):
-        """Test checking if time point is within windows."""
-        windows = [(2.0, 4.0), (8.0, 10.0)]
-        assert is_within_timing_windows(3.0, windows)
-        assert is_within_timing_windows(9.0, windows)
-        assert not is_within_timing_windows(5.0, windows)
-        assert not is_within_timing_windows(1.0, windows)
-
-    def test_filter_segments_by_timing_windows(self):
-        """Test filtering segments by timing windows."""
-        segments = [
-            {"text": "Segment 1", "start_time": 0.0, "end_time": 2.0},
-            {"text": "Segment 2", "start_time": 2.0, "end_time": 4.0},
-            {"text": "Segment 3", "start_time": 4.0, "end_time": 6.0},
-            {"text": "Segment 4", "start_time": 6.0, "end_time": 8.0},
-        ]
-        windows = [(1.5, 4.5)]
-        filtered = filter_segments_by_timing_windows(segments, windows)
-        # Should include segments 1, 2, and 3 (partial or full overlap)
-        assert len(filtered) == 3
-        assert filtered[0]["text"] == "Segment 1"
-        assert filtered[1]["text"] == "Segment 2"
-        assert filtered[2]["text"] == "Segment 3"
-
-    def test_filter_segments_clips_to_window_boundaries(self):
-        """Test that filtered segments are clipped to window boundaries."""
-        segments = [
-            {"text": "Long segment", "start_time": 0.0, "end_time": 10.0},
-        ]
-        windows = [(2.0, 5.0)]
-        filtered = filter_segments_by_timing_windows(segments, windows)
-        assert len(filtered) == 1
-        # Segment should be clipped to window boundaries
-        assert filtered[0]["start_time"] == 2.0
-        assert filtered[0]["end_time"] == 5.0

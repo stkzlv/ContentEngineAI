@@ -32,18 +32,6 @@ class TestTTSManager:
         return "This is a test script for text-to-speech conversion."
 
     @pytest.mark.asyncio
-    async def test_tts_manager_initialization(self, mock_config: VideoConfig):
-        """Test TTS manager initialization."""
-        test_secrets = {
-            "GOOGLE_APPLICATION_CREDENTIALS": "/fake/path/to/credentials.json",
-            "OPENAI_API_KEY": "test_openai_key",
-        }
-        tts_manager = TTSManager(mock_config.tts_config, test_secrets)
-
-        assert tts_manager.config == mock_config.tts_config
-        assert tts_manager.secrets == test_secrets
-
-    @pytest.mark.asyncio
     async def test_generate_speech_basic(
         self, tts_manager: TTSManager, sample_script: str, temp_dir: Path
     ):
@@ -86,65 +74,6 @@ class TestTTSIntegration:
 
 class TestSSMLGeneration:
     """Tests for SSML generation and text escaping."""
-
-    def test_ssml_break_tag_format(self):
-        """Test that SSML break tag is correctly formatted with buffer time."""
-        # Simulate the SSML generation logic from tts.py
-        text = "Hello world"
-        last_word_buffer_sec = 0.3
-        break_time_ms = int(last_word_buffer_sec * 1000)
-        escaped_text = html.escape(text)
-        ssml_text = f"<speak>{escaped_text}<break time='{break_time_ms}ms'/></speak>"
-
-        assert ssml_text == "<speak>Hello world<break time='300ms'/></speak>"
-        assert "300ms" in ssml_text
-
-    def test_ssml_escapes_special_characters(self):
-        """Test that special characters are properly escaped for SSML."""
-        text = "Test with <brackets> & ampersand"
-        escaped_text = html.escape(text)
-        ssml_text = f"<speak>{escaped_text}<break time='300ms'/></speak>"
-
-        # Verify special characters are escaped
-        assert "&lt;brackets&gt;" in ssml_text
-        assert "&amp;" in ssml_text
-        # Verify the structure is valid XML-like
-        assert ssml_text.startswith("<speak>")
-        assert ssml_text.endswith("</speak>")
-
-    def test_ssml_handles_quotes(self):
-        """Test that quotes in text are properly escaped."""
-        text = 'Say "hello" to everyone'
-        escaped_text = html.escape(text)
-        ssml_text = f"<speak>{escaped_text}<break time='300ms'/></speak>"
-
-        # html.escape converts quotes to &quot; by default
-        assert "&quot;hello&quot;" in ssml_text
-        # Verify the structure is valid XML-like
-        assert ssml_text.startswith("<speak>")
-        assert ssml_text.endswith("</speak>")
-
-    def test_ssml_buffer_time_calculation(self):
-        """Test buffer time calculation from seconds to milliseconds."""
-        test_cases = [
-            (0.3, 300),  # Default
-            (0.5, 500),
-            (1.0, 1000),
-            (0.1, 100),
-            (0.0, 0),
-        ]
-        for seconds, expected_ms in test_cases:
-            break_time_ms = int(seconds * 1000)
-            assert break_time_ms == expected_ms, f"Failed for {seconds}s"
-
-    def test_ssml_empty_text(self):
-        """Test SSML generation with empty text."""
-        text = ""
-        break_time_ms = 300
-        escaped_text = html.escape(text)
-        ssml_text = f"<speak>{escaped_text}<break time='{break_time_ms}ms'/></speak>"
-
-        assert ssml_text == "<speak><break time='300ms'/></speak>"
 
     @pytest.mark.unit
     def test_google_tts_settings_default_buffer(self):

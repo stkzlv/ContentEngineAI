@@ -248,8 +248,6 @@ class TestSelectScriptTemplate:
     def test_uses_real_templates_directory(self):
         """Verify the actual templates dir has the expected templates."""
         templates_dir = Path("src/ai/prompts/scripts")
-        if not templates_dir.is_dir():
-            pytest.skip("Templates directory not found (running outside project root)")
 
         templates = sorted(p.stem for p in templates_dir.glob("*.md"))
         assert len(templates) >= 15
@@ -260,8 +258,6 @@ class TestSelectScriptTemplate:
     def test_real_templates_deterministic_selection(self):
         """Verify deterministic selection works with the real templates dir."""
         templates_dir = Path("src/ai/prompts/scripts")
-        if not templates_dir.is_dir():
-            pytest.skip("Templates directory not found")
 
         settings = _make_settings(templates_dir=str(templates_dir))
 
@@ -453,8 +449,6 @@ class TestApplyPromptPreambles:
         import yaml
 
         cfg_path = Path("config/ai_services.yaml")
-        if not cfg_path.is_file():
-            pytest.skip("ai_services.yaml not found (running outside project root)")
 
         cfg = yaml.safe_load(cfg_path.read_text())
         preambles = cfg["llm_settings"]["script_templates"].get("pillar_preambles", {})
@@ -467,8 +461,6 @@ class TestApplyPromptPreambles:
         import yaml
 
         cfg_path = Path("config/ai_services.yaml")
-        if not cfg_path.is_file():
-            pytest.skip("ai_services.yaml not found (running outside project root)")
 
         cfg = yaml.safe_load(cfg_path.read_text())
         st = cfg["llm_settings"]["script_templates"]
@@ -486,8 +478,6 @@ class TestApplyPromptPreambles:
         import yaml
 
         cfg_path = Path("config/ai_services.yaml")
-        if not cfg_path.is_file():
-            pytest.skip("ai_services.yaml not found (running outside project root)")
 
         cfg = yaml.safe_load(cfg_path.read_text())
         audiences = cfg["llm_settings"]["script_templates"].get("pillar_audiences", {})

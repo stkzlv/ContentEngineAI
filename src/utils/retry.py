@@ -249,25 +249,3 @@ class RetryableHTTPError(Exception):
     def __init__(self, message: str, status_code: int) -> None:
         super().__init__(message)
         self.status_code = status_code
-
-
-def raise_for_retry_status(status_code: int, message: str = "") -> None:
-    """Raise RetryableHTTPError if status code warrants a retry.
-
-    Use this helper when you want to trigger retry logic for specific
-    HTTP status codes without relying on library-specific exceptions.
-
-    Args:
-    ----
-        status_code: The HTTP status code to check.
-        message: Optional error message.
-
-    Raises:
-    ------
-        RetryableHTTPError: If the status code should trigger a retry.
-
-    """
-    if is_retryable_status_code(status_code):
-        raise RetryableHTTPError(
-            message or f"HTTP {status_code} - retryable error", status_code
-        )
