@@ -136,23 +136,15 @@ class TestUnifiedConfigManagerIntegration:
 
     def test_get_video_config(self):
         """Test getting video configuration."""
-        manager = UnifiedConfigManager()
-        try:
-            config = manager.get_video_config()
-            assert isinstance(config, dict)
-        except Exception as e:
-            # May fail if adapters not properly configured, but shouldn't crash
-            assert "error" not in str(e).lower() or True
+        config = UnifiedConfigManager().get_video_config()
+
+        assert {"video_settings", "subtitle_settings", "tts_config"} <= set(config)
 
     def test_get_scraper_config(self):
         """Test getting scraper configuration."""
-        manager = UnifiedConfigManager()
-        try:
-            config = manager.get_scraper_config()
-            assert isinstance(config, dict)
-        except Exception as e:
-            # May fail if adapters not properly configured, but shouldn't crash
-            assert "error" not in str(e).lower() or True
+        config = UnifiedConfigManager().get_scraper_config()
+
+        assert {"global_settings", "scrapers"} <= set(config)
 
     def test_get_video_config_with_overrides(self):
         """Test getting video config with CLI overrides."""

@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 
+from src.video.assembler.media_inspector import MediaInspector
 from src.video.config import config
 
 
@@ -83,11 +84,10 @@ class TestTheAssemblerEmitsWhatTheProfileAsked:
         source = tmp_path / "clip.mp4"
         source.write_bytes(b"")
 
-        inspector = MagicMock()
+        inspector = MagicMock(spec=MediaInspector)
         inspector.is_video.return_value = True
         # 1920x1080 into a 1080x1920 frame: the case the modes differ on.
         inspector.get_media_dimensions = AsyncMock(return_value=(1920, 1080))
-        inspector.get_video_dimensions = AsyncMock(return_value=(1920, 1080))
         inspector.get_media_duration = AsyncMock(return_value=20.0)
 
         # The assembly strategy only decides which clips play for how long;

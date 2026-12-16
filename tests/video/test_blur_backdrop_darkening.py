@@ -24,6 +24,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.video.assembler.media_inspector import MediaInspector
 from src.video.assembler.visual_builder import _build_image_placement
 
 TARGET_W, TARGET_H = 1080, 1920
@@ -261,10 +262,9 @@ class TestTheVideoChainIsDarkenedToo:
         source = tmp_path / "clip.mp4"
         source.write_bytes(b"")
 
-        inspector = MagicMock()
+        inspector = MagicMock(spec=MediaInspector)
         inspector.is_video.return_value = True
         inspector.get_media_dimensions = AsyncMock(return_value=(1920, 1080))
-        inspector.get_video_dimensions = AsyncMock(return_value=(1920, 1080))
         inspector.get_media_duration = AsyncMock(return_value=20.0)
 
         strategy = MagicMock()
@@ -315,7 +315,7 @@ class TestTheVideoChainIsDarkenedToo:
             img.write_bytes(b"")
             images.append(img)
 
-        inspector = MagicMock()
+        inspector = MagicMock(spec=MediaInspector)
         inspector.is_video.return_value = False
         inspector.get_media_dimensions = AsyncMock(return_value=(1200, 800))
         inspector.get_media_duration = AsyncMock(return_value=5.0)

@@ -177,10 +177,12 @@ class VideoConfigValidator:
         """Validate font directories and availability for subtitle rendering."""
         errors: list[str] = []
 
-        if not getattr(config.subtitle_settings, "enabled", True):
+        # A plain dict; the loader has already made font_directory absolute.
+        settings = config.subtitle_settings or {}
+        if not settings.get("enabled", True):
             return errors  # Skip font validation if subtitles disabled
 
-        font_dir = getattr(config.subtitle_settings, "font_directory", None)
+        font_dir = settings.get("font_directory")
         if font_dir:
             font_path = Path(font_dir)
             if not font_path.is_dir():

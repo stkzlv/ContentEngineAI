@@ -678,18 +678,6 @@ async def test_complete_pipeline_success(orchestrator, mock_video_config):
         mock_session_class.return_value.__aenter__.return_value = mock_session
         mock_create_video.return_value = Path("outputs/B0ABC123/video.mp4")
 
-        # Mock publishing phase
-        mock_publisher = AsyncMock()
-        mock_publisher.authenticate = AsyncMock()
-        mock_publisher.get_accounts = AsyncMock(return_value=[{"id": "test"}])
-        mock_publisher.publish_video = AsyncMock(
-            return_value={
-                "success": True,
-                "urls": {"youtube": "https://youtube.com/test"},
-            }
-        )
-        mock_create_publisher.return_value = mock_publisher
-
         # Execute pipeline
         summary = await orchestrator.run_pipeline()
 
@@ -698,6 +686,8 @@ async def test_complete_pipeline_success(orchestrator, mock_video_config):
         assert summary.production.successful == 1
         assert summary.end_to_end_success == 1
         assert summary.total_failures == 0
+        # The fixture sets skip_publish; publishing has its own tests.
+        mock_create_publisher.assert_not_called()
 
 
 @pytest.mark.asyncio
