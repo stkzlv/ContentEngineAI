@@ -1499,9 +1499,9 @@ class VideoConfig(BaseModel):
         These directories should not be removed.
         """
         # The shared list plus the configured names, which can differ from
-        # the defaults. This was a fourth hand-kept list; it lacked reports
-        # and performance_history, so the sweep removed an empty reports
-        # directory that the structure validator then reported missing.
+        # the defaults. This was a separate hand-kept list; it lacked
+        # reports and performance_history, so the sweep removed an empty
+        # reports directory.
         global_dirs = self.output_structure.global_dirs
         names = GLOBAL_DIR_NAMES | {
             global_dirs.cache,

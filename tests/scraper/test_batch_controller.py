@@ -70,10 +70,6 @@ def sample_product_data():
     )
 
 
-class TestBatchControllerInit:
-    """Test BatchController initialization."""
-
-
 class TestProductIDProcessing:
     """Test product ID list processing."""
 

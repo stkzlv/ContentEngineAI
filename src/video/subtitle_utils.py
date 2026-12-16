@@ -1,9 +1,4 @@
-"""Subtitle utilities for post-processing and manipulation.
-
-This module provides utility functions for working with SRT subtitle files,
-including timing adjustments, validation, and format conversion using the
-pysrt library for robust subtitle handling.
-"""
+"""Subtitle helpers: the static upper-line subtitle file."""
 
 import logging
 from pathlib import Path

@@ -185,6 +185,3 @@ class TestDebugModeParameter:
 
         # Should use default False
         assert isinstance(videos, list)
-
-
-# Test summary

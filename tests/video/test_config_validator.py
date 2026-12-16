@@ -199,9 +199,6 @@ class TestVideoConfigValidator:
         music_errors = [e for e in errors if "Background music file not found" in e]
         assert len(music_errors) == 2
 
-        # Should warn about missing Google credentials if enabled
-        # Note: This test depends on the actual config structure
-
     def test_runtime_dependencies_validation(self):
         """Test validation of Python package dependencies."""
         errors = self.validator.validate_runtime_dependencies(self.valid_config)

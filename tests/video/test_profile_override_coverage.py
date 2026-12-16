@@ -151,11 +151,9 @@ class TestEveryMappedTargetHasAReader:
     def _readers(self, field: str) -> int:
         """Files that mention the field outside the config package.
 
-        A substring count, which is why `KNOWN_DEAD_TARGETS` exists: a
-        reference inside a function nothing calls looks identical to a live
-        read from here. Proving reachability properly means call-graph
-        analysis; recording the known cases keeps the assertion honest without
-        pretending to it. The set is empty today.
+        A substring count: a reference inside a function nothing calls looks
+        identical to a live read from here. Proving reachability properly
+        means call-graph analysis.
         """
         count = 0
         for directory in self.SOURCE_DIRS:
@@ -189,8 +187,7 @@ class TestEveryMappedTargetHasAReader:
         """
         assert not KNOWN_DEAD_TARGETS, (
             f"{sorted(KNOWN_DEAD_TARGETS)} were added rather than fixed; a "
-            "mapped target nothing reads is a defect, and recording it here "
-            "makes the reader check skip it"
+            "mapped target nothing reads is a defect, not an exception to record"
         )
 
 

@@ -268,6 +268,37 @@ class TestEnsureOutputsStructure:
             assert (outputs_root / "cache" / "botasaurus").exists()
 
 
+class TestCustomOutputsDirParameter:
+    """Tests for custom_outputs_dir parameter across functions."""
+
+    @pytest.mark.unit
+    def test_all_functions_support_custom_dir(self):
+        """Test that all path functions support custom_outputs_dir."""
+        with (
+            tempfile.TemporaryDirectory() as tmp_dir,
+            patch(
+                "src.utils.outputs_paths.get_project_root", return_value=Path(tmp_dir)
+            ),
+        ):
+            custom_name = "my_custom_outputs"
+
+            # Test all functions with custom dir
+            assert get_outputs_root(custom_name).name == custom_name
+            assert get_cache_directory(custom_name).parent.name == custom_name
+            assert get_logs_directory(custom_name).parent.name == custom_name
+            assert get_reports_directory(custom_name).parent.name == custom_name
+            assert get_temp_directory(custom_name).parent.name == custom_name
+
+            # Product directories
+            assert (
+                get_product_directory("B0TEST", custom_name).parent.name == custom_name
+            )
+            assert (
+                get_product_images_directory("B0TEST", custom_name).parent.parent.name
+                == custom_name
+            )
+
+
 class TestTheGlobalDirectoriesAreNotProducts:
     """One list, shared by the three scans of the outputs root."""
 

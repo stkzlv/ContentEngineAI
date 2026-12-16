@@ -100,7 +100,7 @@ class TestEnvironmentVariableOverrides:
         manager = UnifiedConfigManager()
         config: dict[str, Any] = {}
 
-        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test_key"}):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test_key"}, clear=True):
             manager._apply_env_overrides(config)
 
         assert config == {}
@@ -109,7 +109,7 @@ class TestEnvironmentVariableOverrides:
         manager = UnifiedConfigManager()
         config: dict[str, Any] = {}
 
-        with patch.dict(os.environ, {"OUTPUTS_DIR": "/data/out"}):
+        with patch.dict(os.environ, {"OUTPUTS_DIR": "/data/out"}, clear=True):
             manager._apply_env_overrides(config)
 
         assert config["global_output_directory"] == "/data/out"
