@@ -126,8 +126,8 @@ class TestEveryMappedTargetIsReal:
         assert target in VideoSettings.model_fields
 
 
-# Targets with a reference in the source that is not a live read, recorded so
-# the reader check below stops reporting them as covered. Empty: the two that
+# Targets with a reference in the source that is not a live read. Kept only so
+# `test_the_known_dead_set_is_empty` refuses new entries. Empty: the two that
 # were here, `video_audio_handling` and `video_original_volume`, appeared only
 # inside `AudioFilterBuilder.build_audio_filters_with_video_audio`, which had no
 # caller, and were removed with it rather than wired up.

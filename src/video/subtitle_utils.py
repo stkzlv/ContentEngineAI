@@ -1,4 +1,4 @@
-"""Subtitle helpers: the static upper-line subtitle file."""
+"""Subtitle entry points: the unified subtitle file and the static upper line."""
 
 import logging
 from pathlib import Path
