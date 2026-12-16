@@ -227,7 +227,10 @@ async def test_reply_not_read_back_raises_unconfirmed(tmp_path, monkeypatch):
         await _reply(source, tmp_path)
 
 
-async def test_an_older_identical_message_of_ours_does_not_confirm(tmp_path):
+async def test_an_older_identical_message_of_ours_does_not_confirm(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(inbox_dms, "CONFIRM_DELAY_SEC", 0)
     source = FakeSource(
         [_m("old", 5, incoming=False, text="Thanks!"), _m("m1", 1)], echo=False
     )

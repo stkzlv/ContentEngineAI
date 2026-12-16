@@ -46,10 +46,14 @@ TEST_VIDEO_SMALL = FIXTURES_DIR / "test_video_small.mp4"
 TEST_VIDEO_LARGE = FIXTURES_DIR / "test_video_large.mp4"
 
 # Skip all tests if credentials not available
-pytestmark = pytest.mark.skipif(
-    not LATE_SANDBOX_API_KEY,
-    reason="Late.dev sandbox credentials not found in .env.test",
-)
+# Live sandbox calls: `external`, so only `-m external` runs them.
+pytestmark = [
+    pytest.mark.external,
+    pytest.mark.skipif(
+        not LATE_SANDBOX_API_KEY,
+        reason="Late.dev sandbox credentials not found in .env.test",
+    ),
+]
 
 
 @pytest.fixture

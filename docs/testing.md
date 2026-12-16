@@ -14,7 +14,7 @@ make test-cov
 # One file
 poetry run pytest tests/video/test_video_config.py -v
 
-# A quick loop: skip the real encodes and renders
+# A quick loop: skip the longest encodes and renders
 poetry run pytest -n 4 -m "not slow"
 
 # Live-API tests (skipped everywhere else; a conftest hook composes with any
@@ -28,7 +28,7 @@ Two markers select tests; a third records what a test checks:
 
 | Marker | Meaning |
 |---|---|
-| `slow` | Runs a real encode or render (FFmpeg, pycaps). `-m "not slow"` skips them. |
+| `slow` | Runs one of the longest real encodes or renders (pycaps, the loop renders). `-m "not slow"` skips them; shorter FFmpeg tests still run. |
 | `external` | Calls a live API with real credentials. Skipped unless the `-m` expression names `external`. |
 | `req("REQ-...")` | The requirement ids from `docs/requirements/` the test checks. Not a selector. |
 
@@ -46,13 +46,13 @@ Its artifacts go to `outputs/<ASIN>/temp/verification/`.
 
 ## Test Structure
 
-`tests/` mirrors `src/`: `tests/video/` tests `src/video/`, `tests/publisher/` tests `src/publisher/`, and so on (`ai`, `audio`, `pipeline`, `prompts`, `research`, `scraper`, `utils`). The rest:
+`tests/` mirrors `src/`: `tests/video/` tests `src/video/`, `tests/publisher/` tests `src/publisher/`, and so on (`ai`, `audio`, `pipeline`, `research`, `scraper`, `utils`); `tests/prompts/` tests the prompt files under `src/ai/prompts/`. The rest:
 
 | Directory | Holds |
 |---|---|
 | `tests/conftest.py` | Shared fixtures and the guards every test runs under |
 | `tests/docs/` | Checks that the docs match the code (config keys, cited files, links) |
-| `tests/e2e/` | Publisher workflows driven end to end against fakes |
+| `tests/e2e/` | Publisher workflows driven end to end; the one against the live sandbox carries `external` |
 | `tests/integration/` | Tests that combine several packages; the live-API ones carry `external` |
 | `tests/tools/` | Tests for the scripts under `tools/` |
 | `tests/fixtures/` | Small media and transcripts the tests read |
@@ -149,7 +149,7 @@ poetry run pytest -n auto
 # Run with specific number of workers
 poetry run pytest -n 4
 
-# A quick local loop: skip the tests that run real encodes and renders.
+# A quick local loop: skip the longest encodes and renders.
 # CI runs everything, with -n auto.
 make test-lowpri ARGS="-n 4 -m 'not slow'"
 ```
@@ -180,7 +180,7 @@ A test of a retry or backoff path takes the `instant_sleep` fixture from
 ```bash
 # Run tests by name pattern
 poetry run pytest -k "config"          # All tests with 'config' in name
-poetry run pytest -m "not slow"        # Skip the real encodes and renders
+poetry run pytest -m "not slow"        # Skip the longest encodes and renders
 
 # Run failed tests from last run
 poetry run pytest --lf
@@ -349,7 +349,7 @@ poetry install
 
 **Slow test execution:**
 ```bash
-# Skip the real encodes and renders, in parallel
+# Skip the longest encodes and renders, in parallel
 poetry run pytest -n auto -m "not slow"
 ```
 

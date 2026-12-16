@@ -29,10 +29,14 @@ LATE_SANDBOX_API_KEY = os.getenv("LATE_SANDBOX_API_KEY")
 LATE_VERCEL_TOKEN = os.getenv("LATE_VERCEL_TOKEN")
 
 # Skip all tests if credentials not available
-pytestmark = pytest.mark.skipif(
-    not LATE_SANDBOX_API_KEY,
-    reason="Late.dev sandbox credentials not found in .env.test",
-)
+# Live sandbox calls: `external`, so only `-m external` runs them.
+pytestmark = [
+    pytest.mark.external,
+    pytest.mark.skipif(
+        not LATE_SANDBOX_API_KEY,
+        reason="Late.dev sandbox credentials not found in .env.test",
+    ),
+]
 
 
 @pytest.fixture(scope="module")
