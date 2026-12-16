@@ -25,7 +25,6 @@ from src.publisher.models import FirstCommentConfig, PublisherConfig
 from src.scraper.amazon.models import SearchParameters
 
 # Test markers
-pytestmark = pytest.mark.integration
 
 
 # ============================================================================
@@ -108,7 +107,6 @@ def mock_video_config():
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_auto_scheduling_finds_first_unoccupied_slot(
     temp_outputs_dir, mock_publisher_config, mock_video_config
 ):
@@ -208,7 +206,6 @@ async def test_auto_scheduling_finds_first_unoccupied_slot(
         assert scheduled_time.weekday() < 5  # Should be a weekday (Mon-Fri)
 
 
-@pytest.mark.asyncio
 async def test_auto_scheduling_falls_back_to_immediate_when_all_slots_occupied(
     temp_outputs_dir, mock_publisher_config, mock_video_config
 ):
@@ -284,7 +281,6 @@ async def test_auto_scheduling_falls_back_to_immediate_when_all_slots_occupied(
         # Scheduled time should be None when all slots occupied
 
 
-@pytest.mark.asyncio
 async def test_auto_scheduling_assigns_unique_slots_per_product(
     temp_outputs_dir, mock_publisher_config, mock_video_config
 ):
@@ -396,7 +392,6 @@ async def test_auto_scheduling_assigns_unique_slots_per_product(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_cleanup_removes_directory_after_successful_publish(
     temp_outputs_dir, mock_publisher_config
 ):
@@ -473,7 +468,6 @@ async def test_cleanup_removes_directory_after_successful_publish(
         assert summary.successful == 1
 
 
-@pytest.mark.asyncio
 async def test_cleanup_preserves_directory_on_partial_failure(
     temp_outputs_dir, mock_publisher_config
 ):
@@ -548,7 +542,6 @@ async def test_cleanup_preserves_directory_on_partial_failure(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_vercel_token_loaded_from_environment(
     temp_outputs_dir, mock_publisher_config
 ):
@@ -598,7 +591,6 @@ async def test_vercel_token_loaded_from_environment(
             assert call[1]["vercel_token"] == "test_vercel_token"  # noqa: S105
 
 
-@pytest.mark.asyncio
 async def test_batch_publisher_gets_the_configured_synthetic_media_flag(
     temp_outputs_dir, mock_publisher_config, mock_video_config
 ):
@@ -686,7 +678,6 @@ async def test_batch_publisher_gets_the_configured_synthetic_media_flag(
     assert publishing_calls[-1].kwargs["synthetic_media_disclosure"] is True
 
 
-@pytest.mark.asyncio
 async def test_batch_publisher_gets_the_configured_tiktok_settings(
     temp_outputs_dir, mock_publisher_config, mock_video_config
 ):
@@ -774,7 +765,6 @@ async def test_batch_publisher_gets_the_configured_tiktok_settings(
     assert settings.to_sdk_dict()["allow_duet"] is True
 
 
-@pytest.mark.asyncio
 async def test_the_batch_does_not_promote_the_product_pillar_to_an_override(
     temp_outputs_dir, mock_video_config
 ):
@@ -832,7 +822,6 @@ async def test_the_batch_does_not_promote_the_product_pillar_to_an_override(
     assert "pillar" not in (seen["cli_overrides"] or {})
 
 
-@pytest.mark.asyncio
 async def test_a_failed_history_write_is_a_partial_failure_and_keeps_the_directory(
     temp_outputs_dir, mock_publisher_config
 ):

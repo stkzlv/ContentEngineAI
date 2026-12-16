@@ -426,7 +426,6 @@ class TestRebuildRegistryMerge:
         assert entries[0].affiliate_url.endswith("tag=t-20")
 
 
-@pytest.mark.unit
 class TestARemovedColumnDoesNotDestroyHistory:
     """Every row written before a column is dropped still carries its key.
 
@@ -558,7 +557,6 @@ class TestARemovedColumnDoesNotDestroyHistory:
         assert written[0]["product_id"] == "B0OLD00001"
 
 
-@pytest.mark.unit
 class TestRebuildRefusesToEmptyAFullRegistry:
     """A rebuild that produces nothing must leave the file alone.
 

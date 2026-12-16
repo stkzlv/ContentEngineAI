@@ -113,7 +113,6 @@ class TestTheAssemblerEmitsWhatTheProfileAsked:
         )
         return "\n".join(filter_parts)
 
-    @pytest.mark.asyncio
     async def test_a_crop_request_emits_a_crop(self, tmp_path):
         """The defect: a profile asking to crop letterboxed instead.
 
@@ -141,7 +140,6 @@ class TestTheAssemblerEmitsWhatTheProfileAsked:
         # what makes this crop-to-fit rather than the other one.
         assert "gblur" not in chain
 
-    @pytest.mark.asyncio
     async def test_the_single_video_profile_keeps_the_whole_frame(self, tmp_path):
         """#360: it cropped, so a landscape clip lost both sides.
 
@@ -158,7 +156,6 @@ class TestTheAssemblerEmitsWhatTheProfileAsked:
         ), "a 16:9 clip is being cropped into 9:16, which drops its sides"
         assert ":black" not in chain
 
-    @pytest.mark.asyncio
     async def test_a_filling_profile_emits_the_blurred_surround(self, tmp_path):
         """The counterpart, so the test above cannot pass by emitting nothing.
 

@@ -22,7 +22,6 @@ def _settings():
     return settings
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-054")
 @pytest.mark.parametrize(
     "keyword",
@@ -40,7 +39,6 @@ def test_an_id_or_url_keyword_gives_no_phrase_and_no_rule(keyword):
     assert search_phrase_rule(product, _settings()) == ""
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-CNT-054")
 @pytest.mark.parametrize("keyword", ["smart watch", "smartwatch", "usb c hub"])
 def test_a_real_keyword_still_leads(keyword):
@@ -50,7 +48,6 @@ def test_a_real_keyword_still_leads(keyword):
     assert f'"{keyword}"' in search_phrase_rule(product, _settings())
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-008")
 def test_the_short_youtube_title_does_not_open_with_the_id():
     from src.video.config import config

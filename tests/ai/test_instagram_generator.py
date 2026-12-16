@@ -109,7 +109,6 @@ def secrets():
 class TestInstagramMetadataGenerator:
     """Test suite for InstagramMetadataGenerator."""
 
-    @pytest.mark.asyncio
     async def test_successful_generation_short_style(
         self,
         instagram_settings_short,
@@ -162,7 +161,6 @@ KEYWORDS: portable charger, power bank, travel essentials, phone accessories"""
         # Verify hashtag count (17 original + #ad = 18 total, within 15-30 range)
         assert 3 <= len(metadata.hashtags) <= 4
 
-    @pytest.mark.asyncio
     async def test_successful_generation_seo_style(
         self, instagram_settings_seo, product_data, llm_settings, secrets, mock_session
     ):
@@ -202,7 +200,6 @@ KEYWORDS: portable charger 20000mah, phone power bank, travel tech, fast chargin
         assert "20000mAh portable charger" in metadata.description
         assert len(metadata.description) <= 200  # SEO style max length
 
-    @pytest.mark.asyncio
     async def test_missing_api_key(
         self,
         instagram_settings_seo,
@@ -228,7 +225,6 @@ KEYWORDS: portable charger 20000mah, phone power bank, travel tech, fast chargin
         # Should return None when API key missing
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_llm_generation_failure(
         self,
         instagram_settings_seo,
@@ -263,7 +259,6 @@ KEYWORDS: portable charger 20000mah, phone power bank, travel tech, fast chargin
         # Should return None when all models fail
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_parse_failure_missing_caption(
         self,
         instagram_settings_seo,
@@ -302,7 +297,6 @@ KEYWORDS: tech, review"""
         # Should return None when parsing fails
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_caption_truncation_short_style(
         self,
         instagram_settings_short,
@@ -345,7 +339,6 @@ KEYWORDS: test"""
         word_count = len(metadata.description.split())
         assert word_count == 5
 
-    @pytest.mark.asyncio
     async def test_ad_tag_auto_add(
         self,
         instagram_settings_seo,

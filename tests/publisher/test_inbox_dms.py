@@ -221,13 +221,16 @@ async def test_reply_sends_with_a_key_and_reads_back(tmp_path):
 
 
 async def test_reply_not_read_back_raises_unconfirmed(tmp_path, monkeypatch):
-    monkeypatch.setattr(inbox_comments, "CONFIRM_DELAY_SEC", 0)
+    monkeypatch.setattr(inbox_dms, "CONFIRM_DELAY_SEC", 0)
     source = FakeSource([_m("m1", 1)], echo=False)
     with pytest.raises(ReplyUnconfirmedError):
         await _reply(source, tmp_path)
 
 
-async def test_an_older_identical_message_of_ours_does_not_confirm(tmp_path):
+async def test_an_older_identical_message_of_ours_does_not_confirm(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(inbox_dms, "CONFIRM_DELAY_SEC", 0)
     source = FakeSource(
         [_m("old", 5, incoming=False, text="Thanks!"), _m("m1", 1)], echo=False
     )
@@ -496,7 +499,9 @@ async def test_cli_dms_prints_json(monkeypatch, capsys):
 async def test_cli_dm_reply_exit_codes(tmp_path, monkeypatch, messages, echo, code):
     from src.publisher.late import cli
 
-    monkeypatch.setattr(inbox_comments, "CONFIRM_DELAY_SEC", 0)
+    # inbox_dms imports the delay by value, so patching inbox_comments' copy
+    # left the unconfirmed case waiting out two real 5 s pauses.
+    monkeypatch.setattr(inbox_dms, "CONFIRM_DELAY_SEC", 0)
     _patch(monkeypatch, CliSource(messages, echo=echo))
     argv = ["dm-reply", "--platform", "instagram", "--conversation", CONV]
     argv += ["--text", "Thanks!", "--outputs-dir", str(tmp_path)]

@@ -60,7 +60,6 @@ class TestTrendCache:
 class TestStaticTrendProvider:
     """Test StaticTrendProvider class."""
 
-    @pytest.mark.asyncio
     async def test_get_trending_tags(self):
         """Test getting static trends for known platforms."""
         provider = StaticTrendProvider()
@@ -94,7 +93,6 @@ class TestTrendAwareHashtagGenerator:
         """Create trend-aware generator."""
         return TrendAwareHashtagGenerator(settings)
 
-    @pytest.mark.asyncio
     async def test_merge_trending_tags_enabled(self, generator):
         """Test merging tags when enabled."""
         existing = ["#ad", "#product"]
@@ -108,7 +106,6 @@ class TestTrendAwareHashtagGenerator:
         assert "#Shorts" in merged
         assert "#Trending" in merged
 
-    @pytest.mark.asyncio
     async def test_merge_trending_tags_disabled(self, settings):
         """Test merging tags when disabled."""
         settings.enabled = False
@@ -119,7 +116,6 @@ class TestTrendAwareHashtagGenerator:
 
         assert merged == existing
 
-    @pytest.mark.asyncio
     async def test_merge_trending_tags_limit(self, generator, settings):
         """Test respecting max_trending_tags limit."""
         settings.max_trending_tags = 1
@@ -131,7 +127,6 @@ class TestTrendAwareHashtagGenerator:
         assert "#Shorts" in merged
         assert "#Trending" not in merged
 
-    @pytest.mark.asyncio
     async def test_merge_trending_tags_no_duplicates(self, generator):
         """Test preventing duplicate tags (case-insensitive)."""
         # Static trends include #Shorts
@@ -145,7 +140,6 @@ class TestTrendAwareHashtagGenerator:
         assert "#Trending" in merged
         assert "#Tech" in merged
 
-    @pytest.mark.asyncio
     async def test_merge_trending_tags_caching(self, generator):
         """Test that trends are cached after first fetch."""
         existing = ["#ad"]
@@ -163,7 +157,6 @@ class TestTrendAwareHashtagGenerator:
             await generator.merge_trending_tags("youtube", existing)
             assert mock_get.call_count == 1
 
-    @pytest.mark.asyncio
     async def test_merge_trending_tags_api_failure(self, generator):
         """Test graceful handling of provider failures."""
         existing = ["#ad"]
@@ -182,7 +175,6 @@ class TestTrendAwareHashtagGenerator:
 class TestFactoryTrendIntegration:
     """Test integration of trends in PlatformMetadataFactory."""
 
-    @pytest.mark.asyncio
     async def test_factory_applies_trends(self):
         """Test that generate_multi_platform applies trends."""
         from src.ai.platform_metadata import PlatformMetadataFactory
@@ -221,7 +213,6 @@ class TestFactoryTrendIntegration:
             assert len(results["youtube"].hashtags) == 2
             assert "#Shorts" in results["youtube"].hashtags
 
-    @pytest.mark.asyncio
     async def test_factory_no_trends_when_none_provided(self):
         """Test that trends are not applied if trend_generator is None."""
         from src.ai.platform_metadata import PlatformMetadataFactory

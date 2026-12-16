@@ -76,7 +76,6 @@ async def _generate(settings, side_effect):
 
 
 @pytest.mark.req("REQ-CNT-164")
-@pytest.mark.asyncio
 async def test_a_lint_near_miss_is_kept_without_a_fallback_call() -> None:
     draft = _script(LONG)
 
@@ -87,7 +86,6 @@ async def test_a_lint_near_miss_is_kept_without_a_fallback_call() -> None:
 
 
 @pytest.mark.req("REQ-CNT-164")
-@pytest.mark.asyncio
 async def test_a_placeholder_near_miss_is_kept_without_a_fallback_call() -> None:
     draft = _script("It shows [n] days. ")
 
@@ -97,7 +95,6 @@ async def test_a_placeholder_near_miss_is_kept_without_a_fallback_call() -> None
 
 
 @pytest.mark.req("REQ-CNT-164")
-@pytest.mark.asyncio
 async def test_a_hard_failure_still_reaches_the_fallback() -> None:
     from src.ai.script_generator import ScriptGenerationError
 
@@ -111,7 +108,6 @@ async def test_a_hard_failure_still_reaches_the_fallback() -> None:
 
 
 @pytest.mark.req("REQ-CNT-164")
-@pytest.mark.asyncio
 async def test_an_openrouter_primary_discovers_no_free_model_after_a_near_miss() -> (
     None
 ):
@@ -146,7 +142,6 @@ async def test_an_openrouter_primary_discovers_no_free_model_after_a_near_miss()
 
 @pytest.mark.req("REQ-CNT-164")
 @pytest.mark.req("REQ-CNT-187")
-@pytest.mark.asyncio
 async def test_a_self_introduction_near_miss_is_kept_without_a_fallback_call() -> None:
     settings = _settings(lint=False)
     settings.script_templates.self_intro_patterns = [r"^\W*hey\b"]

@@ -63,7 +63,6 @@ def color_pool() -> list[ColorPoolEntry]:
     ]
 
 
-@pytest.mark.unit
 class TestFontManager:
     """Font selection over an explicit pool."""
 
@@ -111,7 +110,6 @@ class TestFontManager:
             FontManager(font_pool=[], static_fonts_dir="static/fonts")
 
 
-@pytest.mark.unit
 class TestColorManager:
     """Color pair selection over an explicit pool."""
 
@@ -156,7 +154,6 @@ class TestColorManager:
             ColorManager(color_pool=[])
 
 
-@pytest.mark.unit
 class TestRandomizationEngine:
     """Engine orchestrates font and color managers from a video_config."""
 
@@ -255,7 +252,6 @@ class TestRandomizationEngine:
         assert isinstance(info["colors"]["pairs"], list)
 
 
-@pytest.mark.unit
 class TestFontAvailabilityFallbacks:
     """Cover the disk-availability failure paths and the system_fallback chain."""
 
@@ -316,7 +312,6 @@ class TestFontAvailabilityFallbacks:
         assert "font_path" not in result
 
 
-@pytest.mark.unit
 class TestRandomizationEngineDefaultsAndConfigShapes:
     """Cover the default-loading paths and the object-style subtitle_settings branch."""
 

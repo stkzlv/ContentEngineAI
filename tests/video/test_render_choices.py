@@ -159,7 +159,6 @@ def test_a_missing_or_unreadable_music_file_leaves_music_empty(
 
 
 @pytest.mark.req("REQ-PUB-083")
-@pytest.mark.asyncio
 async def test_a_finished_render_appends_its_row(tmp_path: Path) -> None:
     import warnings
 
@@ -220,7 +219,6 @@ def test_warn_if_similar_names_a_close_recent_script_and_skips_itself(
 
 
 @pytest.mark.req("REQ-PUB-083")
-@pytest.mark.asyncio
 async def test_the_script_step_warns_on_a_near_repeat(
     tmp_path: Path, monkeypatch, caplog
 ) -> None:
@@ -285,7 +283,6 @@ def test_a_rerun_of_one_product_is_not_a_near_duplicate_or_counted_twice() -> No
 
 
 @pytest.mark.req("REQ-PUB-083")
-@pytest.mark.asyncio
 async def test_a_step_run_records_nothing(tmp_path: Path) -> None:
     import warnings
 

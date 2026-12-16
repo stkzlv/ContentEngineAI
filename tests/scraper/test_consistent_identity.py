@@ -22,8 +22,6 @@ from src.scraper.base.throttle import (
     ThrottleTracker,
 )
 
-pytestmark = pytest.mark.unit
-
 
 @pytest.fixture
 def outputs(tmp_path, monkeypatch):

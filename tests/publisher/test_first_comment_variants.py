@@ -363,7 +363,6 @@ def _comments_sent(publisher: AsyncMock) -> dict[str, str]:
     return sent
 
 
-@pytest.mark.asyncio
 class TestPublishing:
     async def _publish(
         self, tmp_path: Path, config, platform_specific: bool, links=None
@@ -441,7 +440,6 @@ class TestPublishing:
 NOW = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
 
 
-@pytest.mark.asyncio
 class TestScheduling:
     async def _schedule(self, tmp_path: Path, config, per_platform: bool, links=None):
         video = _product(tmp_path, "B0TEST1")

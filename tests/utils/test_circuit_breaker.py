@@ -1,7 +1,8 @@
 """Tests for circuit breaker implementation."""
 
-import asyncio
 import contextlib
+import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,6 +18,14 @@ from src.utils.circuit_breaker import (
 )
 
 
+def _advance_clock(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
+    """Move the breaker's clock past its timeout instead of sleeping through it."""
+    monkeypatch.setattr(
+        "src.utils.circuit_breaker.time",
+        SimpleNamespace(time=lambda: time.time() + seconds),
+    )
+
+
 class TestCircuitBreaker:
     """Test cases for CircuitBreaker class."""
 
@@ -29,7 +38,6 @@ class TestCircuitBreaker:
             name="TestBreaker",
         )
 
-    @pytest.mark.asyncio
     async def test_closed_state_allows_calls(self):
         """Test that CLOSED state allows function calls through."""
 
@@ -41,7 +49,6 @@ class TestCircuitBreaker:
         assert result == "success"
         assert self.circuit_breaker.is_closed
 
-    @pytest.mark.asyncio
     async def test_successful_calls_reset_failure_count(self):
         """Test that successful calls reset failure tracking."""
 
@@ -63,7 +70,6 @@ class TestCircuitBreaker:
         assert result == "success"
         assert self.circuit_breaker.failure_count == 0
 
-    @pytest.mark.asyncio
     async def test_circuit_opens_after_threshold_failures(self):
         """Test that circuit opens after reaching failure threshold."""
 
@@ -88,8 +94,7 @@ class TestCircuitBreaker:
 
         assert "Circuit breaker TestBreaker is OPEN" in str(exc_info.value)
 
-    @pytest.mark.asyncio
-    async def test_circuit_transitions_to_half_open_after_timeout(self):
+    async def test_circuit_transitions_to_half_open_after_timeout(self, monkeypatch):
         """Test that circuit transitions to HALF_OPEN after timeout period."""
 
         @self.circuit_breaker
@@ -104,7 +109,7 @@ class TestCircuitBreaker:
         assert self.circuit_breaker.is_open
 
         # Wait for timeout to expire
-        await asyncio.sleep(1.1)  # Slightly more than 1 second timeout
+        _advance_clock(monkeypatch, 1.1)  # Slightly more than the 1 s timeout
 
         # Next call should transition to HALF_OPEN
         with contextlib.suppress(ConnectionError):
@@ -114,8 +119,7 @@ class TestCircuitBreaker:
         # Circuit should have attempted HALF_OPEN transition
         assert self.circuit_breaker.total_calls == 4
 
-    @pytest.mark.asyncio
-    async def test_circuit_recovers_on_successful_half_open_call(self):
+    async def test_circuit_recovers_on_successful_half_open_call(self, monkeypatch):
         """Test that circuit recovers to CLOSED on successful HALF_OPEN call."""
         call_count = 0
 
@@ -135,7 +139,7 @@ class TestCircuitBreaker:
         assert self.circuit_breaker.is_open
 
         # Wait for timeout
-        await asyncio.sleep(1.1)
+        _advance_clock(monkeypatch, 1.1)
 
         # Next call should succeed and close circuit
         result = await test_function()
@@ -347,8 +351,7 @@ class TestCircuitBreakerConfigLoading:
         assert scraper_circuit_breaker.timeout == config["scraper"]["timeout_sec"]
 
 
-@pytest.mark.asyncio
-async def test_circuit_breaker_integration_example():
+async def test_circuit_breaker_integration_example(monkeypatch):
     """Integration test demonstrating circuit breaker usage."""
     failure_count = 0
 
@@ -383,7 +386,7 @@ async def test_circuit_breaker_integration_example():
         await unstable_service_call()
 
     # Wait for recovery timeout
-    await asyncio.sleep(0.6)
+    _advance_clock(monkeypatch, 0.6)
 
     # Service should now work and circuit should close
     result = await unstable_service_call()

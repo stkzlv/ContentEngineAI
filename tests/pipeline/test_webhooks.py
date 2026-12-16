@@ -138,7 +138,6 @@ class TestWebhookNotifier:
 
         assert notifier.is_ready() is False
 
-    @pytest.mark.asyncio
     async def test_notify_not_ready(self):
         """Test notify returns False when not ready."""
         config = WebhookConfig(url=None)
@@ -148,7 +147,6 @@ class TestWebhookNotifier:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_notify_event_not_enabled(self):
         """Test notify returns False when event type not enabled."""
         config = WebhookConfig(
@@ -161,7 +159,6 @@ class TestWebhookNotifier:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_notify_success(self):
         """Test successful webhook notification."""
         config = WebhookConfig(url="https://example.com/webhook")
@@ -183,7 +180,6 @@ class TestWebhookNotifier:
 
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_notify_with_provided_session(self):
         """Test notification with provided session."""
         config = WebhookConfig(url="https://example.com/webhook")
@@ -204,7 +200,6 @@ class TestWebhookNotifier:
         assert result is True
         mock_session.post.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_notify_phase_complete(self):
         """Test notify_phase_complete helper method."""
         config = WebhookConfig(url="https://example.com/webhook")
@@ -228,7 +223,6 @@ class TestWebhookNotifier:
 
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_notify_phase_failed(self):
         """Test notify_phase_failed helper method."""
         config = WebhookConfig(url="https://example.com/webhook")
@@ -252,7 +246,6 @@ class TestWebhookNotifier:
 
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_notify_pipeline_complete(self):
         """Test notify_pipeline_complete helper method."""
         config = WebhookConfig(url="https://example.com/webhook")
@@ -276,7 +269,6 @@ class TestWebhookNotifier:
 
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_notify_pipeline_failed(self):
         """Test notify_pipeline_failed helper method."""
         config = WebhookConfig(url="https://example.com/webhook")
@@ -300,7 +292,6 @@ class TestWebhookNotifier:
 
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_send_with_retry_timeout(self):
         """Test retry logic on timeout."""
         config = WebhookConfig(
@@ -320,7 +311,6 @@ class TestWebhookNotifier:
         # Should have tried initial + max_retries times
         assert mock_session.post.call_count == 2
 
-    @pytest.mark.asyncio
     async def test_send_with_retry_client_error(self):
         """Test retry logic on client error."""
         config = WebhookConfig(
@@ -339,7 +329,6 @@ class TestWebhookNotifier:
 
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_send_with_retry_http_error_status(self):
         """Test retry on HTTP error status code."""
         config = WebhookConfig(

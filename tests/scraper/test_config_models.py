@@ -28,8 +28,6 @@ from src.scraper.config_models import (
     VideoConfig,
 )
 
-pytestmark = pytest.mark.unit
-
 
 class TestRetryConfig:
     """Test retry configuration model."""

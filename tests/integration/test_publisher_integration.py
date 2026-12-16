@@ -229,7 +229,6 @@ def cleanup_config(outputs_dir: Path) -> CleanupConfig:
 class TestFullPublishWorkflow:
     """Test complete publish-schedule-verify-cleanup workflow."""
 
-    @pytest.mark.asyncio
     async def test_full_pipeline_immediate_publish(
         self,
         mock_publisher,
@@ -309,7 +308,6 @@ class TestFullPublishWorkflow:
         assert "youtube" in cleanup_record["platforms"]
         assert "tiktok" in cleanup_record["platforms"]
 
-    @pytest.mark.asyncio
     async def test_full_pipeline_scheduled_publish(
         self,
         mock_publisher,
@@ -388,7 +386,6 @@ class TestFullPublishWorkflow:
 class TestMediaUploadWorkflow:
     """Test media upload scenarios."""
 
-    @pytest.mark.asyncio
     async def test_upload_small_file(self, mock_publisher, product_dir: Path):
         """Test uploading a small file (≤4MB) uses direct upload."""
         product_id = product_dir.name
@@ -401,7 +398,6 @@ class TestMediaUploadWorkflow:
         mock_publisher.client.media.upload.assert_called_once()
         mock_publisher.client.media.upload_large.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_upload_validates_file_exists(self, mock_publisher, tmp_path: Path):
         """Test upload validates file existence."""
         from src.publisher.base import ValidationError
@@ -411,7 +407,6 @@ class TestMediaUploadWorkflow:
         with pytest.raises(ValidationError, match="not found"):
             await mock_publisher.upload_media(nonexistent)
 
-    @pytest.mark.asyncio
     async def test_upload_validates_empty_file(self, mock_publisher, tmp_path: Path):
         """Test upload rejects empty files."""
         from src.publisher.base import ValidationError
@@ -426,7 +421,6 @@ class TestMediaUploadWorkflow:
 class TestPlatformPublishing:
     """Test platform publishing scenarios."""
 
-    @pytest.mark.asyncio
     async def test_publish_immediate(self, mock_publisher):
         """Test immediate publishing without scheduled time."""
         result = await mock_publisher.publish(
@@ -439,7 +433,6 @@ class TestPlatformPublishing:
         assert result["post_id"] == "post_abc123"
         mock_publisher.client.posts.create.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_publish_scheduled(self, mock_publisher):
         """Test scheduled publishing with future time."""
         scheduled_time = datetime.now(UTC) + timedelta(days=1)
@@ -455,7 +448,6 @@ class TestPlatformPublishing:
         assert result["post_id"] == "post_abc123"
         assert result["scheduled_time"] == scheduled_time
 
-    @pytest.mark.asyncio
     async def test_publish_multi_platform(self, mock_publisher):
         """Test publishing to multiple platforms."""
         platforms = [
@@ -472,7 +464,6 @@ class TestPlatformPublishing:
 
         assert result["post_id"] == "post_abc123"
 
-    @pytest.mark.asyncio
     async def test_publish_with_platform_specific_content(self, mock_publisher):
         """Test publishing with different content per platform."""
         platforms = [
@@ -496,7 +487,6 @@ class TestPlatformPublishing:
 
         assert result["post_id"] == "post_abc123"
 
-    @pytest.mark.asyncio
     async def test_publish_tiktok_includes_commercial_disclosure(self, mock_publisher):
         """Test TikTok gets commercial content disclosure even without platform_contents."""
         platforms = [
@@ -523,7 +513,6 @@ class TestPlatformPublishing:
         assert tiktok_settings["content_preview_confirmed"] is True
         assert tiktok_settings["express_consent_given"] is True
 
-    @pytest.mark.asyncio
     async def test_publish_youtube_sets_synthetic_media_flag(self, mock_publisher):
         """The YouTube payload carries the configured synthetic-content value.
 
@@ -551,7 +540,6 @@ class TestPlatformPublishing:
         psd = youtube_platform["platformSpecificData"]
         assert psd["containsSyntheticMedia"] is True
 
-    @pytest.mark.asyncio
     async def test_publish_youtube_synthetic_media_with_platform_content(
         self, mock_publisher
     ):
@@ -583,7 +571,6 @@ class TestPlatformPublishing:
         assert psd["containsSyntheticMedia"] is True
         assert psd["title"] == "Test Title"
 
-    @pytest.mark.asyncio
     async def test_publish_validates_empty_platforms(self, mock_publisher):
         """Test publish rejects empty platforms list."""
         from src.publisher.base import ValidationError
@@ -596,7 +583,6 @@ class TestPlatformPublishing:
                 platform_contents={"youtube": {"title": "A title"}},
             )
 
-    @pytest.mark.asyncio
     async def test_publish_validates_past_scheduled_time(self, mock_publisher):
         """Test publish rejects past scheduled time."""
         from src.publisher.base import ValidationError
@@ -616,7 +602,6 @@ class TestPlatformPublishing:
 class TestLinkInBio:
     """Test link-in-bio integration."""
 
-    @pytest.mark.asyncio
     async def test_manager_adds_link_from_data_json(self, tmp_path: Path):
         """Test LinkInBioManager reads data.json and adds link."""
         from unittest.mock import AsyncMock
@@ -659,7 +644,6 @@ class TestLinkInBio:
             image_file=None,
         )
 
-    @pytest.mark.asyncio
     async def test_manager_uses_affiliate_link_over_url(self, tmp_path: Path):
         """Test manager prefers affiliate_link over url field."""
         from unittest.mock import AsyncMock
@@ -694,7 +678,6 @@ class TestLinkInBio:
         call_kwargs = mock_provider.add_link.call_args.kwargs
         assert call_kwargs["url"] == "https://amazon.com/dp/B0AFF?tag=mytag-20"
 
-    @pytest.mark.asyncio
     async def test_manager_falls_back_to_downloaded_image(self, tmp_path: Path):
         """Test manager uses downloaded_images when images array is empty."""
         from unittest.mock import AsyncMock
@@ -736,7 +719,6 @@ class TestLinkInBio:
         assert call_kwargs["image"] is None
         assert call_kwargs["image_file"] == img_file
 
-    @pytest.mark.asyncio
     async def test_manager_skips_duplicate(self, tmp_path: Path):
         """Test LinkInBioManager skips when product link already exists."""
         from src.publisher.link_in_bio.manager import LinkInBioManager
@@ -760,7 +742,6 @@ class TestLinkInBio:
         assert result["existing"] is True
         mock_provider.add_link.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_manager_rotates_oldest_at_capacity(self, tmp_path: Path):
         """Test LinkInBioManager deletes oldest link when at max capacity."""
         from src.publisher.link_in_bio.manager import LinkInBioManager
@@ -786,7 +767,6 @@ class TestLinkInBio:
         mock_provider.delete_link.assert_called_once_with("2")
         mock_provider.add_link.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_manager_skips_missing_data(self, tmp_path: Path):
         """Test LinkInBioManager handles missing data.json gracefully."""
         from src.publisher.link_in_bio.manager import LinkInBioManager
@@ -798,7 +778,6 @@ class TestLinkInBio:
         assert result["success"] is False
         assert result["reason"] == "no_data"
 
-    @pytest.mark.asyncio
     async def test_manager_returns_missing_fields_when_no_title(self, tmp_path: Path):
         """Test manager returns missing_fields when title is empty."""
         from src.publisher.link_in_bio.manager import LinkInBioManager
@@ -816,7 +795,6 @@ class TestLinkInBio:
         assert result["success"] is False
         assert result["reason"] == "missing_fields"
 
-    @pytest.mark.asyncio
     async def test_manager_truncates_long_title(self, tmp_path: Path):
         """Test manager truncates titles exceeding max_title_length."""
         from src.publisher.link_in_bio.manager import LinkInBioManager
@@ -1106,7 +1084,6 @@ class TestStatusTracking:
 class TestPublicationVerification:
     """Test publication verification scenarios."""
 
-    @pytest.mark.asyncio
     async def test_verify_published_product(
         self, mock_publisher, outputs_dir: Path, cleanup_config: CleanupConfig
     ):
@@ -1126,7 +1103,6 @@ class TestPublicationVerification:
         # Should query API for status
         assert "youtube" in statuses
 
-    @pytest.mark.asyncio
     async def test_verify_unpublished_product(
         self, mock_publisher, outputs_dir: Path, cleanup_config: CleanupConfig
     ):
@@ -1148,7 +1124,6 @@ class TestPublicationVerification:
 class TestCleanupExecution:
     """Test cleanup execution scenarios."""
 
-    @pytest.mark.asyncio
     async def test_cleanup_verified_product(
         self,
         mock_publisher,
@@ -1171,7 +1146,6 @@ class TestCleanupExecution:
         assert int(result["disk_freed"]) > 0
         assert not product_dir.exists()
 
-    @pytest.mark.asyncio
     async def test_cleanup_creates_audit_log(
         self,
         mock_publisher,
@@ -1205,7 +1179,6 @@ class TestCleanupExecution:
         assert "cleaned_at" in record
         assert set(record["platforms"]) == {"youtube", "tiktok"}
 
-    @pytest.mark.asyncio
     async def test_cleanup_dry_run(
         self,
         mock_publisher,
@@ -1230,7 +1203,6 @@ class TestCleanupExecution:
         assert int(result["disk_freed"]) == 0
         assert product_dir.exists()  # Directory should NOT be removed
 
-    @pytest.mark.asyncio
     async def test_cleanup_with_archive(
         self,
         mock_publisher,
@@ -1261,7 +1233,6 @@ class TestCleanupExecution:
         archives = list(archive_dir.glob(f"{product_id}_*.zip"))
         assert len(archives) == 1
 
-    @pytest.mark.asyncio
     async def test_cleanup_blocked_for_unpublished(
         self,
         mock_publisher,
@@ -1283,7 +1254,6 @@ class TestCleanupExecution:
         assert "not published" in str(result["message"]).lower()
         assert product_dir.exists()  # Directory should NOT be removed
 
-    @pytest.mark.asyncio
     async def test_cleanup_disabled_config(
         self, mock_publisher, outputs_dir: Path, product_dir: Path
     ):
@@ -1305,7 +1275,6 @@ class TestCleanupExecution:
 class TestErrorHandling:
     """Test error handling scenarios."""
 
-    @pytest.mark.asyncio
     async def test_publish_handles_api_error(self, mock_publisher):
         """Test publish handles API errors gracefully."""
         from src.publisher.base import PublishError
@@ -1323,7 +1292,6 @@ class TestErrorHandling:
                 platform_contents={"youtube": {"title": "A title"}},
             )
 
-    @pytest.mark.asyncio
     async def test_cleanup_handles_missing_directory(
         self, mock_publisher, outputs_dir: Path, cleanup_config: CleanupConfig
     ):
@@ -1339,7 +1307,6 @@ class TestErrorHandling:
 class TestAccountDiscovery:
     """Test account discovery scenarios."""
 
-    @pytest.mark.asyncio
     async def test_get_accounts(self, mock_publisher):
         """Test fetching connected accounts."""
         accounts = await mock_publisher.get_accounts()
@@ -1348,7 +1315,6 @@ class TestAccountDiscovery:
         assert any(a["platform"] == "youtube" for a in accounts)
         assert any(a["platform"] == "tiktok" for a in accounts)
 
-    @pytest.mark.asyncio
     async def test_authenticate(self, mock_publisher):
         """Test authentication validation."""
         result = await mock_publisher.authenticate()
@@ -1358,7 +1324,6 @@ class TestAccountDiscovery:
 class TestGetStatus:
     """Test status retrieval scenarios."""
 
-    @pytest.mark.asyncio
     async def test_get_status_published(self, mock_publisher):
         """Test getting status of a published post."""
         status = await mock_publisher.get_status("post_abc123")
@@ -1367,7 +1332,6 @@ class TestGetStatus:
         assert status["status"] == "published"
         assert len(status["published_urls"]) == 2
 
-    @pytest.mark.asyncio
     async def test_get_status_handles_not_found(self, mock_publisher):
         """Test get_status handles missing post gracefully."""
         # Make posts.get raise a 404-like error
@@ -1510,7 +1474,6 @@ class TestRetryQueue:
 class TestBatchPublisherRetryMode:
     """Test BatchPublisher retry mode functionality."""
 
-    @pytest.mark.asyncio
     async def test_batch_publisher_stores_failed_items(
         self, mock_publisher, outputs_dir: Path, product_dir: Path
     ):
@@ -1542,7 +1505,6 @@ class TestBatchPublisherRetryMode:
         assert queue[0]["product_id"] == product_dir.name
         assert "API Error" in queue[0]["error"]
 
-    @pytest.mark.asyncio
     async def test_batch_publisher_removes_on_success(
         self, mock_publisher, outputs_dir: Path, product_dir: Path
     ):
@@ -1579,7 +1541,6 @@ class TestBatchPublisherRetryMode:
         queue = get_retry_queue(outputs_dir)
         assert len(queue) == 0
 
-    @pytest.mark.asyncio
     async def test_batch_publisher_retry_mode_processes_queue(
         self, mock_publisher, outputs_dir: Path, product_dir: Path
     ):
@@ -1617,7 +1578,6 @@ class TestBatchPublisherRetryMode:
         # Queue should be empty after success
         assert len(get_retry_queue(outputs_dir)) == 0
 
-    @pytest.mark.asyncio
     async def test_batch_publisher_retry_mode_empty_queue(
         self, mock_publisher, outputs_dir: Path
     ):
@@ -1641,7 +1601,6 @@ class TestBatchPublisherRetryMode:
         assert summary.successful == 0
         assert summary.failed == 0
 
-    @pytest.mark.asyncio
     async def test_retry_preserves_scheduled_time(
         self, mock_publisher, outputs_dir: Path, product_dir: Path
     ):

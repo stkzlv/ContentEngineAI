@@ -37,10 +37,8 @@ def _one_valid_product_per_keyword() -> dict[tuple[str, int], list[dict]]:
     return {(k, 1): [{"asin": f"B0TEST{n}"}] for n, k in enumerate(KEYWORDS)}
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-SCR-084")
 class TestTheBatchScrapesOneInputAtATime:
-    @pytest.mark.asyncio
     async def test_a_validated_first_input_makes_one_search(self, fake_scraper):
         fake_scraper.pages = _one_valid_product_per_keyword()
 
@@ -49,7 +47,6 @@ class TestTheBatchScrapesOneInputAtATime:
         assert summary.successful_products == ["B0TEST0"]
         assert fake_scraper.calls == [("phone stand", 1)]
 
-    @pytest.mark.asyncio
     async def test_an_input_that_fails_validation_moves_to_the_next(self, fake_scraper):
         """Its retry page comes first, then the next input, then nothing more."""
         fake_scraper.pages = {
@@ -68,7 +65,6 @@ class TestTheBatchScrapesOneInputAtATime:
             ("desk lamp", 1),
         ]
 
-    @pytest.mark.asyncio
     async def test_each_browser_call_names_one_input(self, fake_scraper):
         fake_scraper.pages = _one_valid_product_per_keyword()
 
@@ -77,7 +73,6 @@ class TestTheBatchScrapesOneInputAtATime:
         assert summary.successful_products == ["B0TEST0", "B0TEST1", "B0TEST2"]
         assert fake_scraper.batch_sizes == [1, 1, 1]
 
-    @pytest.mark.asyncio
     async def test_inputs_after_the_first_are_paced(self, fake_scraper, monkeypatch):
         pauses: list[float] = []
         monkeypatch.setattr(scraping_phase, "sleep", pauses.append)
@@ -87,7 +82,6 @@ class TestTheBatchScrapesOneInputAtATime:
 
         assert len(pauses) == 2
 
-    @pytest.mark.asyncio
     async def test_no_pause_once_the_cap_is_met(self, fake_scraper, monkeypatch):
         pauses: list[float] = []
         monkeypatch.setattr(scraping_phase, "sleep", pauses.append)
@@ -97,7 +91,6 @@ class TestTheBatchScrapesOneInputAtATime:
 
         assert pauses == []
 
-    @pytest.mark.asyncio
     async def test_a_validated_product_id_fills_the_cap_before_any_search(
         self, fake_scraper
     ):

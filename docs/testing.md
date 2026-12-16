@@ -1,192 +1,104 @@
 # Testing Guide
 
-ContentEngineAI uses a comprehensive test suite across unit, integration, and end-to-end categories. Run `make test` (or `poetry run pytest --collect-only -q | tail -1`) for the current count.
+ContentEngineAI's tests live under `tests/`, one directory per source package. Run `poetry run pytest --collect-only -q | tail -1` for the current count.
 
 ## Quick Start
 
 ```bash
-# Run all tests
-make test
+# The full suite, under the memory cap (see AGENTS.md "Running things")
+make test-lowpri ARGS="-n 4"
 
-# Run with coverage report
+# With a coverage report
 make test-cov
 
-# Run specific test file
+# One file
 poetry run pytest tests/video/test_video_config.py -v
 
-# Run by category
-poetry run pytest -m unit          # Unit tests only
-poetry run pytest -m integration   # Integration tests only
-poetry run pytest -m external      # Live-API tests (skipped everywhere else;
-                                   # a conftest hook composes with any -m, so
-                                   # no expression re-selects them by accident)
+# A quick loop: skip the longest encodes and renders
+poetry run pytest -n 4 -m "not slow"
+
+# Live-API tests (skipped everywhere else; a conftest hook composes with any
+# -m, so no expression re-selects them by accident)
+poetry run pytest -m external
 ```
 
-## Test Categories
+## Markers
 
-### Unit Tests (`@pytest.mark.unit`)
-- **Purpose**: Test individual functions in isolation
-- **Coverage**: Core utilities, configuration validation
-- **Speed**: Fast (< 1s per test)
+Two markers select tests; a third records what a test checks:
 
-### Integration Tests (`@pytest.mark.integration`)
-- **Purpose**: Test component interactions
-- **Coverage**: Pipeline steps, data flow
-- **Speed**: Medium (1-10s per test)
+| Marker | Meaning |
+|---|---|
+| `slow` | Runs one of the longest real encodes or renders (pycaps, the loop renders). `-m "not slow"` skips them; shorter FFmpeg tests still run. |
+| `external` | Calls a live API with real credentials. Skipped unless the `-m` expression names `external`. |
+| `req("REQ-...")` | The requirement ids from `docs/requirements/` the test checks. Not a selector. |
 
-### End-to-End Tests (`@pytest.mark.e2e`)
-- **Purpose**: Test complete workflows
-- **Coverage**: Full pipeline execution
-- **Speed**: Slow (10+ seconds per test)
+`--strict-markers` is on, so any other marker fails collection. Async tests need no marker: `asyncio_mode = "auto"` runs every `async def` test.
 
-### Video Verification Tests
-- **Purpose**: Validate final video output quality
-- **Coverage**: Audio levels, subtitle positioning, image sizing
-- **Method**: Screenshot analysis, FFprobe audio analysis
-- **Dependencies**: Requires pipeline-generated videos
+### Video verification tests
 
-<details>
-<summary><strong>Running Video Verification Tests</strong></summary>
+`tests/video/test_slideshow_images1_verification.py` checks a rendered `slideshow_images1` video: audio levels, subtitle positions and image sizing, through screenshots and FFprobe. It needs a video the pipeline has already produced, so its tests skip in CI and on a fresh checkout.
 
 ```bash
-# Run all verification tests
 poetry run pytest tests/video/test_slideshow_images1_verification.py -v
-
-# Run specific verification
-poetry run pytest tests/video/test_slideshow_images1_verification.py::TestSlideshowImagesVerification::test_slideshow_images1_background_music_verification -v
 ```
 
-**Verification artifacts** stored in: `outputs/<ASIN>/temp/verification/`
-
-</details>
+Its artifacts go to `outputs/<ASIN>/temp/verification/`.
 
 ## Test Structure
 
-<details>
-<summary><strong>Test Directory Structure</strong></summary>
+`tests/` mirrors `src/`: `tests/video/` tests `src/video/`, `tests/publisher/` tests `src/publisher/`, and so on (`ai`, `audio`, `pipeline`, `research`, `scraper`, `utils`); `tests/prompts/` tests the prompt files under `src/ai/prompts/`. The rest:
 
-```
-tests/
-├── conftest.py                      # Pytest config & shared fixtures
-├── run_tests.py                     # Test runner script
-│
-├── # AI/Platform Metadata Tests
-├── ai/
-│   ├── test_instagram_generator.py  # Instagram metadata generation
-│   ├── test_tiktok_generator.py     # TikTok metadata generation
-│   ├── test_youtube_generator.py    # YouTube metadata generation
-│   ├── test_text_formatter.py       # Text formatting utilities
-│   ├── test_platform_metadata_models.py  # Pydantic models
-│   ├── test_metadata_cache.py       # Metadata caching (25 tests)
-│   ├── test_ab_testing.py           # A/B testing for prompts (25 tests)
-│   ├── test_batch_generation.py     # Batch metadata generation (25 tests)
-│   ├── test_metadata_export.py      # Multi-format export (31 tests)
-│   └── test_trend_aware_hashtags.py # Trend-aware hashtags (13 tests)
-│
-├── # End-to-End Tests
-├── e2e/
-│   ├── test_publisher_workflow.py   # Publisher workflow tests
-│   └── test_publisher_schedule_cleanup.py  # Schedule cleanup tests
-│
-├── # Integration Tests
-├── integration/
-│   ├── test_freesound_integration.py  # Freesound API integration
-│   ├── test_late_publisher.py       # Zernio publisher integration
-│   └── test_platform_metadata_integration.py  # Metadata integration
-│
-├── # Pipeline Tests
-├── pipeline/
-│   ├── test_global_batch_integration.py  # Global batch pipeline
-│   ├── test_global_batch_orchestrator.py  # Orchestrator tests
-│   └── test_global_batch_publishing.py  # Publishing integration
-│
-├── # Publisher Tests
-├── publisher/
-│   ├── late/
-│   │   └── test_client.py           # Zernio API client
-│   ├── test_accounts.py             # Account management
-│   ├── test_base.py                 # Base publisher interface
-│   ├── test_batch.py                # Batch publishing
-│   ├── test_cleanup.py              # Cleanup functionality
-│   ├── test_conflict_resolution.py  # Schedule conflict resolution
-│   ├── test_metadata.py             # Platform metadata loading
-│   ├── test_models.py               # Publisher models
-│   ├── test_product_registry.py     # Published products registry
-│   ├── test_publish_modes.py        # Unified/platform-specific modes
-│   ├── test_registry.py             # Provider registry
-│   ├── test_schedule*.py            # Scheduling tests (4 files)
-│   ├── test_tracking_extended.py    # Tracking atomic writes/retry queue
-│   └── test_webhooks.py             # Webhook event handling
-│
-├── # Scraper Tests
-├── scraper/
-│   ├── test_config_models.py        # Pydantic config models
-│   ├── test_video_integration.py    # Video pipeline integration
-│   ├── test_m3u8_video_extraction.py # M3U8/HLS video support
-│   ├── test_batch_controller.py     # Batch mode unit tests
-│   └── test_batch_integration.py    # Batch mode integration tests
-│
-├── # Video Producer Tests
-├── video/producer/
-│   ├── test_profile_selection.py    # Profile selection utilities
-│   └── test_batch_profile_integration.py  # Batch profile randomization
-│
-└── # Root-level Tests (core components)
-    ├── test_video_config.py         # Video configuration
-    ├── test_ai_script_generator.py  # AI script generation
-    ├── test_subtitle_*.py           # Subtitle system
-    ├── test_audio.py                # Audio processing
-    ├── test_tts.py                  # Text-to-speech
-    └── test_*.py                    # Other component tests
-```
-
-</details>
+| Directory | Holds |
+|---|---|
+| `tests/conftest.py` | Shared fixtures and the guards every test runs under |
+| `tests/docs/` | Checks that the docs match the code (config keys, cited files, links) |
+| `tests/e2e/` | Publisher workflows driven end to end; the one against the live sandbox carries `external` |
+| `tests/integration/` | Tests that combine several packages; the live-API ones carry `external` |
+| `tests/tools/` | Tests for the scripts under `tools/` |
+| `tests/fixtures/` | Small media and transcripts the tests read |
 
 ## Writing Tests
 
 ### Test Template
 
 ```python
-import pytest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
-@pytest.mark.unit  # or integration, e2e
+import pytest
+
+
+@pytest.mark.req("REQ-VID-011")
 class TestYourComponent:
-    """Test suite for your component."""
+    """What the component must do, in a sentence."""
 
     @pytest.fixture
-    def mock_config(self):
-        """Create mock configuration."""
-        config = Mock()
-        config.setting = "value"
-        return config
+    def settings(self):
+        return YourSettings(value=3)
 
-    def test_basic_functionality(self, mock_config):
-        """Test basic functionality."""
-        result = your_function(mock_config)
-        assert result == expected_value
+    def test_the_behaviour_in_plain_words(self, settings):
+        assert your_function(settings) == expected_value
 
-    @patch('module.external_service')
+    async def test_an_async_path(self, settings):
+        assert await your_async_function(settings) == expected_value
+
+    @patch("module.external_service")
     def test_with_mocked_service(self, mock_service):
-        """Test with mocked external service."""
         mock_service.return_value = "mocked_data"
-        result = your_function()
-        assert result == "expected_result"
+        assert your_function() == "expected_result"
 ```
 
 ### Best Practices
 
-1. **Use descriptive test names** that explain the scenario
-2. **Mock external dependencies** (APIs, file systems)
-3. **Test both success and failure** scenarios
-4. **Include edge cases** and boundary conditions
-5. **Use fixtures** for shared setup logic
+1. **Name the behaviour** the test checks, in words a reader can match to a requirement.
+2. **Call the code under test.** A test that rebuilds the logic inline, or asserts only `True`, `hasattr` or an `isinstance` on a value it built, passes whatever the code does.
+3. **See a new test fail** with the code it guards removed before trusting it.
+4. **Mock external services** (APIs, the browser), not the module under test. Build mocks with `spec=` so a call the real class lacks fails.
+5. **Don't wait in real time.** A retry or backoff path takes the `instant_sleep` fixture, a timeout check moves the clock with `monkeypatch`, and a fixture video is kept to a few seconds.
+6. **Fail rather than skip** when a file the repository ships (a config, a prompt, a tool) is missing. Skip only for an optional dependency or a generated artifact.
 
 <details>
 <summary><strong>Coverage Requirements</strong></summary>
 
-- **Unit tests**: >90% coverage target
-- **Integration tests**: >80% coverage target
 - **Overall minimum**: enforced by `fail_under = 50` in `[tool.coverage.report]`, applied whenever coverage runs (`make test-cov`, CI); the default `pytest` run carries no coverage instrumentation
 
 **Generate coverage report:**
@@ -201,29 +113,21 @@ make test-cov
 
 ### Pytest Configuration (`pyproject.toml`)
 
-```toml
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
-markers = [
-    "unit: Unit tests",
-    "integration: Integration tests",
-    "e2e: End-to-end tests",
-    "slow: Slow running tests",
-    "external: Tests requiring external services",
-    "mock: Tests using mocks",
-    "asyncio: Async tests",
-]
-```
+`[tool.pytest.ini_options]` sets `--strict-markers`, `--strict-config`, a 300 s per-test timeout, the three markers above, and `asyncio_mode = "auto"`. Coverage is not in `addopts`; `make test-cov` and CI pass `--cov` themselves.
 
 ### Shared Fixtures (`tests/conftest.py`)
 
-Common fixtures available in all tests:
-- `mock_config` - Mock video configuration
-- `temp_dir` - Temporary directory (auto-cleanup)
-- `sample_product_data` - Sample product data for testing
+Fixtures any test can request:
+- `mock_config`: a `VideoConfig` built from test values
+- `temp_dir`: a temporary directory
+- `sample_product_data`, `sample_script`, `sample_srt_content`: sample inputs
+- `mock_aiohttp_session`, `mock_aioresponses`: HTTP fakes
+- `instant_sleep`: makes `asyncio.sleep` and `time.sleep` return at once
+
+Guards every test runs under, without asking:
+- The developer's `config/*.private.yaml` overlays are off (`CONFIG_OVERLAYS=off`), so tests see the shipped defaults.
+- The exported machine settings (`OUTPUTS_DIR`, `CONTENT_ENGINE_OUTPUT`, `FFMPEG_THREADS`) are unset, so they can't change a loaded config.
+- The render loop doesn't wait for free memory, the real `.env` is never read or written, and logging goes to a temporary directory.
 
 A test may not write to or delete from the repository's `outputs/` tree. The run
 compares every file and directory there, and whether the tree exists, before and
@@ -245,7 +149,7 @@ poetry run pytest -n auto
 # Run with specific number of workers
 poetry run pytest -n 4
 
-# A quick local loop: skip the tests that run real encodes and renders.
+# A quick local loop: skip the longest encodes and renders.
 # CI runs everything, with -n auto.
 make test-lowpri ARGS="-n 4 -m 'not slow'"
 ```
@@ -276,7 +180,7 @@ A test of a retry or backoff path takes the `instant_sleep` fixture from
 ```bash
 # Run tests by name pattern
 poetry run pytest -k "config"          # All tests with 'config' in name
-poetry run pytest -m "not slow"        # Skip the real encodes and renders
+poetry run pytest -m "not slow"        # Skip the longest encodes and renders
 
 # Run failed tests from last run
 poetry run pytest --lf
@@ -419,11 +323,7 @@ Tests run automatically on:
 - **Pull requests** to main branch
 - **Commits** to main branch
 
-CI pipeline includes:
-- ✅ All test categories (unit, integration, e2e)
-- ✅ Code coverage reporting
-- ✅ Linting and type checking
-- ✅ Security scanning
+CI runs the full suite with coverage (`pytest -n auto --cov=src`), plus linting, type checking and a security scan.
 
 ## Troubleshooting
 
@@ -449,11 +349,8 @@ poetry install
 
 **Slow test execution:**
 ```bash
-# Run only unit tests for faster feedback
-poetry run pytest -m unit
-
-# Use parallel execution
-poetry run pytest -n auto
+# Skip the longest encodes and renders, in parallel
+poetry run pytest -n auto -m "not slow"
 ```
 
 ### Test Status
@@ -484,4 +381,4 @@ poetry run pytest -n auto
 
 ---
 
-**💡 Tip**: Use `poetry run pytest -m unit` for fast feedback during development, then run full suite before committing.
+**Tip**: use `-m "not slow"` on the module you are changing while iterating, then run the full suite before pushing.

@@ -68,7 +68,6 @@ def titles(config) -> set[str]:
     return {t.title for t in config.topics}
 
 
-@pytest.mark.unit
 class TestTheKeyReplacesTheBundledBlock:
     def test_the_pool_is_read_from_the_named_file(self, tmp_path):
         write_pool(tmp_path)
@@ -110,7 +109,6 @@ class TestTheKeyReplacesTheBundledBlock:
         assert titles(config) == {"Private one", "Private two", "Private three"}
 
 
-@pytest.mark.unit
 class TestTheEnvironmentVariableWins:
     def test_it_overrides_an_unset_key(self, tmp_path, monkeypatch):
         """The shipped key is null, so this is the usual way it is set."""
@@ -136,7 +134,6 @@ class TestTheEnvironmentVariableWins:
         assert titles(config) == {"Bundled one", "Bundled two"}
 
 
-@pytest.mark.unit
 class TestAMissingPoolIsRefused:
     def test_a_named_file_that_is_absent_raises(self, tmp_path):
         with pytest.raises(TopicInputError, match="Could not read topics file"):
@@ -167,7 +164,6 @@ class TestAMissingPoolIsRefused:
             )
 
 
-@pytest.mark.unit
 class TestTheShippedConfig:
     def test_the_key_ships_unset(self):
         """A committed path to a gitignored file breaks a fresh clone."""

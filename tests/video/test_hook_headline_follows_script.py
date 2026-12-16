@@ -67,7 +67,6 @@ def test_the_step_entry_digest_counts_after_a_truncating_resume():
     assert _hook_headline(ctx) is None
 
 
-@pytest.mark.asyncio
 async def test_resume_rederives_the_headline_for_the_edited_script():
     state: dict[str, Any] = {
         "hook_headline": "Old",
@@ -90,7 +89,6 @@ async def test_resume_rederives_the_headline_for_the_edited_script():
     assert _hook_headline(ctx) == "New"
 
 
-@pytest.mark.asyncio
 async def test_an_unchanged_script_costs_no_call():
     state = {"hook_headline": "Old", "hook_headline_script": script_digest("Same.")}
     generate = AsyncMock(return_value="New")

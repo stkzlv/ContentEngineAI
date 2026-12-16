@@ -52,7 +52,6 @@ def test_parse_speech_end() -> None:
 
 
 @needs_ffmpeg
-@pytest.mark.asyncio
 async def test_speech_end_finds_the_trailing_silence(tmp_path: Path) -> None:
     audio = tmp_path / "voice.wav"
     subprocess.run(
@@ -67,7 +66,6 @@ async def test_speech_end_finds_the_trailing_silence(tmp_path: Path) -> None:
     assert end == pytest.approx(1.2, abs=0.05)
 
 
-@pytest.mark.asyncio
 async def test_a_failed_measurement_keeps_the_whole_voiceover(tmp_path: Path) -> None:
     assert await speech_end_sec(tmp_path / "missing.wav", "ffmpeg", 4.0) == 4.0
     assert await speech_end_sec(tmp_path / "x.wav", "/no/such/ffmpeg", 4.0) == 4.0
@@ -84,7 +82,6 @@ def _ctx(cfg, tmp_path: Path) -> SimpleNamespace:
 
 
 @pytest.mark.req("REQ-VID-011")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("ending", ["peak", "loop"])
 async def test_peak_ends_a_margin_after_the_last_word(
     tmp_path: Path, ending: str
@@ -98,7 +95,6 @@ async def test_peak_ends_a_margin_after_the_last_word(
     assert speech == pytest.approx(9.4)
 
 
-@pytest.mark.asyncio
 async def test_outro_keeps_the_tail_and_measures_nothing(tmp_path: Path) -> None:
     measure = AsyncMock()
     cfg = _config()
@@ -154,7 +150,6 @@ def _stills(tmp_path: Path, n: int) -> list[Path]:
 
 
 @pytest.mark.req("REQ-VID-011")
-@pytest.mark.asyncio
 async def test_loop_closes_on_the_first_image(tmp_path: Path) -> None:
     stills = _stills(tmp_path, 3)
     cfg = _config(ending="loop", first_frame_pre_motion=True)
@@ -168,7 +163,6 @@ async def test_loop_closes_on_the_first_image(tmp_path: Path) -> None:
     assert "if(eq(on,0),1.0,min(1.100,zoom+" in closer
 
 
-@pytest.mark.asyncio
 async def test_loop_reverses_the_first_still_move(tmp_path: Path) -> None:
     cfg = _config(ending="loop", still_motion=StillMotionSettings(enabled=True))
 
@@ -183,7 +177,6 @@ async def test_loop_reverses_the_first_still_move(tmp_path: Path) -> None:
     assert ":exact=1" in closer
 
 
-@pytest.mark.asyncio
 async def test_outro_and_peak_add_no_closer(tmp_path: Path) -> None:
     stills = _stills(tmp_path, 3)
     for ending in ("outro", "peak"):
@@ -256,6 +249,7 @@ def _render_loop(tmp_path: Path, cfg, duration: float) -> np.ndarray:
     return np.frombuffer(raw, np.uint8).reshape(-1, 480, 270).astype(np.float32)
 
 
+@pytest.mark.slow
 @pytest.mark.req("REQ-VID-011")
 @needs_ffmpeg
 @pytest.mark.parametrize(
@@ -294,7 +288,6 @@ def test_each_render_records_its_ending(tmp_path: Path) -> None:
 
 @pytest.mark.req("REQ-VID-011")
 @needs_ffmpeg
-@pytest.mark.asyncio
 async def test_an_end_sting_finishes_at_the_speech_end(tmp_path: Path) -> None:
     from src.video.assembler.media_inspector import MediaInspector
     from src.video.config import SignatureSting

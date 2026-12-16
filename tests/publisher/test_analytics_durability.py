@@ -29,7 +29,6 @@ def _rows(*pairs):
     ]
 
 
-@pytest.mark.unit
 class TestNormalizeTimeline:
     def test_sorts_by_date(self):
         rows = _rows((7, 300), (1, 100), (3, 200))
@@ -53,7 +52,6 @@ class TestNormalizeTimeline:
         assert normalize_timeline([]) == []
 
 
-@pytest.mark.unit
 class TestViewsAtDay:
     def test_reads_the_cumulative_value_not_a_sum(self):
         """273 / 283 / 288 on consecutive days is a total, not three days."""
@@ -78,7 +76,6 @@ class TestViewsAtDay:
         assert views_at_day([], PUBLISHED, 2) is None
 
 
-@pytest.mark.unit
 class TestDurabilityRatio:
     def test_a_post_that_kept_earning_scores_above_one(self):
         timeline = normalize_timeline(_rows((30, 100), (90, 250)))
@@ -109,7 +106,6 @@ class TestDurabilityRatio:
         )
 
 
-@pytest.mark.unit
 class TestSummarizePost:
     def test_reduces_a_timeline_to_the_stored_figures(self):
         rows = _rows((2, 200), (7, 260), (30, 300), (60, 450))
@@ -135,7 +131,6 @@ class TestSummarizePost:
         assert m.to_dict()["post_id"] == "p1"
 
 
-@pytest.mark.unit
 class TestRankByDurability:
     def test_most_durable_first(self):
         posts = [
@@ -159,7 +154,6 @@ class TestRankByDurability:
         ]
 
 
-@pytest.mark.unit
 class TestMetricsStorage:
     def test_round_trips(self, tmp_path):
         from src.publisher.analytics import load_metrics, save_metrics
@@ -204,7 +198,6 @@ class TestMetricsStorage:
         assert load_metrics(tmp_path) == []
 
 
-@pytest.mark.unit
 class TestBoundaryAndTimezone:
     """Cases where a plausible implementation is quietly wrong."""
 
@@ -243,7 +236,6 @@ class TestBoundaryAndTimezone:
         assert views_at_day(timeline, published, 3) == 300
 
 
-@pytest.mark.unit
 class TestMergeSafety:
     def test_an_empty_reading_does_not_erase_stored_figures(self, tmp_path):
         """A sweep that gets no rows for a post is an absent answer.
@@ -276,7 +268,6 @@ class TestMergeSafety:
         assert m.timeline_end.startswith("2026-04-01")
 
 
-@pytest.mark.unit
 class TestTimelineUnwrapping:
     """The SDK returns the parsed JSON body, a dict, not a model.
 

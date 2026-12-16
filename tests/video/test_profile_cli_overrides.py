@@ -16,7 +16,6 @@ from src.video.config.visual_models import (
 )
 
 
-@pytest.mark.unit
 class TestProfileSpecificSettings:
     """Test video profile specific setting overrides."""
 
@@ -106,7 +105,6 @@ class TestProfileSpecificSettings:
         assert default.image_vertical_align is None
 
 
-@pytest.mark.unit
 class TestMergedProfileSettings:
     """Test get_profile_merged_settings returns typed Pydantic models."""
 
@@ -230,7 +228,6 @@ class TestMergedProfileSettings:
         assert two_part.lower_line.anchor == "below_content"
 
 
-@pytest.mark.unit
 class TestCollectOverrides:
     """Test _collect_overrides static method."""
 
@@ -280,7 +277,6 @@ class TestCollectOverrides:
         assert result == {"image_vertical_align": "center"}
 
 
-@pytest.mark.unit
 class TestCLIOverridePrecedence:
     """Test CLI override precedence over profile and global settings."""
 
@@ -374,7 +370,6 @@ class TestCLIOverridePrecedence:
         assert isinstance(merged, MergedProfileSettings)
 
 
-@pytest.mark.unit
 class TestArgparseDefaultBehavior:
     """Test argparse default=None behavior for boolean flags."""
 
@@ -463,7 +458,6 @@ class TestArgparseDefaultBehavior:
         assert args.randomize_fonts is None
 
 
-@pytest.mark.unit
 class TestDeepMerge:
     """Test the _deep_merge helper used for nested profile overrides."""
 
@@ -505,7 +499,6 @@ class TestDeepMerge:
         assert base == {"nested": {"x": 1}}, "base must not be mutated"
 
 
-@pytest.mark.unit
 class TestTwoPartProfileOverride:
     """Profile-level two_part_subtitles overrides deep-merge onto the global."""
 

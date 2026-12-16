@@ -52,7 +52,6 @@ def _apply(mode: str, **kwargs):
     )
 
 
-@pytest.mark.unit
 class TestSmartScaleReachesIt:
     def test_a_landscape_source_no_longer_resolves_to_letterbox(self):
         """The branch that made every product clip 68% black."""
@@ -78,7 +77,6 @@ class TestSmartScaleReachesIt:
         assert "gblur" not in filter_string
 
 
-@pytest.mark.unit
 class TestTheGeometryIsUnchanged:
     """Captions are placed from this, so it must not move."""
 
@@ -106,7 +104,6 @@ class TestTheGeometryIsUnchanged:
         assert geometry.rendered_y > 0
 
 
-@pytest.mark.unit
 class TestTheChainIsWellFormed:
     def test_the_labels_are_namespaced_by_the_output_label(self):
         """Two segments share one filtergraph, so a fixed label would clash."""
@@ -177,7 +174,6 @@ class TestTheChainIsWellFormed:
         assert "gblur=sigma=2.0000" in strong
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestTheFrameItActuallyProduces:
     """The unit tests above assert on a string FFmpeg might still reject."""

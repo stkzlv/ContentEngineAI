@@ -89,7 +89,6 @@ TIMELINE = {
 }
 
 
-@pytest.mark.asyncio
 async def test_the_sweep_stops_calling_after_the_first_refusal(tmp_path: Path):
     resource = MagicMock()
     resource.get_post_timeline.return_value = TIMELINE

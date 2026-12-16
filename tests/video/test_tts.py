@@ -31,7 +31,6 @@ class TestTTSManager:
         """Sample script for TTS testing."""
         return "This is a test script for text-to-speech conversion."
 
-    @pytest.mark.asyncio
     async def test_generate_speech_basic(
         self, tts_manager: TTSManager, sample_script: str, temp_dir: Path
     ):
@@ -51,8 +50,6 @@ class TestTTSManager:
 class TestTTSIntegration:
     """Integration tests for TTS functionality."""
 
-    @pytest.mark.integration
-    @pytest.mark.asyncio
     async def test_tts_with_empty_provider_list(
         self, mock_config: VideoConfig, temp_dir: Path
     ):
@@ -75,7 +72,6 @@ class TestTTSIntegration:
 class TestSSMLGeneration:
     """Tests for SSML generation and text escaping."""
 
-    @pytest.mark.unit
     def test_google_tts_settings_default_buffer(self):
         """Test that GoogleCloudTTSSettings has correct default buffer."""
         settings = GoogleCloudTTSSettings(

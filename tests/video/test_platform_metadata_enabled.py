@@ -49,7 +49,6 @@ async def asked_platforms(ctx) -> list[str] | None:
 
 
 @pytest.mark.req("REQ-CNT-137")
-@pytest.mark.asyncio
 async def test_a_disabled_platform_is_not_generated(tmp_path) -> None:
     def off(pm):
         pm.tiktok.enabled = False
@@ -58,7 +57,6 @@ async def test_a_disabled_platform_is_not_generated(tmp_path) -> None:
 
 
 @pytest.mark.req("REQ-CNT-138")
-@pytest.mark.asyncio
 async def test_a_disabled_block_falls_back_to_unified(tmp_path) -> None:
     def off(pm):
         pm.enabled = False
@@ -66,7 +64,6 @@ async def test_a_disabled_block_falls_back_to_unified(tmp_path) -> None:
     assert await asked_platforms(ctx_for(tmp_path, off)) is None
 
 
-@pytest.mark.asyncio
 async def test_the_shipped_config_generates_all_three(tmp_path) -> None:
     assert await asked_platforms(ctx_for(tmp_path, lambda pm: None)) == [
         "instagram",

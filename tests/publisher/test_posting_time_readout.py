@@ -22,7 +22,7 @@ from src.publisher.models import (
     TimeArm,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-PUB-171")]
+pytestmark = pytest.mark.req("REQ-PUB-171")
 
 REPO = Path(__file__).resolve().parents[2]
 

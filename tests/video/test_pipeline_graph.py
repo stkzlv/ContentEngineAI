@@ -112,7 +112,6 @@ class TestPipelineGraph:
         order = graph.compute_execution_order()
         assert order == []
 
-    @pytest.mark.asyncio
     async def test_execute_step_success(self):
         """Test successful step execution."""
         graph = PipelineGraph()
@@ -130,7 +129,6 @@ class TestPipelineGraph:
         assert graph.steps["test_step"].status == StepStatus.COMPLETED
         mock_func.assert_called_once_with(context)
 
-    @pytest.mark.asyncio
     async def test_execute_step_failure(self):
         """Test step execution with failure."""
         graph = PipelineGraph()
@@ -149,7 +147,6 @@ class TestPipelineGraph:
         assert graph.steps["test_step"].status == StepStatus.FAILED
 
     @pytest.mark.req("REQ-VID-137")
-    @pytest.mark.asyncio
     async def test_execute_step_skip_completed(self):
         """Test step execution skipping already completed steps."""
         graph = PipelineGraph()
@@ -166,7 +163,6 @@ class TestPipelineGraph:
         assert result.duration == 0
         mock_func.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_execute_level_single_step(self):
         """Test executing a level with single step."""
         graph = PipelineGraph()
@@ -181,7 +177,6 @@ class TestPipelineGraph:
         assert results[0].step_name == "test_step"
         assert results[0].status == StepStatus.COMPLETED
 
-    @pytest.mark.asyncio
     async def test_execute_level_parallel_steps(self):
         """Test executing multiple steps in parallel."""
         graph = PipelineGraph()
@@ -201,7 +196,6 @@ class TestPipelineGraph:
         mock_func1.assert_called_once_with(context)
         mock_func2.assert_called_once_with(context)
 
-    @pytest.mark.asyncio
     async def test_execute_level_with_failure(self):
         """Test executing level with one step failing."""
         graph = PipelineGraph()
@@ -220,7 +214,6 @@ class TestPipelineGraph:
         assert len(successful) == 1
         assert len(failed) == 1
 
-    @pytest.mark.asyncio
     async def test_execute_pipeline_success(self):
         """Test full pipeline execution success."""
         graph = PipelineGraph()
@@ -243,7 +236,6 @@ class TestPipelineGraph:
         step_names = [r.step_name for r in results]
         assert step_names == ["step_a", "step_b", "step_c"]
 
-    @pytest.mark.asyncio
     async def test_execute_pipeline_fail_fast(self):
         """Test pipeline execution with fail_fast=True."""
         graph = PipelineGraph()
@@ -271,7 +263,6 @@ class TestPipelineGraph:
         # C should not be called
         mock_func3.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_execute_pipeline_continue_on_failure(self):
         """Test pipeline execution with fail_fast=False."""
         graph = PipelineGraph()
@@ -406,7 +397,6 @@ class TestVideoProductionGraph:
         assert order[1] == ["gather_visuals"]
 
 
-@pytest.mark.asyncio
 async def test_step_result_dataclass():
     """Test StepResult dataclass functionality."""
     result = StepResult(
@@ -420,7 +410,6 @@ async def test_step_result_dataclass():
     assert result.outputs is None
 
 
-@pytest.mark.asyncio
 async def test_pipeline_step_dataclass():
     """Test PipelineStep dataclass functionality."""
     mock_func = AsyncMock()

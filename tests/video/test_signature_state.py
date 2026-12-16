@@ -62,7 +62,6 @@ async def _generate(ctx) -> None:
         await steps.step_generate_script(ctx)
 
 
-@pytest.mark.asyncio
 async def test_a_drawn_signoff_is_recorded_and_survives_the_step_entry(
     ctx, monkeypatch
 ) -> None:
@@ -77,7 +76,6 @@ async def test_a_drawn_signoff_is_recorded_and_survives_the_step_entry(
     assert ctx.state[STEP_GENERATE_SCRIPT]["signoff"] == SIGNOFF
 
 
-@pytest.mark.asyncio
 async def test_no_signature_records_nothing(ctx, monkeypatch) -> None:
     monkeypatch.setattr(
         config.llm_settings.script_templates, "signature", SignatureConfig()
@@ -87,7 +85,6 @@ async def test_no_signature_records_nothing(ctx, monkeypatch) -> None:
 
 
 @pytest.mark.req("REQ-CNT-045")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("script", "found"),
     [
@@ -122,7 +119,6 @@ async def test_an_opener_is_found_whatever_its_punctuation(
 
 
 @pytest.mark.req("REQ-CNT-046")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("topic", [False, True])
 async def test_the_record_draws_from_the_renders_arm(
     ctx, monkeypatch, caplog, topic
@@ -155,7 +151,6 @@ async def test_the_record_draws_from_the_renders_arm(
 
 
 @pytest.mark.req("REQ-CNT-153")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("template", "opens"),
     [("topic_answer_first", True), ("topic_symptom_cause", False)],

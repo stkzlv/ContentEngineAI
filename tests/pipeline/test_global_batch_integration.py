@@ -29,7 +29,6 @@ from src.scraper.base.models import Platform
 from src.scraper.base.throttle import ThrottleTracker
 
 # Test markers
-pytestmark = pytest.mark.integration
 
 
 # ============================================================================
@@ -176,7 +175,6 @@ def mock_video_config():
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_with_product_ids_only(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -293,7 +291,6 @@ async def test_pipeline_with_product_ids_only(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_with_keywords_only(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -373,7 +370,6 @@ async def test_pipeline_with_keywords_only(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_with_mixed_input(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -447,7 +443,6 @@ async def test_pipeline_with_mixed_input(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_fail_fast_at_scraping_phase(
     temp_outputs_dir, mock_product_data_factory
 ):
@@ -487,7 +482,6 @@ async def test_pipeline_fail_fast_at_scraping_phase(
         mock_scraper_class.return_value.process_raw_products.assert_called()
 
 
-@pytest.mark.asyncio
 async def test_pipeline_fail_fast_at_production_phase(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -552,7 +546,6 @@ async def test_pipeline_fail_fast_at_production_phase(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_graceful_continuation_on_failures(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -611,7 +604,6 @@ async def test_pipeline_graceful_continuation_on_failures(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_with_random_profile_selection(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -699,7 +691,6 @@ async def test_pipeline_with_random_profile_selection(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_with_zero_products_ready_for_production(
     temp_outputs_dir, mock_product_data_factory
 ):
@@ -762,7 +753,6 @@ async def test_pipeline_with_zero_products_ready_for_production(
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_pipeline_retries_next_page_on_validation_failure(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -831,7 +821,6 @@ async def test_pipeline_retries_next_page_on_validation_failure(
         assert second_call.kwargs.get("start_page") == 2
 
 
-@pytest.mark.asyncio
 async def test_pipeline_skips_retry_for_asin_inputs(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):
@@ -877,7 +866,6 @@ async def test_pipeline_skips_retry_for_asin_inputs(
         assert summary.scraping.failed == 1
 
 
-@pytest.mark.asyncio
 async def test_pipeline_skips_retry_for_url_inputs(
     temp_outputs_dir, mock_product_data_factory, mock_video_config
 ):

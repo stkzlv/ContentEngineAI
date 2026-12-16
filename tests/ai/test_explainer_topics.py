@@ -94,7 +94,6 @@ def _product(title: str):
 
 
 @pytest.mark.req("REQ-VID-161")
-@pytest.mark.asyncio
 async def test_the_script_call_sends_the_explainer_prompt_and_band() -> None:
     from src.ai import script_generator
 
@@ -119,7 +118,6 @@ async def test_the_script_call_sends_the_explainer_prompt_and_band() -> None:
 
 
 @pytest.mark.req("REQ-VID-161")
-@pytest.mark.asyncio
 async def test_the_step_marks_a_why_topic_as_an_explainer(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -151,7 +149,6 @@ async def test_the_step_marks_a_why_topic_as_an_explainer(
 
 
 @pytest.mark.req("REQ-VID-161")
-@pytest.mark.asyncio
 async def test_a_short_explainer_draft_is_retried() -> None:
     from src.ai import script_generator
 

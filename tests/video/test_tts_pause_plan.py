@@ -157,7 +157,6 @@ def _config(profile: VoiceProfileConfig) -> TTSConfig:
 
 
 class TestTheProfileWiring:
-    @pytest.mark.asyncio
     async def test_a_plan_replaces_the_markup_rules(self) -> None:
         profile = VoiceProfileConfig(
             provider="gemini",
@@ -177,7 +176,6 @@ class TestTheProfileWiring:
         assert "[long pause]" not in sent
         assert sent == apply_pause_plan(SCRIPT, PausePlan(jitter=0), "B0X")
 
-    @pytest.mark.asyncio
     async def test_the_fallback_gets_the_text_without_tags(self) -> None:
         profile = VoiceProfileConfig(provider="gemini", pause_plan=PausePlan(jitter=0))
         config = _config(profile)

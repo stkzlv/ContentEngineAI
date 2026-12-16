@@ -251,7 +251,6 @@ class TestDescriptionArtifactRecording:
         await _update_state_after_step(ctx, STEP_GENERATE_DESCRIPTION)
         return ctx.state[STEP_GENERATE_DESCRIPTION]["artifacts"]
 
-    @pytest.mark.asyncio
     async def test_absent_description_is_not_recorded(self, tmp_path):
         # The configured path writes platform metadata instead. Recording
         # description.txt anyway failed verification on the next run, which
@@ -260,7 +259,6 @@ class TestDescriptionArtifactRecording:
         assert "description_file" not in artifacts
         assert "unified_metadata_file" in artifacts
 
-    @pytest.mark.asyncio
     async def test_written_description_is_recorded(self, tmp_path):
         artifacts = await self._artifacts(tmp_path, write_description=True)
         assert "description_file" in artifacts
@@ -287,13 +285,11 @@ class TestMusicArtifactRecording:
         await _update_state_after_step(ctx, STEP_DOWNLOAD_MUSIC)
         return ctx.state[STEP_DOWNLOAD_MUSIC]["artifacts"]
 
-    @pytest.mark.asyncio
     async def test_no_track_records_no_artifact(self, tmp_path):
         # Recording a file the step never wrote invalidates the state on
         # every later run, so a finished render re-assembles and re-burns.
         assert await self._artifacts(tmp_path, found_a_track=False) == {}
 
-    @pytest.mark.asyncio
     async def test_a_found_track_is_recorded(self, tmp_path):
         artifacts = await self._artifacts(tmp_path, found_a_track=True)
         assert "music_info_file" in artifacts

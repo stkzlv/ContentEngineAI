@@ -85,7 +85,6 @@ def test_the_default_allows_commercial_use_and_derivatives_only():
 
 
 @pytest.mark.req("REQ-CNT-165")
-@pytest.mark.asyncio
 async def test_the_chain_skips_disallowed_tracks(tmp_path):
     path = tmp_path / "t.mp3"
     path.write_bytes(b"audio")
@@ -102,7 +101,6 @@ async def test_the_chain_skips_disallowed_tracks(tmp_path):
 
 
 @pytest.mark.req("REQ-CNT-165", "REQ-CNT-077")
-@pytest.mark.asyncio
 async def test_a_provider_with_only_disallowed_tracks_moves_the_chain_on(tmp_path):
     path = tmp_path / "t.mp3"
     path.write_bytes(b"audio")
@@ -174,7 +172,6 @@ def test_jamendo_filters_at_the_api_what_the_list_excludes(allowed, params):
 
 
 @pytest.mark.req("REQ-CNT-165")
-@pytest.mark.asyncio
 async def test_the_jamendo_request_carries_the_configured_filters(mock_aioresponses):
     """Most of Jamendo's catalogue is NonCommercial; filtering only the
     results left one or two of twenty, so the request filters too.

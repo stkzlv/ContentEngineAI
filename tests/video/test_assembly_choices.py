@@ -57,7 +57,6 @@ async def _builder(tmp_path: Path, *, motion: bool, snap: bool):
 
 
 @pytest.mark.req("REQ-PUB-083")
-@pytest.mark.asyncio
 async def test_the_builder_keeps_the_moves_it_drew(tmp_path: Path) -> None:
     on = await _builder(tmp_path, motion=True, snap=False)
     off = await _builder(tmp_path, motion=False, snap=False)
@@ -72,7 +71,6 @@ async def test_the_builder_keeps_the_moves_it_drew(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-PUB-083")
-@pytest.mark.asyncio
 async def test_the_builder_counts_the_cuts_it_snapped(tmp_path: Path) -> None:
     on = await _builder(tmp_path, motion=False, snap=True)
     off = await _builder(tmp_path, motion=False, snap=False)
@@ -182,7 +180,6 @@ def test_the_report_counts_each_move_and_effect() -> None:
     assert counts["beat_snap_moved"] == {"0": 1}
 
 
-@pytest.mark.asyncio
 async def test_the_step_and_the_state_keep_the_choices(monkeypatch) -> None:
     from src.video.producer import state, steps
 

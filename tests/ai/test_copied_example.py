@@ -145,7 +145,6 @@ async def _generate(replies: list[str], on: bool = True):
 
 
 @pytest.mark.req("REQ-CNT-155")
-@pytest.mark.asyncio
 async def test_a_borrowed_line_is_retried() -> None:
     borrowed = _product_script(CLAIM)
     clean = _product_script("A week per charge beats charging nightly.")
@@ -157,7 +156,6 @@ async def test_a_borrowed_line_is_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-155")
-@pytest.mark.asyncio
 async def test_when_every_attempt_borrows_the_line_is_dropped() -> None:
     out, calls, _ = await _generate([_product_script(CLAIM)])
 
@@ -177,7 +175,6 @@ def test_a_short_quote_earlier_on_the_line_hides_no_example() -> None:
 
 
 @pytest.mark.req("REQ-CNT-155")
-@pytest.mark.asyncio
 async def test_no_last_resort_ships_the_borrowed_line() -> None:
     # Every attempt borrows and ends on a paraphrased CTA, so only the
     # fallback that appends the configured CTA is left.
@@ -191,7 +188,6 @@ async def test_no_last_resort_ships_the_borrowed_line() -> None:
 
 
 @pytest.mark.req("REQ-CNT-155")
-@pytest.mark.asyncio
 async def test_off_the_first_script_ships_as_before() -> None:
     borrowed = _product_script(CLAIM)
 

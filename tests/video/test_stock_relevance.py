@@ -40,7 +40,6 @@ def _cands(n: int) -> list[dict]:
     ]
 
 
-@pytest.mark.unit
 class TestParsingTheAnswer:
     @pytest.mark.parametrize(
         ("text", "expected"),
@@ -58,7 +57,6 @@ class TestParsingTheAnswer:
         assert parse_score(text) == expected
 
 
-@pytest.mark.unit
 class TestSelection:
     def test_takes_the_best_scores_first(self) -> None:
         cands = _cands(6)
@@ -144,9 +142,7 @@ def _fake_client(answers):
     return client
 
 
-@pytest.mark.unit
 class TestScoringTheThumbnails:
-    @pytest.mark.asyncio
     async def test_one_score_per_candidate_in_order(self) -> None:
         client = _fake_client(['{"score": 3}', '{"score": 0}', "2"])
         with patch("google.genai.Client", return_value=client):
@@ -161,7 +157,6 @@ class TestScoringTheThumbnails:
         assert scores == [3, 0, 2]
         assert client.aio.models.generate_content.await_count == 3
 
-    @pytest.mark.asyncio
     async def test_a_failed_judgement_is_unknown_not_an_error(self) -> None:
         from google.genai import errors
 
@@ -180,7 +175,6 @@ class TestScoringTheThumbnails:
             )
         assert scores == [2, None, 1, None]
 
-    @pytest.mark.asyncio
     async def test_a_client_that_cannot_be_built_is_unknown_scores(self) -> None:
         """The constructor alone raises under a SOCKS proxy without socksio;
         the judge is then unavailable and the caller keeps its sample.
@@ -196,7 +190,6 @@ class TestScoringTheThumbnails:
             )
         assert scores == [None, None, None]
 
-    @pytest.mark.asyncio
     async def test_past_max_candidates_is_unknown_not_fetched(self) -> None:
         client = _fake_client(['{"score": 2}', '{"score": 2}'])
         with patch("google.genai.Client", return_value=client):
@@ -245,9 +238,7 @@ def _photos(n: int) -> dict:
     }
 
 
-@pytest.mark.unit
 class TestTheFetcherUsesIt:
-    @pytest.mark.asyncio
     async def test_the_thumbnail_is_carried_from_the_search_result(self) -> None:
         fetcher = _fetcher()
         _stub_photos(fetcher, 3)
@@ -256,7 +247,6 @@ class TestTheFetcherUsesIt:
             f"http://x/t{i}.jpg" for i in range(3)
         }
 
-    @pytest.mark.asyncio
     async def test_off_means_the_random_sample_and_no_judge(self) -> None:
         llm = config.llm_settings.model_copy(
             update={"stock_relevance": StockRelevanceConfig(enabled=False)}
@@ -273,7 +263,6 @@ class TestTheFetcherUsesIt:
         scorer.assert_not_awaited()
         assert all("score" not in i for i in items)
 
-    @pytest.mark.asyncio
     async def test_no_script_means_the_random_sample(self) -> None:
         llm = config.llm_settings.model_copy(
             update={"stock_relevance": StockRelevanceConfig(enabled=True)}
@@ -289,7 +278,6 @@ class TestTheFetcherUsesIt:
         assert len(items) == 2
         scorer.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_no_api_key_means_the_random_sample(self) -> None:
         llm = config.llm_settings.model_copy(
             update={"stock_relevance": StockRelevanceConfig(enabled=True)}
@@ -305,7 +293,6 @@ class TestTheFetcherUsesIt:
         assert len(items) == 2
         scorer.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_a_judged_search_asks_for_the_whole_page(self) -> None:
         """The first cut left `per_page` at twice the count, so the judge saw
         six thumbnails per phrase and chose the best three of them -- a slice
@@ -327,7 +314,6 @@ class TestTheFetcherUsesIt:
         assert client is not None
         assert client.search_photos.call_args.kwargs["per_page"] == 80
 
-    @pytest.mark.asyncio
     async def test_a_low_cap_never_shrinks_the_request_below_the_unjudged_one(
         self,
     ) -> None:
@@ -354,7 +340,6 @@ class TestTheFetcherUsesIt:
         assert client.search_photos.call_args.kwargs["per_page"] == 16
         assert len(items) == 8
 
-    @pytest.mark.asyncio
     async def test_an_unjudged_search_keeps_its_page_size(self) -> None:
         fetcher = _fetcher()
         _stub_photos(fetcher, 3)
@@ -363,7 +348,6 @@ class TestTheFetcherUsesIt:
         assert client is not None
         assert client.search_photos.call_args.kwargs["per_page"] == 4
 
-    @pytest.mark.asyncio
     async def test_on_it_takes_the_best_and_stamps_the_score(self) -> None:
         llm = config.llm_settings.model_copy(
             update={"stock_relevance": StockRelevanceConfig(enabled=True)}
@@ -381,7 +365,6 @@ class TestTheFetcherUsesIt:
         assert sorted(i["score"] for i in items) == [2, 3]
         assert {i["id"] for i in items} == {2, 4}
 
-    @pytest.mark.asyncio
     async def test_a_dead_judge_keeps_the_random_sample(self) -> None:
         llm = config.llm_settings.model_copy(
             update={"stock_relevance": StockRelevanceConfig(enabled=True)}
@@ -397,7 +380,6 @@ class TestTheFetcherUsesIt:
             )
         assert len(items) == 2
 
-    @pytest.mark.asyncio
     async def test_the_score_reaches_the_downloaded_item(self, tmp_path) -> None:
         fetcher = _fetcher()
         selected = [
@@ -431,7 +413,6 @@ class TestTheFetcherUsesIt:
         assert [i.relevance_score for i in items] == [3]
 
 
-@pytest.mark.unit
 class TestTheRunDirectoryRecordsIt:
     def test_the_score_round_trips_through_gathered_visuals(self, tmp_path) -> None:
         from src.video.producer.state import load_visuals_info, save_visuals_info
@@ -454,7 +435,6 @@ class TestTheRunDirectoryRecordsIt:
         assert loaded[0].relevance_score == 3
 
 
-@pytest.mark.unit
 class TestTheGatherStepPassesTheScript:
     def test_the_fetch_is_handed_the_script(self) -> None:
         """A judge nothing hands a script to is a judge that never runs."""
@@ -486,7 +466,6 @@ class TestTheGatherStepPassesTheScript:
             )
 
 
-@pytest.mark.unit
 class TestTheShippedConfig:
     def test_the_bundled_config_turns_it_on(self) -> None:
         cfg = config.llm_settings.stock_relevance

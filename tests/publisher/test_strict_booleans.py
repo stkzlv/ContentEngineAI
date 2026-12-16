@@ -21,7 +21,6 @@ def _load(tmp_path: Path, text: str):
     return load_publisher_config(config_path=path, cli_overrides=KEY)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-160")
 class TestStrictBooleans:
     def test_real_booleans_load(self, tmp_path):
@@ -89,7 +88,6 @@ class TestStrictBooleans:
         load_publisher_config(cli_overrides=KEY)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-160")
 def test_every_parsed_section_is_checked_raw():
     # A section added to the parser but not to `_raw_sections` would let a
@@ -110,7 +108,6 @@ def test_every_parsed_section_is_checked_raw():
     assert parsed <= set(config_mod._raw_sections())
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-160")
 @pytest.mark.parametrize(
     ("text", "name"),
@@ -126,14 +123,12 @@ def test_a_section_that_is_not_a_mapping_is_refused(tmp_path, text, name):
         _load(tmp_path, text)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-160")
 def test_an_empty_section_loads_its_defaults(tmp_path):
     config = _load(tmp_path, "covers:\nlink_in_bio: null\n")
     assert config.covers_config.enabled is False
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-160")
 @pytest.mark.req("REQ-PUB-012")
 @pytest.mark.parametrize(
@@ -145,7 +140,6 @@ def test_an_empty_schedule_or_cleanup_section_is_refused(tmp_path, section):
         _load(tmp_path, f"{section}:\n")
 
 
-@pytest.mark.unit
 def test_a_section_without_switches_keeps_its_fallback(tmp_path):
     # analytics has no switch; `analytics: 50` warns and uses defaults.
     _load(tmp_path, "analytics: 50\n")

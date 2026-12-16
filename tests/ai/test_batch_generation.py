@@ -302,7 +302,6 @@ class TestBatchMetadataGenerator:
 
         assert generator.progress_callback is not None
 
-    @pytest.mark.asyncio
     async def test_generate_batch_empty_products(
         self, generator, mock_settings, mock_session, platform_settings
     ):
@@ -321,7 +320,6 @@ class TestBatchMetadataGenerator:
         assert result.failed_products == 0
         assert len(result.results) == 0
 
-    @pytest.mark.asyncio
     async def test_generate_batch_single_product(
         self,
         generator,
@@ -368,7 +366,6 @@ class TestBatchMetadataGenerator:
         assert result.results[0].product_id == "B0TESTASIN"
         assert result.results[0].success is True
 
-    @pytest.mark.asyncio
     async def test_generate_batch_multiple_products(
         self,
         generator,
@@ -415,7 +412,6 @@ class TestBatchMetadataGenerator:
         assert result.successful_products == 3
         assert result.failed_products == 0
 
-    @pytest.mark.asyncio
     async def test_generate_batch_with_failures(
         self,
         generator,
@@ -466,7 +462,6 @@ class TestBatchMetadataGenerator:
         assert result.successful_products == 1
         assert result.failed_products == 1
 
-    @pytest.mark.asyncio
     async def test_generate_batch_progress_callback(
         self,
         mock_settings,
@@ -516,7 +511,6 @@ class TestBatchMetadataGenerator:
         assert progress_calls[0][2] == "B0TEST001"
         assert progress_calls[0][3] == "starting"
 
-    @pytest.mark.asyncio
     async def test_generate_batch_with_exception(
         self,
         generator,
@@ -548,7 +542,6 @@ class TestBatchMetadataGenerator:
         assert result.failed_products == 1
         assert "_generation" in result.results[0].errors
 
-    @pytest.mark.asyncio
     async def test_generate_batch_concurrency_limit(
         self,
         mock_settings,
@@ -598,7 +591,6 @@ class TestBatchMetadataGenerator:
         # Max concurrent should not exceed the limit (2)
         assert max_concurrent_observed <= 2
 
-    @pytest.mark.asyncio
     async def test_generate_batch_with_cache(
         self,
         generator,

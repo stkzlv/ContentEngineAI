@@ -14,8 +14,6 @@ from src.scraper.amazon.models import ProductData
 from src.scraper.amazon.scraper import BotasaurusAmazonScraper
 from src.scraper.base import Platform
 
-pytestmark = [pytest.mark.integration]
-
 
 @pytest.fixture
 def mock_outputs_root(tmp_path):

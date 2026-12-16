@@ -124,7 +124,6 @@ def _explosive_like() -> list:
     ]
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-155")
 class TestPycapsMotion:
     def test_entrances_are_shortened_and_short_ones_kept(
@@ -182,7 +181,6 @@ class TestPycapsMotion:
         assert (block.max_entrance_sec, block.max_exit_sec) == (0.25, 0.08)
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-155")
 class TestAgainstTheRealTemplate:
     @pytest.fixture
@@ -236,7 +234,6 @@ def _dialogue(monkeypatch, effect: str, effects: SubtitleEffectsSettings, last=F
     return line
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-VID-155")
 class TestFfmpegMotion:
     def test_the_fade_out_is_its_own_length(self, monkeypatch) -> None:

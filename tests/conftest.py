@@ -72,6 +72,20 @@ def _no_config_overlays(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_machine_env_settings(monkeypatch):
+    """Keep the developer's exported machine settings out of every test.
+
+    `OUTPUTS_DIR`, `CONTENT_ENGINE_OUTPUT` and `FFMPEG_THREADS` override the
+    loaded config, so a test of an empty or shipped config failed on a
+    machine that exports one. Tests of the override set their own.
+    """
+    from src.config_manager import MACHINE_ENV_SETTINGS
+
+    for name in MACHINE_ENV_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _no_memory_wait(monkeypatch):
     """Keep the machine's free memory out of every render-loop test.
 
@@ -111,21 +125,6 @@ def sample_product_data() -> ProductData:
         serp_rating="4.5",
         serp_reviews_count="1,234",
         platform=Platform.AMAZON,
-    )
-
-
-@pytest.fixture
-def sample_video_profile() -> VideoProfile:
-    """Sample video profile for testing."""
-    return VideoProfile(
-        description="Test profile for unit testing",
-        use_scraped_images=True,
-        use_scraped_videos=False,
-        use_stock_images=True,
-        use_stock_videos=False,
-        stock_image_count=2,
-        stock_video_count=0,
-        use_dynamic_image_count=False,
     )
 
 
@@ -493,35 +492,6 @@ and 30-hour battery life
 """
 
 
-@pytest.fixture
-def mock_ffmpeg_path(temp_dir: Path) -> Path:
-    """Create a mock FFmpeg executable for testing."""
-    ffmpeg_path = temp_dir / "ffmpeg"
-    ffmpeg_path.write_text("#!/bin/bash\necho 'FFmpeg mock'")
-    ffmpeg_path.chmod(0o755)
-    return ffmpeg_path
-
-
-@pytest.fixture
-def mock_google_cloud_credentials(temp_dir: Path) -> Path:
-    """Create mock Google Cloud credentials file."""
-    credentials_file = temp_dir / "google_credentials.json"
-    credentials_data = {
-        "type": "service_account",
-        "project_id": "test-project",
-        "private_key_id": "test-key-id",
-        "private_key": (
-            "-----BEGIN PRIVATE KEY-----\nMOCK_KEY\n-----END PRIVATE KEY-----\n"
-        ),
-        "client_email": "test@test-project.iam.gserviceaccount.com",
-        "client_id": "123456789",
-        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
-    }
-    credentials_file.write_text(json.dumps(credentials_data))
-    return credentials_file
-
-
 @pytest.fixture(autouse=True)
 def isolate_root_logging():
     """Keep one test's logging configuration out of the next test's.
@@ -779,32 +749,12 @@ def instant_sleep(monkeypatch):
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
 
 
-@pytest.fixture
-def mock_env_vars(monkeypatch):
-    """Set up mock environment variables for testing."""
-    env_vars = {
-        "OPENROUTER_API_KEY": "test_openrouter_key",
-        "PEXELS_API_KEY": "test_pexels_key",
-        "FREESOUND_API_KEY": "test_freesound_key",
-        "FREESOUND_CLIENT_ID": "test_client_id",
-        "FREESOUND_CLIENT_SECRET": "test_client_secret",
-        "FREESOUND_REFRESH_TOKEN": "test_refresh_token",
-        "GOOGLE_APPLICATION_CREDENTIALS": "/path/to/credentials.json",
-    }
-
-    for key, value in env_vars.items():
-        monkeypatch.setenv(key, value)
-
-    return env_vars
-
-
 def pytest_collection_modifyitems(config, items):
     """Skip `external` live-API tests unless explicitly asked for.
 
     Deliberately a hook rather than `-m "not external"` in addopts: a CLI
-    `-m` REPLACES the addopts expression, so the documented `-m integration`
-    run re-selected the live-API tests for any shell with credentials
-    exported. The hook composes with every `-m`; opting in is naming
+    `-m` REPLACES the addopts expression, so any `-m` run (`-m "not slow"`)
+    re-selected the live-API tests for a shell with credentials exported. The hook composes with every `-m`; opting in is naming
     `external` in the expression (`pytest -m external`).
     """
     markexpr = config.getoption("-m") or ""

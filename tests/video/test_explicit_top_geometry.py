@@ -49,7 +49,6 @@ def _apply(mode: str, *, top: float | None, band: int = TARGET_H):
     )
 
 
-@pytest.mark.unit
 class TestTheArithmetic:
     @pytest.mark.parametrize("mode", ["letterbox", "blur-fill"])
     @pytest.mark.parametrize("band", [TARGET_H, 960])
@@ -68,7 +67,6 @@ class TestTheArithmetic:
         assert geometry.rendered_y == (TARGET_H - geometry.rendered_h) // 2
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestTheFrameItActuallyProduces:
     """Issue #343's acceptance bar: the content band's first row on a frame."""

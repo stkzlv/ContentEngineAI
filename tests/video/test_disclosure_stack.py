@@ -168,7 +168,6 @@ class TestCaptionFirstLine:
 class TestPlatformFlags:
     """Surfaces 3 and 4: platform-policy disclosure tags on every publish payload."""
 
-    @pytest.mark.asyncio
     async def test_tiktok_payload_carries_brand_organic_flag(self, mock_publisher):
         await mock_publisher.publish(
             media_id="https://storage.late.dev/media.mp4",
@@ -183,7 +182,6 @@ class TestPlatformFlags:
         assert settings["commercial_content_type"] == "brand_organic"
         assert settings["is_brand_organic_post"] is True
 
-    @pytest.mark.asyncio
     async def test_tiktok_declares_none_without_a_material_connection(
         self, mock_publisher
     ):
@@ -209,7 +207,6 @@ class TestPlatformFlags:
         assert settings["commercial_content_type"] == "none"
         assert settings["is_brand_organic_post"] is False
 
-    @pytest.mark.asyncio
     async def test_tiktok_gate_applies_on_the_platform_contents_branch(
         self, mock_publisher
     ):
@@ -234,7 +231,6 @@ class TestPlatformFlags:
         assert settings["commercial_content_type"] == "none"
         assert settings["is_brand_organic_post"] is False
 
-    @pytest.mark.asyncio
     async def test_the_top_level_tiktok_block_agrees_with_the_platform_one(
         self, mock_publisher
     ):
@@ -258,7 +254,6 @@ class TestPlatformFlags:
         assert top["commercialContentType"] == per_platform["commercial_content_type"]
         assert top["commercialContentType"] == "none"
 
-    @pytest.mark.asyncio
     async def test_youtube_does_not_self_declare_synthetic_media_by_default(
         self, mock_publisher
     ):
@@ -280,7 +275,6 @@ class TestPlatformFlags:
         psd = youtube["platformSpecificData"]
         assert psd["containsSyntheticMedia"] is False
 
-    @pytest.mark.asyncio
     async def test_youtube_declares_synthetic_media_when_configured(
         self, mock_publisher
     ):
@@ -352,7 +346,6 @@ class TestTikTokAiContentLabel:
     source-text count did neither.
     """
 
-    @pytest.mark.asyncio
     async def test_the_unified_path_declares_it(self, mock_publisher):
         await mock_publisher.publish(
             media_id="https://storage.late.dev/media.mp4",
@@ -366,7 +359,6 @@ class TestTikTokAiContentLabel:
         )
         assert tiktok["platformSpecificData"]["videoMadeWithAi"] is True
 
-    @pytest.mark.asyncio
     async def test_the_per_platform_path_declares_it(self, mock_publisher):
         """The branch `schedule` takes, which builds its own payload."""
         await mock_publisher.publish(
@@ -382,7 +374,6 @@ class TestTikTokAiContentLabel:
         )
         assert tiktok["platformSpecificData"]["videoMadeWithAi"] is True
 
-    @pytest.mark.asyncio
     async def test_a_topic_post_still_declares_it(self, mock_publisher):
         """No material connection, but still an AI voiceover.
 

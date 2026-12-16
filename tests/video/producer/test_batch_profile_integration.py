@@ -28,8 +28,6 @@ from src.video.producer.utils import (
     select_profile_for_product,
 )
 
-pytestmark = pytest.mark.integration
-
 
 @pytest.fixture
 def temp_outputs_dir():

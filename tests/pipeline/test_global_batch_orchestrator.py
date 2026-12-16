@@ -122,7 +122,6 @@ def test_orchestrator_initialization(base_config):
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_scraping_phase_success(orchestrator, mock_product_data):
     """Test scraping phase executes successfully with all products."""
     with patch(
@@ -165,7 +164,6 @@ async def test_scraping_phase_success(orchestrator, mock_product_data):
         assert summary.duration_sec > 0
 
 
-@pytest.mark.asyncio
 async def test_scraping_phase_partial_failure(orchestrator):
     """Test scraping phase handles partial failures correctly."""
     with patch(
@@ -202,7 +200,6 @@ async def test_scraping_phase_partial_failure(orchestrator):
         assert "B0DEF456" in summary.failed_products
 
 
-@pytest.mark.asyncio
 async def test_scraping_phase_with_fail_fast(orchestrator):
     """Test scraping phase stops on first failure with fail-fast enabled."""
     orchestrator.config.fail_fast = True
@@ -220,7 +217,6 @@ async def test_scraping_phase_with_fail_fast(orchestrator):
             await orchestrator._execute_scraping_phase()
 
 
-@pytest.mark.asyncio
 async def test_scraping_phase_with_exception(orchestrator):
     """Test scraping phase propagates exceptions in fail-fast mode."""
     orchestrator.config.fail_fast = True
@@ -294,7 +290,6 @@ def test_handoff_phase_with_no_products(orchestrator):
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_production_phase_success(orchestrator, mock_video_config):
     """Test production phase successfully creates videos."""
     mock_products = [
@@ -333,7 +328,6 @@ async def test_production_phase_success(orchestrator, mock_video_config):
         assert summary.skipped == 0
 
 
-@pytest.mark.asyncio
 async def test_production_phase_with_skipped_products(orchestrator, mock_video_config):
     """Test production phase handles skipped products correctly."""
     mock_products = [
@@ -372,7 +366,6 @@ async def test_production_phase_with_skipped_products(orchestrator, mock_video_c
         assert "B0ABC123" in summary.skipped_products
 
 
-@pytest.mark.asyncio
 async def test_production_phase_step_failure_counts_as_failed(
     orchestrator, mock_video_config
 ):
@@ -413,7 +406,6 @@ async def test_production_phase_step_failure_counts_as_failed(
         assert produced_videos == []
 
 
-@pytest.mark.asyncio
 async def test_production_phase_none_result_counts_as_failed(
     orchestrator, mock_video_config
 ):
@@ -454,7 +446,6 @@ async def test_production_phase_none_result_counts_as_failed(
         assert produced_videos == []
 
 
-@pytest.mark.asyncio
 async def test_production_phase_with_timeout(orchestrator, mock_video_config):
     """Test production phase handles timeout errors."""
     import asyncio
@@ -492,7 +483,6 @@ async def test_production_phase_with_timeout(orchestrator, mock_video_config):
         assert "B0ABC123" in summary.failed_products
 
 
-@pytest.mark.asyncio
 async def test_production_phase_with_exception(orchestrator, mock_video_config):
     """Test production phase handles general exceptions."""
     mock_products = [
@@ -529,7 +519,6 @@ async def test_production_phase_with_exception(orchestrator, mock_video_config):
         assert summary.failed == 1
 
 
-@pytest.mark.asyncio
 async def test_production_phase_with_fail_fast(orchestrator, mock_video_config):
     """Test production phase stops on first failure with fail-fast."""
     orchestrator.config.fail_fast = True
@@ -572,7 +561,6 @@ async def test_production_phase_with_fail_fast(orchestrator, mock_video_config):
             await orchestrator._execute_production_phase(mock_products)
 
 
-@pytest.mark.asyncio
 async def test_production_phase_random_profile_mode(orchestrator, mock_video_config):
     """Test production phase with random profile selection."""
     orchestrator.config.random_profile = True
@@ -629,7 +617,6 @@ async def test_production_phase_random_profile_mode(orchestrator, mock_video_con
 # ============================================================================
 
 
-@pytest.mark.asyncio
 async def test_complete_pipeline_success(orchestrator, mock_video_config):
     """Test complete pipeline executes all phases successfully."""
     mock_product_data = ProductData(
@@ -690,7 +677,6 @@ async def test_complete_pipeline_success(orchestrator, mock_video_config):
         mock_create_publisher.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_pipeline_with_no_ready_products(orchestrator, mock_video_config):
     """Test pipeline handles case where scraping succeeds
     but no products ready for production.
@@ -865,7 +851,6 @@ def test_summary_format_method():
     assert "slideshow_images1: 2 (100.0%)" in formatted
 
 
-@pytest.mark.asyncio
 async def test_scraping_phase_resolves_a_mixed_case_keywords_pillar(
     orchestrator, mock_product_data
 ):

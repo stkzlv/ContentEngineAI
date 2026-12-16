@@ -220,7 +220,6 @@ def _plan_path(ctx):
 
 
 @pytest.mark.req("REQ-CNT-179")
-@pytest.mark.asyncio
 class TestWriting:
     async def test_a_plan_is_written_beside_the_script(self, ctx):
         from src.video.producer import steps
@@ -264,7 +263,6 @@ class TestWriting:
 
 
 @pytest.mark.req("REQ-CNT-180")
-@pytest.mark.asyncio
 class TestTheVoiceGetsACheckedPlan:
     async def test_off_means_no_plan(self, ctx):
         from src.video.producer import steps
@@ -320,7 +318,6 @@ class TestTheVoiceGetsACheckedPlan:
 
 
 @pytest.mark.req("REQ-CNT-179")
-@pytest.mark.asyncio
 async def test_the_digest_survives_a_truncating_resume(ctx):
     from src.video.producer.state import STEP_GENERATE_SCRIPT, _update_state_after_step
 
@@ -331,7 +328,6 @@ async def test_the_digest_survives_a_truncating_resume(ctx):
 
 
 @pytest.mark.req("REQ-CNT-180")
-@pytest.mark.asyncio
 async def test_a_stale_generated_plan_after_a_truncating_resume_is_rewritten(ctx):
     from src.video.producer import steps
     from src.video.producer.state import STEP_GENERATE_SCRIPT
@@ -352,7 +348,6 @@ async def test_a_stale_generated_plan_after_a_truncating_resume_is_rewritten(ctx
 
 
 @pytest.mark.req("REQ-CNT-180")
-@pytest.mark.asyncio
 async def test_a_failed_write_leaves_no_old_plan_behind(ctx):
     from src.video.producer import steps
 
@@ -368,7 +363,6 @@ async def test_a_failed_write_leaves_no_old_plan_behind(ctx):
 
 
 @pytest.mark.req("REQ-CNT-180")
-@pytest.mark.asyncio
 async def test_a_plan_whose_state_was_never_saved_is_still_known_as_generated(ctx):
     """A run that fails after the plan is written saves no state; the next
     run must still rewrite a stale generated plan, not stop on it.
@@ -521,7 +515,6 @@ class TestChangedWords:
 
 
 @pytest.mark.req("REQ-CNT-196")
-@pytest.mark.asyncio
 async def test_the_producer_prompt_carries_the_rules_and_no_forbidden_tag(ctx):
     from src.video.producer import steps
 
@@ -629,7 +622,6 @@ def test_the_base_style_goes_before_every_segment_style():
 
 
 @pytest.mark.req("REQ-CNT-201")
-@pytest.mark.asyncio
 async def test_the_producer_gives_the_plan_prompt_the_voice_base_style(ctx):
     from src.video.config.audio_models import VoiceProfileConfig
     from src.video.producer import steps
@@ -682,7 +674,6 @@ def test_events_at_the_script_edges_are_dropped():
 
 
 @pytest.mark.req("REQ-CNT-201")
-@pytest.mark.asyncio
 async def test_a_generated_plan_is_trimmed_not_rejected(ctx):
     from src.video.producer import steps
 
@@ -711,7 +702,6 @@ async def test_a_generated_plan_is_trimmed_not_rejected(ctx):
 
 
 @pytest.mark.req("REQ-CNT-197")
-@pytest.mark.asyncio
 async def test_the_voice_step_passes_whisper_for_the_word_check(ctx):
     from src.video.producer import steps
 

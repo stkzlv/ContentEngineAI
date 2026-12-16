@@ -29,7 +29,6 @@ def fs_client():
     )
 
 
-@pytest.mark.asyncio
 async def test_search_music_success(fs_client, mock_aioresponses):
     with patch.object(fs_client.fs_api_client, "text_search") as mock_search:
         mock_track = MagicMock()
@@ -43,7 +42,6 @@ async def test_search_music_success(fs_client, mock_aioresponses):
         mock_search.assert_called_once()
 
 
-@pytest.mark.asyncio
 async def test_search_music_timeout(fs_client, mock_aioresponses):
     # Mock search to delay longer than timeout
     async def delayed_search(*args, **kwargs):
@@ -55,7 +53,6 @@ async def test_search_music_timeout(fs_client, mock_aioresponses):
         assert results == []
 
 
-@pytest.mark.asyncio
 async def test_oauth2_token_refresh_success(fs_client, mock_aioresponses):
     mock_aioresponses.post(
         "https://freesound.org/apiv2/oauth2/access_token/",
@@ -74,7 +71,6 @@ async def test_oauth2_token_refresh_success(fs_client, mock_aioresponses):
         assert fs_client.oauth_refresh_token == "new_refresh_token"  # noqa: S105
 
 
-@pytest.mark.asyncio
 async def test_oauth2_token_refresh_failure_401(fs_client, mock_aioresponses):
     mock_aioresponses.post(
         "https://freesound.org/apiv2/oauth2/access_token/", status=401
@@ -85,7 +81,6 @@ async def test_oauth2_token_refresh_failure_401(fs_client, mock_aioresponses):
         assert success is False
 
 
-@pytest.mark.asyncio
 async def test_get_valid_oauth2_token(fs_client, mock_aioresponses):
     # Case 1: Token is valid
     fs_client.oauth_access_token = "valid_at"  # noqa: S105
@@ -107,7 +102,6 @@ async def test_get_valid_oauth2_token(fs_client, mock_aioresponses):
         assert token == "refreshed_at"  # noqa: S105
 
 
-@pytest.mark.asyncio
 async def test_download_full_sound_oauth2_success(
     fs_client, mock_aioresponses, temp_dir
 ):
@@ -149,7 +143,6 @@ async def test_download_full_sound_oauth2_success(
             assert path.exists()
 
 
-@pytest.mark.asyncio
 async def test_download_sound_preview_with_api_key_success(
     fs_client, mock_aioresponses, temp_dir
 ):
@@ -172,7 +165,6 @@ async def test_download_sound_preview_with_api_key_success(
         assert attribution["source"] == "Freesound"
 
 
-@pytest.mark.asyncio
 async def test_circuit_breaker_opening(fs_client):
     # threshold is 3
     with patch.object(fs_client, "_search_sync", side_effect=OSError("Network down")):
@@ -187,7 +179,6 @@ async def test_circuit_breaker_opening(fs_client):
             await fs_client.search_music("query", timeout_sec=1)
 
 
-@pytest.mark.asyncio
 async def test_token_persistence_fail(
     fs_client, mock_aioresponses, temp_dir, monkeypatch
 ):

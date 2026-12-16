@@ -202,13 +202,11 @@ class TestTheWhisperStep:
         saved = json.loads(transcript.read_text())
         return [t["word"] for t in timings or []], " ".join(_words(saved))
 
-    @pytest.mark.asyncio
     async def test_both_outputs_carry_the_repairs(self, tmp_path):
         flat, saved = await self._run(tmp_path)
         assert flat == ["Result:", "Up", "20%", "for", "$5."]
         assert saved == "Result: Up 20% for $5."
 
-    @pytest.mark.asyncio
     async def test_the_switch_leaves_the_transcript_as_heard(self, tmp_path):
         flat, saved = await self._run(tmp_path, repair_transcript=False)
         assert flat == ["Result?", "Up", "20", "%", "for", "$5", "dollars."]

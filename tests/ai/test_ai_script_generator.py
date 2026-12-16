@@ -227,7 +227,6 @@ class TestSaveDebugPrompt:
 class TestGenerateScript:
     """Test script generation functionality."""
 
-    @pytest.mark.asyncio
     async def test_generate_script_missing_api_key(
         self, sample_product_data: ProductData, mock_aiohttp_session: AsyncMock
     ):
@@ -258,7 +257,6 @@ class TestGenerateScript:
                 debug_mode=False,
             )
 
-    @pytest.mark.asyncio
     async def test_generate_script_api_error(
         self,
         sample_product_data: ProductData,
@@ -307,7 +305,6 @@ class TestGenerateScript:
 
         assert result == (None, None, None)
 
-    @pytest.mark.asyncio
     async def test_generate_script_empty_response(
         self,
         sample_product_data: ProductData,
@@ -355,7 +352,6 @@ class TestGenerateScript:
         # Should return (None, None) for empty response
         assert result == (None, None, None)
 
-    @pytest.mark.asyncio
     async def test_generate_script_template_error(
         self, sample_product_data: ProductData, mock_aiohttp_session: AsyncMock
     ):
@@ -390,7 +386,6 @@ class TestGenerateScript:
                     debug_mode=False,
                 )
 
-    @pytest.mark.asyncio
     async def test_generate_script_network_timeout(
         self,
         sample_product_data: ProductData,
@@ -509,7 +504,6 @@ class TestGenerateHookHeadline:
             prompt_template_path="src/ai/prompts/product_script.txt",
         )
 
-    @pytest.mark.asyncio
     async def test_returns_sanitized_headline(
         self, sample_product_data: ProductData
     ) -> None:
@@ -526,7 +520,6 @@ class TestGenerateHookHeadline:
             )
         assert out == "This $15 hub replaced my $200 one"
 
-    @pytest.mark.asyncio
     async def test_no_api_key_returns_empty(
         self, sample_product_data: ProductData
     ) -> None:
@@ -541,7 +534,6 @@ class TestGenerateHookHeadline:
         assert out == ""
         mock_llm.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_llm_returning_none_yields_empty(
         self, sample_product_data: ProductData
     ) -> None:
@@ -555,7 +547,6 @@ class TestGenerateHookHeadline:
             )
         assert out == ""
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "error",
         [RuntimeError("boom"), ValueError("bad"), OSError("io"), aiohttp.ClientError()],
@@ -574,7 +565,6 @@ class TestGenerateHookHeadline:
             )
         assert out == ""
 
-    @pytest.mark.asyncio
     async def test_word_budget_reaches_the_prompt(
         self, sample_product_data: ProductData
     ) -> None:
@@ -595,7 +585,6 @@ class TestGenerateHookHeadline:
         assert call is not None
         assert call.kwargs["extra_placeholders"] == {"MAX_WORDS": "5"}
 
-    @pytest.mark.asyncio
     async def test_preamble_from_llm_is_rejected(
         self, sample_product_data: ProductData
     ) -> None:

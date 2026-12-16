@@ -85,7 +85,6 @@ def secrets():
 class TestYouTubeMetadataGenerator:
     """Test suite for YouTubeMetadataGenerator."""
 
-    @pytest.mark.asyncio
     async def test_successful_generation(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -131,7 +130,6 @@ KEYWORDS: wireless earbuds 2025, noise cancelling earbuds, best earbuds, premium
         # Verify hashtag count includes original + auto-added
         assert len(metadata.hashtags) == 5  # 3 original + #Shorts + #ad
 
-    @pytest.mark.asyncio
     async def test_missing_api_key(
         self, youtube_settings, product_data, llm_settings, mock_session
     ):
@@ -153,7 +151,6 @@ KEYWORDS: wireless earbuds 2025, noise cancelling earbuds, best earbuds, premium
         # Should return None when API key missing
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_llm_generation_failure(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -176,7 +173,6 @@ KEYWORDS: wireless earbuds 2025, noise cancelling earbuds, best earbuds, premium
         # Should return None when LLM fails
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_parse_failure_missing_title(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -206,7 +202,6 @@ KEYWORDS: earbuds, tech"""
         # Should return None when parsing fails
         assert metadata is None
 
-    @pytest.mark.asyncio
     async def test_title_length_truncation(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -239,7 +234,6 @@ KEYWORDS: test"""
         assert metadata is not None
         assert len(metadata.title) <= 60
 
-    @pytest.mark.asyncio
     async def test_description_length_truncation(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -274,7 +268,6 @@ KEYWORDS: test"""
         assert metadata is not None
         assert len(metadata.description) <= 5000
 
-    @pytest.mark.asyncio
     async def test_shorts_tag_auto_add(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):
@@ -309,7 +302,6 @@ KEYWORDS: test, earbuds"""
         # Should have 3 original + #Shorts + #ad = 5 total
         assert len(metadata.hashtags) == 5
 
-    @pytest.mark.asyncio
     async def test_ad_tag_auto_add(
         self, youtube_settings, product_data, llm_settings, secrets, mock_session
     ):

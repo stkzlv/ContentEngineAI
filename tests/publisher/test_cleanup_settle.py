@@ -148,7 +148,6 @@ class TestSettleDelays:
 class TestVerifyPublicationWaits:
     """The behaviour the two issues asked for."""
 
-    @pytest.mark.asyncio
     async def test_a_publishing_leg_is_waited_for(self, outputs_dir, config):
         """The regression guard: revert the loop and this fails.
 
@@ -178,7 +177,6 @@ class TestVerifyPublicationWaits:
         assert statuses == {"youtube": "published", "tiktok": "published"}
         sleep.assert_awaited_once_with(30)
 
-    @pytest.mark.asyncio
     async def test_a_settled_run_never_sleeps(self, outputs_dir, config):
         """Waiting is conditional on a transient status, not on the config.
 
@@ -201,7 +199,6 @@ class TestVerifyPublicationWaits:
         sleep.assert_not_awaited()
         assert publisher.get_status.await_count == 1
 
-    @pytest.mark.asyncio
     async def test_a_failed_leg_is_not_waited_for(self, outputs_dir, config):
         """`failed` is final. Waiting on it burns the budget for no answer."""
         write_record(outputs_dir, "B0TEST001", "youtube", "post1")
@@ -219,7 +216,6 @@ class TestVerifyPublicationWaits:
         assert statuses["youtube"] == "failed"
         sleep.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_a_leg_stuck_publishing_gives_up_at_the_budget(
         self, outputs_dir, config
     ):
@@ -239,7 +235,6 @@ class TestVerifyPublicationWaits:
         assert statuses["youtube"] == "publishing"
         assert [c.args[0] for c in sleep.await_args_list] == [30, 60, 120, 90]
 
-    @pytest.mark.asyncio
     async def test_one_settled_leg_still_waits_for_the_other(self, outputs_dir, config):
         """The wait is per-run, and one finished leg does not end it.
 
@@ -328,7 +323,6 @@ class TestWaitingStopsWhenTheAnswerCannotChange:
     some of them.
     """
 
-    @pytest.mark.asyncio
     async def test_a_failed_leg_ends_the_wait_for_the_others(self, outputs_dir, config):
         """`require_all_platforms` is already lost, so nothing can rescue it."""
         write_record(outputs_dir, "B0TEST001", "youtube", "post1")
@@ -349,7 +343,6 @@ class TestWaitingStopsWhenTheAnswerCannotChange:
         assert success is False
         sleep.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_one_published_leg_is_enough_when_all_are_not_required(
         self, outputs_dir
     ):
@@ -377,7 +370,6 @@ class TestWaitingStopsWhenTheAnswerCannotChange:
         assert success is True
         sleep.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_an_open_verdict_still_waits(self, outputs_dir, config):
         """The guard must not swallow the case the change exists for."""
         write_record(outputs_dir, "B0TEST001", "youtube", "post1")
@@ -404,7 +396,6 @@ class TestWaitingStopsWhenTheAnswerCannotChange:
         sleep.assert_awaited_once_with(30)
 
 
-@pytest.mark.asyncio
 async def test_a_dry_run_does_not_pay_the_budget(outputs_dir, config, tmp_path):
     """`cleanup --all --dry-run` is step one of the pre-cleanup runbook.
 

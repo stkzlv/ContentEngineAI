@@ -13,7 +13,6 @@ from src.config_manager import (
 )
 
 
-@pytest.mark.unit
 class TestUnifiedConfigManager:
     """Test UnifiedConfigManager basic functionality."""
 
@@ -91,7 +90,6 @@ class TestUnifiedConfigManager:
             assert file_name in validation_results
 
 
-@pytest.mark.unit
 class TestEnvironmentVariableOverrides:
     """Test environment variable override functionality."""
 
@@ -116,7 +114,6 @@ class TestEnvironmentVariableOverrides:
         assert config["scraper_output_config"]["base_directory"] == "/data/out"
 
 
-@pytest.mark.unit
 class TestCLIOverrides:
     """Test CLI override functionality."""
 
@@ -142,7 +139,6 @@ class TestCLIOverrides:
         assert config["scraper_output_config"]["base_directory"] == "/custom/output"
 
 
-@pytest.mark.integration
 class TestUnifiedConfigManagerIntegration:
     """Integration tests for UnifiedConfigManager."""
 
@@ -167,7 +163,6 @@ class TestUnifiedConfigManagerIntegration:
         assert config["global_settings"]["debug_mode"] is True
 
 
-@pytest.mark.unit
 class TestGlobalFunctions:
     """Test global configuration functions."""
 
@@ -177,7 +172,6 @@ class TestGlobalFunctions:
         assert isinstance(manager, UnifiedConfigManager)
 
 
-@pytest.mark.integration
 class TestRealConfigFiles:
     """Test with real configuration files if they exist."""
 

@@ -102,7 +102,6 @@ def _build(monkeypatch, tmp_path: Path, **settings) -> _RecordingBuilder:
     return builder
 
 
-@pytest.mark.unit
 class TestTheBuildAppendsTheOverride:
     def test_it_is_appended_when_the_setting_is_on(self, monkeypatch, tmp_path):
         builder = _build(monkeypatch, tmp_path, force_sentence_case=True)
@@ -134,7 +133,6 @@ class TestTheBuildAppendsTheOverride:
         ), "CSS appended before the pictex swap was discarded before pycaps 0.3.0"
 
 
-@pytest.mark.unit
 class TestTheBundledConfigTurnsItOn:
     def test_the_yaml_sets_it_and_the_merge_carries_it(self):
         from src.video.config import load_video_config_modular

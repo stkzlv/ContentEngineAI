@@ -119,10 +119,8 @@ async def _scrape(config, published=()):
     )
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-BAT-088")
 class TestTheScrapeSkipsPublishedResults:
-    @pytest.mark.asyncio
     async def test_the_next_result_fills_the_cap(self, fake_scraper):
         fake_scraper.pages = {
             ("phone stand", 1): [{"asin": "B0PUB"}, {"asin": "B0NEW"}]
@@ -134,7 +132,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.already_published == ["B0PUB"]
         assert summary.failed == 0
 
-    @pytest.mark.asyncio
     async def test_the_next_result_comes_from_the_same_page(self, fake_scraper):
         """A published top result costs nothing: no further page is fetched."""
         fake_scraper.pages = {
@@ -147,7 +144,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.successful_products == ["B0NEW"]
         assert fake_scraper.calls == [("phone stand", 1)]
 
-    @pytest.mark.asyncio
     async def test_a_new_candidate_that_fails_validation_is_still_a_failure(
         self, fake_scraper
     ):
@@ -161,7 +157,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.successful_products == []
         assert summary.failed_products == ["phone stand"]
 
-    @pytest.mark.asyncio
     async def test_a_later_page_also_passes_over_published_results(self, fake_scraper):
         fake_scraper.pages = {
             ("phone stand", 1): [{"asin": "B0PUB1"}],
@@ -174,7 +169,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.successful_products == ["B0NEW"]
         assert fake_scraper.calls == [("phone stand", 1), ("phone stand", 2)]
 
-    @pytest.mark.asyncio
     async def test_a_failed_candidate_on_a_later_page_is_still_a_failure(
         self, fake_scraper
     ):
@@ -188,7 +182,6 @@ class TestTheScrapeSkipsPublishedResults:
 
         assert summary.failed_products == ["phone stand"]
 
-    @pytest.mark.asyncio
     async def test_two_inputs_meeting_the_same_published_product_both_end_clean(
         self, fake_scraper
     ):
@@ -205,7 +198,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.failed == 0
         assert summary.already_published == ["B0PUB"]
 
-    @pytest.mark.asyncio
     async def test_a_published_product_id_input_is_dropped(self, fake_scraper):
         fake_scraper.pages = {("B0PUB", 1): [{"asin": "B0PUB"}]}
 
@@ -217,7 +209,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.failed == 0
         assert summary.already_published == ["B0PUB"]
 
-    @pytest.mark.asyncio
     async def test_without_the_check_the_published_one_takes_the_slot(
         self, fake_scraper
     ):
@@ -230,7 +221,6 @@ class TestTheScrapeSkipsPublishedResults:
 
         assert summary.successful_products == ["B0PUB"]
 
-    @pytest.mark.asyncio
     async def test_a_later_page_is_searched_when_page_one_is_all_published(
         self, fake_scraper
     ):
@@ -245,7 +235,6 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.successful_products == ["B0NEW"]
         assert summary.already_published == ["B0PUB1", "B0PUB2", "B0PUB3"]
 
-    @pytest.mark.asyncio
     async def test_an_input_with_nothing_new_is_not_a_failed_input(self, fake_scraper):
         fake_scraper.pages = {("phone stand", 1): [{"asin": "B0PUB"}]}
 
@@ -256,14 +245,12 @@ class TestTheScrapeSkipsPublishedResults:
         assert summary.failed_products == []
         assert summary.already_published == ["B0PUB"]
 
-    @pytest.mark.asyncio
     async def test_an_input_with_no_results_is_still_a_failure(self, fake_scraper):
         summary = await _scrape(_config(), published={"B0PUB"})
 
         assert summary.failed == 1
         assert summary.failed_products == ["phone stand"]
 
-    @pytest.mark.asyncio
     async def test_published_results_get_no_media_download(self, fake_scraper):
         fake_scraper.pages = {
             ("phone stand", 1): [{"asin": "B0PUB"}, {"asin": "B0NEW"}]
@@ -283,7 +270,6 @@ class TestTheScrapeSkipsPublishedResults:
 
         assert "B0PUB" not in seen
 
-    @pytest.mark.asyncio
     async def test_the_cap_counts_only_new_products_across_keywords(self, fake_scraper):
         fake_scraper.pages = {
             ("kw1", 1): [{"asin": "B0PUB"}],
@@ -326,10 +312,8 @@ def _orchestrator(tmp_path, **flags):
     return pipeline
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-BAT-088")
 class TestTheBatchHandsTheScrapeItsRule:
-    @pytest.mark.asyncio
     async def test_the_batch_scrape_skips_a_product_published_everywhere(
         self, tmp_path, fake_scraper
     ):
@@ -371,11 +355,9 @@ class TestTheBatchHandsTheScrapeItsRule:
         assert _orchestrator(tmp_path)._published_everywhere(topic) is False
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-BAT-049")
 @pytest.mark.req("REQ-BAT-030")
 class TestARunThatFoundNothingNewStillEndsCleanly:
-    @pytest.mark.asyncio
     async def test_scrape_skips_reach_the_verdict_and_the_summary(
         self, tmp_path, monkeypatch
     ):

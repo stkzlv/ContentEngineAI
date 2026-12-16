@@ -32,7 +32,6 @@ def _item(name: str) -> StockMediaInfo:
 
 
 class TestEachItemCarriesTheQueryItCameFrom:
-    @pytest.mark.asyncio
     async def test_the_query_is_stamped_on_the_pooled_items(self, tmp_path):
         fetcher = AsyncMock()
         fetcher.fetch_and_download_stock = AsyncMock(
@@ -53,7 +52,6 @@ class TestEachItemCarriesTheQueryItCameFrom:
             "hand typing password",
         ]
 
-    @pytest.mark.asyncio
     async def test_a_deduped_item_keeps_the_query_that_found_it_first(self, tmp_path):
         """Two searches can return the same file; it is downloaded once."""
         shared = _item("same")

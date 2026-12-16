@@ -73,7 +73,6 @@ def settings():
     )
 
 
-@pytest.mark.asyncio
 async def test_auto_selection_drops_filtered_models(settings):
     from src.ai.model_pool import fetch_and_select_model
 
@@ -84,7 +83,6 @@ async def test_auto_selection_drops_filtered_models(settings):
     assert "vendor/music-chat:free" not in found
 
 
-@pytest.mark.asyncio
 async def test_last_resort_discovery_drops_filtered_models(settings):
     from src.ai.model_pool import discover_any_free_model
 

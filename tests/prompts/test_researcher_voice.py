@@ -195,7 +195,6 @@ def test_a_fixed_rating_template_is_ignored_without_ratings() -> None:
 
 
 @pytest.mark.req("REQ-CNT-157")
-@pytest.mark.asyncio
 async def test_the_script_step_passes_whether_the_listing_has_ratings() -> None:
     from unittest.mock import AsyncMock, patch
 

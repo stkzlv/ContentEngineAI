@@ -15,7 +15,7 @@ from src.publisher.analytics import PostMetrics, first_comment_readout, save_met
 from src.publisher.late.cli import _load_variant_map, cmd_analytics
 from src.publisher.models import AnalyticsConfig, FirstCommentConfig, PublisherConfig
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-PUB-173")]
+pytestmark = pytest.mark.req("REQ-PUB-173")
 
 LISTED = {"youtube": ["question", "claim"]}
 

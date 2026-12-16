@@ -109,7 +109,6 @@ class TestMemoryIsTheWholeProcessTree:
 
 
 class TestMeasureStep:
-    @pytest.mark.asyncio
     @patch("src.utils.performance.psutil.Process")
     async def test_records_the_step_with_metadata(self, mock_process_class):
         mock_process_class.return_value = _process()
@@ -123,7 +122,6 @@ class TestMeasureStep:
         assert metric.duration > 0
         assert metric.metadata == {"test_metadata": "value"}
 
-    @pytest.mark.asyncio
     @patch("src.utils.performance.psutil.Process")
     async def test_cpu_is_tree_cpu_time_over_wall_time(self, mock_process_class):
         """4 CPU-seconds of process tree over a 2s step is 200%, whatever a
@@ -152,7 +150,6 @@ class TestMeasureStep:
         assert monitor.metrics[0].duration == pytest.approx(2.0)
         assert monitor.metrics[0].cpu_percent == pytest.approx(200.0)
 
-    @pytest.mark.asyncio
     @patch("src.utils.performance.psutil.Process")
     async def test_peak_is_sampled_while_the_loop_is_blocked(self, mock_process_class):
         """The sampler is a thread: a step that never yields still gets its
@@ -176,7 +173,6 @@ class TestMeasureStep:
 
         assert monitor.metrics[0].memory_peak == 900.0
 
-    @pytest.mark.asyncio
     @patch("src.utils.performance.psutil.Process")
     async def test_an_exception_is_recorded_and_re_raised(self, mock_process_class):
         mock_process_class.return_value = _process()

@@ -20,7 +20,6 @@ from src.video.producer import orchestration
 
 
 @pytest.mark.req("REQ-OPS-039")
-@pytest.mark.asyncio
 async def test_a_render_applies_the_configured_limit(tmp_path) -> None:
     config = load_video_config_modular()
     config.global_output_root_path = tmp_path

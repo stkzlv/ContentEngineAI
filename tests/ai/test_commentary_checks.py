@@ -112,7 +112,6 @@ async def _generate(
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_a_changed_figure_is_retried() -> None:
     rounded, exact = _take("about a thousand", QUESTION), _take("1,016", QUESTION)
 
@@ -122,7 +121,6 @@ async def test_a_changed_figure_is_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_when_every_attempt_changes_it_the_line_is_dropped() -> None:
     out, calls = await _generate([_take("about a thousand", QUESTION)])
 
@@ -131,7 +129,6 @@ async def test_when_every_attempt_changes_it_the_line_is_dropped() -> None:
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_a_script_without_a_closing_question_is_retried() -> None:
     flat, asked = _take("1,016", "That is the trade."), _take("1,016", QUESTION)
 
@@ -141,7 +138,6 @@ async def test_a_script_without_a_closing_question_is_retried() -> None:
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_off_or_for_a_tutorial_the_first_script_ships() -> None:
     rounded = _take("about a thousand", "That is the trade.")
 
@@ -150,7 +146,6 @@ async def test_off_or_for_a_tutorial_the_first_script_ships() -> None:
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_the_sign_off_and_a_two_sentence_cta_are_not_the_ending() -> None:
     cta = "Follow along. More takes soon."
     take = _take("1,016", QUESTION)
@@ -162,7 +157,6 @@ async def test_the_sign_off_and_a_two_sentence_cta_are_not_the_ending() -> None:
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_the_cta_append_last_resort_prefers_a_draft_that_asked() -> None:
     cta = config.llm_settings.script_templates.cta_options_for(True)[0]
     flat = _take("1,016", "That is the trade.").replace(f" {cta}", "")
@@ -174,7 +168,6 @@ async def test_the_cta_append_last_resort_prefers_a_draft_that_asked() -> None:
 
 
 @pytest.mark.req("REQ-CNT-177")
-@pytest.mark.asyncio
 async def test_a_draft_without_its_question_still_has_to_pass_the_lint() -> None:
     tell = "It is a game changer."
     asked = _take("1,016", f"{tell} {QUESTION}")

@@ -44,7 +44,6 @@ def _client() -> FreesoundClient:
 
 
 class TestTheRefreshIsAttemptedOncePerRun:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("status", [400, 401])
     async def test_an_invalid_token_logs_one_warning_and_no_error(self, caplog, status):
         """Freesound answers a dead refresh token with 400 (invalid_grant);
@@ -73,7 +72,6 @@ class TestTheRefreshIsAttemptedOncePerRun:
         assert "freesound_oauth2_setup" in warnings[0].message
         assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
-    @pytest.mark.asyncio
     async def test_an_unreachable_endpoint_is_one_warning_without_the_tool(
         self, caplog
     ):
@@ -94,7 +92,6 @@ class TestTheRefreshIsAttemptedOncePerRun:
         assert "freesound_oauth2_setup" not in warnings[0].message
         assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
-    @pytest.mark.asyncio
     async def test_a_working_refresh_is_unaffected(self):
         client = _client()
         with aioresponses() as mocked:
@@ -109,7 +106,6 @@ class TestTheRefreshIsAttemptedOncePerRun:
 
 
 class TestACandidateIsDownloadedOnce:
-    @pytest.mark.asyncio
     async def test_the_preview_download_makes_one_attempt(self, monkeypatch, tmp_path):
         seen: dict[str, object] = {}
 
@@ -131,7 +127,6 @@ class TestACandidateIsDownloadedOnce:
         assert result is None
         assert seen.get("retry_attempts") == 1
 
-    @pytest.mark.asyncio
     async def test_a_stalled_oauth_download_costs_one_timeout(self, tmp_path, caplog):
         client = _client()
         client.oauth_access_token = "at"  # noqa: S105
@@ -195,7 +190,6 @@ class RaisingProvider(StallingProvider):
 
 
 class TestTheChainStaysInsideItsBudget:
-    @pytest.mark.asyncio
     async def test_a_providers_own_timeout_is_not_the_budget(self, tmp_path):
         """With budget left, a candidate that times out on its own is
         skipped and the chain goes on; the deadline alone ends it.
@@ -215,7 +209,6 @@ class TestTheChainStaysInsideItsBudget:
         assert result is not None and result["source"] == "Local"
         assert first.downloads == 5 and second.downloads == 5
 
-    @pytest.mark.asyncio
     async def test_stalled_downloads_end_at_the_budget(self, tmp_path, caplog):
         local = tmp_path / "local.mp3"
         local.write_bytes(b"audio")
@@ -234,7 +227,6 @@ class TestTheChainStaysInsideItsBudget:
         assert providers[0].downloads == 1 and providers[1].downloads == 0
         assert any("Music budget" in r.message for r in caplog.records)
 
-    @pytest.mark.asyncio
     async def test_no_budget_means_no_deadline(self, tmp_path):
         local = tmp_path / "local.mp3"
         local.write_bytes(b"audio")

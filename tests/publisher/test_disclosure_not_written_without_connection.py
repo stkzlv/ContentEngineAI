@@ -467,7 +467,6 @@ class TestTheDataJsonFallbackReadsTheRecord:
 
         assert carries_affiliate_content(SimpleNamespace(**record)) is True
 
-    @pytest.mark.asyncio
     async def test_a_topic_scheduled_from_data_json_discloses_nothing(self, tmp_path):
         """Drives `auto_schedule`, which reaches this branch directly.
 

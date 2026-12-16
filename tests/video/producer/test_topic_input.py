@@ -24,7 +24,6 @@ from src.video.producer.topic_input import (
 )
 
 
-@pytest.mark.unit
 class TestTopicField:
     """`topic` is what distinguishes a topic record from a scraped one."""
 
@@ -57,7 +56,6 @@ class TestTopicField:
         assert rebuilt.topic == original.topic
 
 
-@pytest.mark.unit
 class TestTopicSlug:
     def test_is_deterministic(self):
         assert topic_slug("Why your wifi drops") == topic_slug("Why your wifi drops")
@@ -116,7 +114,6 @@ class TestTopicSlug:
         assert topic_product_id("Why wifi drops").startswith(TOPIC_ID_PREFIX)
 
 
-@pytest.mark.unit
 class TestBuildTopicProduct:
     def test_identifier_names_the_run(self):
         product = build_topic_product(TopicSpec(title="Why wifi drops"))
@@ -139,7 +136,6 @@ class TestBuildTopicProduct:
         assert product.description == "Router placement."
 
 
-@pytest.mark.unit
 class TestTopicSpecValidation:
     """`--topic` builds a spec inline, so validation has to live on the spec.
 
@@ -156,7 +152,6 @@ class TestTopicSpecValidation:
         assert TopicSpec(title="  Why wifi drops  ").title == "Why wifi drops"
 
 
-@pytest.mark.unit
 class TestResolveTopicKeywords:
     """What the stock search actually receives.
 
@@ -184,7 +179,6 @@ class TestResolveTopicKeywords:
         assert resolve_topic_keywords(product) == []
 
 
-@pytest.mark.unit
 class TestLoadTopicsFile:
     def _write(self, tmp_path, payload):
         path = tmp_path / "topics.yaml"
@@ -251,7 +245,6 @@ class TestLoadTopicsFile:
         assert len(load_topics_file(path)) == 2
 
 
-@pytest.mark.unit
 class TestStockProfile:
     """The bundled stock-only profile the topic path renders through."""
 

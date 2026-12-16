@@ -61,7 +61,6 @@ def _line(lines: list[str], prefix: str) -> str:
     return next(line.strip() for line in lines if line.strip().startswith(prefix))
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-149")
 class TestPerPlatformDayViews:
     def test_each_platform_is_read_from_its_own_rows(self) -> None:
@@ -114,7 +113,6 @@ class TestPerPlatformDayViews:
         assert load_metrics(tmp_path)[0].views_by_platform["tiktok"]["day_7"] == 400
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-150")
 class TestTheReadout:
     def test_medians_ratio_and_verdict_count_only_the_gate_platforms(self) -> None:
@@ -238,7 +236,6 @@ class TestTheReadout:
         assert _line(lines, "ratio day 7") == "ratio day 7: not measurable"
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-152")
 class TestSecondaryLines:
     def test_per_platform_medians_cover_every_platform(self) -> None:
@@ -272,7 +269,6 @@ class TestSecondaryLines:
         assert line.endswith("topic 1 of 2, product 0 of 3")
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-151")
 class TestPostToProduct:
     def _write(self, tmp_path: Path, history: dict, schedule: list) -> None:
@@ -330,7 +326,6 @@ class TestPostToProduct:
         assert _load_product_map(tmp_path) == {}
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-150")
 class TestTheCommand:
     async def test_rank_only_by_arm_logs_the_readout(
@@ -385,7 +380,6 @@ class TestTheCommand:
             _iso_date("14/09/2026")
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-PUB-150")
 class TestConfig:
     def test_the_shipped_gate_is_youtube_and_tiktok(self) -> None:

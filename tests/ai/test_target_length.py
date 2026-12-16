@@ -115,7 +115,6 @@ async def _prompt(target: TargetLength | None, lint: bool = False) -> str:
 
 
 @pytest.mark.req("REQ-CNT-163")
-@pytest.mark.asyncio
 async def test_a_profile_override_reaches_the_script_prompt() -> None:
     prompt = await _prompt(TargetLength(seconds=(15, 30), words=(50, 60)))
 
@@ -126,7 +125,6 @@ async def test_a_profile_override_reaches_the_script_prompt() -> None:
 
 
 @pytest.mark.req("REQ-CNT-163")
-@pytest.mark.asyncio
 async def test_an_override_sets_the_lint_word_cap() -> None:
     lint = config.llm_settings.script_validation.lint
     cap = int(lint.max_words_per_sec * 30)

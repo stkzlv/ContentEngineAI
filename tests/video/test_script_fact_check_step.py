@@ -77,7 +77,6 @@ def genai_client(text: str) -> MagicMock:
     return client
 
 
-@pytest.mark.unit
 class TestTheRunDirectory:
     def test_the_record_path_is_registered_for_the_runtime(self, ctx) -> None:
         """`ctx.run_paths` is built by `get_video_run_paths`, which keeps its
@@ -92,7 +91,6 @@ class TestTheRunDirectory:
             == ctx.run_paths["script_file"].parent
         )
 
-    @pytest.mark.asyncio
     async def test_it_is_not_recorded_as_a_step_artifact(self, ctx) -> None:
         """A recorded artifact that does not exist drops its step and every
         step after it on resume. This file is absent whenever the check is off
@@ -112,9 +110,7 @@ class TestTheRunDirectory:
         assert not any("fact_check" in key for key in artifacts)
 
 
-@pytest.mark.unit
 class TestTheStep:
-    @pytest.mark.asyncio
     async def test_a_dead_checker_still_ships_the_script(self, ctx) -> None:
         """The whole design in one test: no search backend, no key that works,
         no library -- and the render carries on with the script it generated.
@@ -128,7 +124,6 @@ class TestTheStep:
         assert ctx.run_paths["script_file"].read_text(encoding="utf-8") == SCRIPT
         assert record_of(ctx)["ran"] is False
 
-    @pytest.mark.asyncio
     async def test_an_accepted_revision_reaches_the_file_on_disk(self, ctx) -> None:
         """The script is written before the check, so a revision that only
         updated `ctx.script` would ship the original: the assembler reads the
@@ -148,7 +143,6 @@ class TestTheStep:
         assert ctx.script == FIXED
         assert ctx.run_paths["script_file"].read_text(encoding="utf-8") == FIXED
 
-    @pytest.mark.asyncio
     async def test_the_state_entry_is_a_string(self, ctx) -> None:
         """The state loader tells step entries from scalars with
         `isinstance(info, dict)`, so a dict here is read as a step record.
@@ -160,7 +154,6 @@ class TestTheStep:
 
         assert ctx.state["script_fact_check"] == "flagged=0 revised=0"
 
-    @pytest.mark.asyncio
     async def test_a_clean_verdict_still_writes_the_record(self, ctx) -> None:
         from src.video.producer.steps import _ensure_fact_checked
 
@@ -170,7 +163,6 @@ class TestTheStep:
         assert record_of(ctx)["ran"] is True
         assert record_of(ctx)["flagged"] == []
 
-    @pytest.mark.asyncio
     async def test_the_raw_answer_is_kept(self, ctx) -> None:
         """What lets a flagged render be audited afterwards, rather than only
         through the throwaway rig that produced the numbers in the config.
@@ -191,7 +183,6 @@ class TestTheStep:
 
         assert "battery icon as often as a bolt" in record_of(ctx)["raw_answer"]
 
-    @pytest.mark.asyncio
     async def test_a_product_render_uses_the_listing_arm(self, ctx) -> None:
         """A web search resolves a product claim against a different SKU, a
         review or a successor model, so the product arm rules against the
@@ -220,7 +211,6 @@ class TestTheStep:
         assert grounded_check.await_count == 0
         assert record_of(ctx)["arm"] == "product"
 
-    @pytest.mark.asyncio
     async def test_the_product_arm_can_be_switched_off(self, ctx) -> None:
         from src.video.producer.steps import _ensure_fact_checked
 
@@ -243,7 +233,6 @@ class TestTheStep:
         assert client.call_count == 0
         assert not ctx.run_paths["script_fact_check"].exists()
 
-    @pytest.mark.asyncio
     async def test_a_disabled_check_writes_nothing_at_all(self, ctx) -> None:
         from src.video.producer.steps import _ensure_fact_checked
 
@@ -265,7 +254,6 @@ class TestTheStep:
         assert client.call_count == 0
         assert not ctx.run_paths["script_fact_check"].exists()
 
-    @pytest.mark.asyncio
     async def test_a_resumed_script_is_not_re_checked(self) -> None:
         """The call sits inside the generation branch. A resume over an
         existing script must pay nothing -- the check is per generated script,

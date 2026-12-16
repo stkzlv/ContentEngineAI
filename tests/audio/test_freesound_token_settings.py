@@ -56,19 +56,16 @@ async def _token_is_reused(client: FreesoundClient, seconds_left: float) -> bool
 
 
 class TestTheRefreshBufferIsTheConfiguredOne:
-    @pytest.mark.asyncio
     async def test_a_token_inside_the_configured_buffer_is_refreshed(self):
         client = _provider(freesound_token_refresh_buffer_sec=600)._client
         assert not await _token_is_reused(client, seconds_left=300)
 
-    @pytest.mark.asyncio
     async def test_a_token_outside_the_configured_buffer_is_reused(self):
         client = _provider(freesound_token_refresh_buffer_sec=60)._client
         assert await _token_is_reused(client, seconds_left=300)
 
 
 class TestTheExpiryFallbackIsTheConfiguredOne:
-    @pytest.mark.asyncio
     async def test_a_response_without_a_lifetime_uses_the_setting(self):
         client = _provider(freesound_token_expiry_sec=1234)._client
         with aioresponses() as mocked:
@@ -79,7 +76,6 @@ class TestTheExpiryFallbackIsTheConfiguredOne:
         assert client.oauth_token_expiry is not None
         assert client.oauth_token_expiry - before == pytest.approx(1234, abs=5)
 
-    @pytest.mark.asyncio
     async def test_a_response_with_a_lifetime_wins_over_the_setting(self):
         client = _provider(freesound_token_expiry_sec=1234)._client
         with aioresponses() as mocked:

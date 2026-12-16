@@ -91,7 +91,6 @@ class TestTheBatchCleanupIsTheManagers:
     refusal or an error is logged rather than raised.
     """
 
-    @pytest.mark.asyncio
     async def test_it_runs_the_manager_and_reports_its_verdict(self, tmp_path: Path):
         with patch(
             "src.publisher.cleanup.CleanupManager.cleanup",
@@ -105,7 +104,6 @@ class TestTheBatchCleanupIsTheManagers:
             product_id="B0X", platforms=[Platform.YOUTUBE], dry_run=False
         )
 
-    @pytest.mark.asyncio
     async def test_a_refusal_keeps_the_directory(self, tmp_path: Path):
         with patch(
             "src.publisher.cleanup.CleanupManager.cleanup",
@@ -115,7 +113,6 @@ class TestTheBatchCleanupIsTheManagers:
                 tmp_path, "B0X", [Platform.YOUTUBE], CleanupConfig(enabled=True), None
             )
 
-    @pytest.mark.asyncio
     async def test_disabled_never_reaches_the_manager(self, tmp_path: Path):
         with patch("src.publisher.cleanup.CleanupManager.cleanup") as cleanup:
             assert not await cleanup_after_publish(
@@ -123,7 +120,6 @@ class TestTheBatchCleanupIsTheManagers:
             )
         cleanup.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_an_error_is_logged_not_raised(self, tmp_path: Path):
         """The post exists either way."""
         with patch(
@@ -217,7 +213,6 @@ class TestTheOccupancyReadDegradesOnePostAtATime:
         )
         return manager
 
-    @pytest.mark.asyncio
     async def test_one_unreadable_timestamp_drops_that_post_only(self, tmp_path):
         now = datetime(2026, 9, 17, 12, 0, tzinfo=UTC)
         local = now + timedelta(days=2)
@@ -233,7 +228,6 @@ class TestTheOccupancyReadDegradesOnePostAtATime:
 
         assert occupied == {good, local}
 
-    @pytest.mark.asyncio
     async def test_a_rejected_read_still_counts_the_local_entries(self, tmp_path):
         now = datetime(2026, 9, 17, 12, 0, tzinfo=UTC)
         local = now + timedelta(days=2)

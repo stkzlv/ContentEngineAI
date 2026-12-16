@@ -24,7 +24,6 @@ def _publisher() -> LatePublisher:
     return publisher
 
 
-@pytest.mark.asyncio
 async def test_a_timed_out_upload_is_retried(tmp_path: Path):
     video = tmp_path / "v.mp4"
     video.write_bytes(b"0" * 1024)
@@ -41,7 +40,6 @@ async def test_a_timed_out_upload_is_retried(tmp_path: Path):
     assert publisher.client.media.upload.call_count == 2
 
 
-@pytest.mark.asyncio
 async def test_a_timed_out_post_creation_is_not_retried():
     # Through publish(), so a later change that routes creation through the
     # upload wrapper fails here: a replayed creation can publish twice.

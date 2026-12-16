@@ -15,7 +15,6 @@ from src.video.config import config
 
 
 @pytest.mark.req("REQ-PUB-008")
-@pytest.mark.asyncio
 async def test_the_script_step_entry_keeps_the_headline(monkeypatch) -> None:
     from src.video.producer import state
 

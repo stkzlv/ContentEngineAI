@@ -19,8 +19,6 @@ from src.scraper.amazon.config import get_settings
 from src.scraper.base.throttle import PageKind, ThrottleSettings, ThrottleTracker
 from tests.pipeline.test_cap_skips_published import _config, _FakeScraper, _scrape
 
-pytestmark = pytest.mark.unit
-
 
 @pytest.fixture
 def fake_scraper(monkeypatch):
@@ -48,7 +46,6 @@ def test_the_bundled_limit_is_one_key():
 
 
 @pytest.mark.req("REQ-SCR-033")
-@pytest.mark.asyncio
 async def test_the_batch_stops_at_max_pages(fake_scraper):
     await _scrape(_config())
 
@@ -60,7 +57,6 @@ async def test_the_batch_stops_at_max_pages(fake_scraper):
 
 
 @pytest.mark.req("REQ-SCR-008")
-@pytest.mark.asyncio
 async def test_the_batch_paces_each_page_retry(fake_scraper, monkeypatch):
     pauses: list[float] = []
     monkeypatch.setattr(scraping_phase, "sleep", pauses.append)

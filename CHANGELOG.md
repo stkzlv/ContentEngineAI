@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.285.3] - 2026-12-16
+
+### Changed
+
+- The test suite runs in about two-thirds of the time: the pycaps renders burn a six-second clip, and the webhook, circuit-breaker, DM-reply and pagination tests no longer wait in real time.
+- Tests no longer read the exported `OUTPUTS_DIR`, `CONTENT_ENGINE_OUTPUT` and `FFMPEG_THREADS`, which made the empty-config test fail on a machine that set one.
+- The test markers are `slow`, `external` and `req`; the `unit` and `integration` markers, which covered an arbitrary subset, are gone, as are the redundant `asyncio` markers and the unused runner script and fixtures.
+- The testing guide describes the markers, layout, fixtures and guards the suite has.
+
 ## [0.285.2] - 2026-12-16
 
 ### Removed

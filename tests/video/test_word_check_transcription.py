@@ -15,7 +15,6 @@ RESULT = {"segments": [{"words": [{"word": " Hello", "start": 0.0, "end": 0.4}]}
 
 
 @pytest.mark.req("REQ-CNT-197")
-@pytest.mark.asyncio
 class TestTranscribeWords:
     async def test_words_come_back_with_times_and_no_script_prompt(self, tmp_path):
         run = AsyncMock(return_value=RESULT)

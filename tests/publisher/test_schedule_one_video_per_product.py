@@ -27,7 +27,6 @@ def _product(outputs_dir, asin, *profiles):
     return d
 
 
-@pytest.mark.unit
 class TestOneVideoPerProduct:
     def test_two_renders_yield_one_scheduled_video(self, tmp_path):
         _product(tmp_path, "B0TWORENDS", "product_video_single", "slideshow_images1")
@@ -68,7 +67,6 @@ class TestOneVideoPerProduct:
         assert "2 renders" in caplog.text
 
 
-@pytest.mark.unit
 class TestEveryDiscovererAgrees:
     """Three paths find videos; they must choose the same render.
 
@@ -118,7 +116,6 @@ class TestEveryDiscovererAgrees:
         assert chosen.name.endswith("a_first.mp4")
 
 
-@pytest.mark.unit
 class TestTheImmediateBatchPayload:
     """The immediate path builds its own payload, and it must be complete."""
 
@@ -195,7 +192,6 @@ class TestTheImmediateBatchPayload:
         assert len(queued) == 1
         assert queued[0]["path"].name.endswith("zzz_last.mp4")
 
-    @pytest.mark.asyncio
     async def test_the_rate_limit_retry_sends_the_same_payload(self, tmp_path):
         """The retry rebuilt its own call. Omitting the payload sent a
         YouTube leg with no title, which the builder now refuses — turning a
@@ -246,7 +242,6 @@ class TestTheImmediateBatchPayload:
         assert first.kwargs["platform_contents"] == retry.kwargs["platform_contents"]
         assert retry.kwargs["platform_contents"]["youtube"]["title"]
 
-    @pytest.mark.asyncio
     async def test_the_title_it_sends_is_clamped(self, tmp_path):
         """Driven through the publish call, because the clamp has to happen
         on this path and not merely exist on the model. A scraped Amazon
@@ -293,7 +288,6 @@ class TestTheImmediateBatchPayload:
         assert len(pcs["youtube"]["title"]) <= 100
 
 
-@pytest.mark.unit
 class TestTheScannerReadsTheConfig:
     """The scanner has to be given the config to honour the profile."""
 
@@ -318,7 +312,6 @@ class TestTheScannerReadsTheConfig:
         assert len(found) == 1
 
 
-@pytest.mark.unit
 class TestTheScheduleTitleIsClamped:
     """The schedule path trims its title separately from the caption clamp.
 

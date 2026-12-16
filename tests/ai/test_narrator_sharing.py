@@ -49,7 +49,6 @@ class TestApplyPromptPreamblesToCaptions:
 class TestGenerateWithLlmNarratorIntegration:
     """Verify generate_with_llm passes narrator context through to the prompt."""
 
-    @pytest.mark.asyncio
     async def test_narrator_profile_prepended_to_prompt(self) -> None:
         from unittest.mock import MagicMock
 

@@ -16,7 +16,6 @@ from src.config_manager import (
 class TestSecretDefinition:
     """Test SecretDefinition dataclass."""
 
-    @pytest.mark.unit
     def test_get_value_primary_name(self, monkeypatch):
         """Test getting secret value from primary name."""
         monkeypatch.setenv("TEST_API_KEY", "test_value_123")
@@ -28,7 +27,6 @@ class TestSecretDefinition:
         )
         assert secret.get_value() == "test_value_123"
 
-    @pytest.mark.unit
     def test_get_value_alternative_name(self, monkeypatch):
         """Test getting secret value from alternative name."""
         monkeypatch.setenv("ALT_API_KEY", "alt_value_456")
@@ -41,7 +39,6 @@ class TestSecretDefinition:
         )
         assert secret.get_value() == "alt_value_456"
 
-    @pytest.mark.unit
     def test_get_value_missing(self):
         """Test getting missing secret value returns None."""
         secret = SecretDefinition(
@@ -53,7 +50,6 @@ class TestSecretDefinition:
         with patch.dict(os.environ, {}, clear=True):
             assert secret.get_value() is None
 
-    @pytest.mark.unit
     def test_get_value_primary_takes_precedence(self, monkeypatch):
         """Test primary name takes precedence over alternative."""
         monkeypatch.setenv("PRIMARY_KEY", "primary_value")
@@ -71,7 +67,6 @@ class TestSecretDefinition:
 class TestSecretsValidationResult:
     """Test SecretsValidationResult dataclass."""
 
-    @pytest.mark.unit
     def test_valid_when_no_missing_required(self):
         """Test result is valid when no required secrets missing."""
         result = SecretsValidationResult(
@@ -82,7 +77,6 @@ class TestSecretsValidationResult:
         )
         assert result.valid is True
 
-    @pytest.mark.unit
     def test_invalid_when_missing_required(self):
         """Test result is invalid when required secrets missing."""
         missing = SecretDefinition(
@@ -109,7 +103,6 @@ class TestValidateRequiredSecrets:
         """Create a config manager instance."""
         return UnifiedConfigManager()
 
-    @pytest.mark.unit
     def test_all_secrets_present(self, config_manager, monkeypatch):
         """Test validation passes when all secrets are present."""
         # Set all required secrets
@@ -129,7 +122,6 @@ class TestValidateRequiredSecrets:
         assert len(result.missing_optional) == 0
         assert len(result.present) == len(SECRETS_REGISTRY)
 
-    @pytest.mark.unit
     def test_required_secret_missing(self, config_manager, monkeypatch):
         """Test validation fails when required secret is missing."""
         # Clear all env vars and set only some required ones
@@ -147,7 +139,6 @@ class TestValidateRequiredSecrets:
         assert len(result.missing_required) == 1
         assert result.missing_required[0].name == "PEXELS_API_KEY"
 
-    @pytest.mark.unit
     def test_optional_secret_missing_still_valid(self, config_manager, monkeypatch):
         """Test validation passes when only optional secrets are missing."""
         # Clear all env vars
@@ -170,7 +161,6 @@ class TestValidateRequiredSecrets:
         )  # GEMINI, OPENROUTER, GOOGLE, LATE, PICSEE
         assert len(result.present) == 2
 
-    @pytest.mark.unit
     def test_alternative_name_accepted(self, config_manager, monkeypatch):
         """Test that alternative env var names are accepted."""
         # Clear all env vars
@@ -193,7 +183,6 @@ class TestValidateRequiredSecrets:
         present_names = [s.name for s in result.present]
         assert "LATE_API_KEY" in present_names
 
-    @pytest.mark.unit
     def test_exit_on_missing_required(self, config_manager, monkeypatch):
         """Test that exit_on_missing=True causes SystemExit."""
         # Clear all env vars
@@ -207,7 +196,6 @@ class TestValidateRequiredSecrets:
 
         assert exc_info.value.code == 1
 
-    @pytest.mark.unit
     def test_no_exit_when_valid(self, config_manager, monkeypatch):
         """Test that exit_on_missing=True does not exit when valid."""
         # Set all required secrets
@@ -219,7 +207,6 @@ class TestValidateRequiredSecrets:
         result = config_manager.validate_required_secrets(exit_on_missing=True)
         assert result.valid is True
 
-    @pytest.mark.unit
     def test_multiple_required_missing(self, config_manager, monkeypatch):
         """Test validation reports all missing required secrets."""
         # Clear all env vars
@@ -242,14 +229,12 @@ class TestValidateRequiredSecrets:
 class TestSecretsRegistry:
     """Test SECRETS_REGISTRY configuration."""
 
-    @pytest.mark.unit
     def test_registry_has_required_secrets(self):
         """Test registry contains expected required secrets."""
         required_names = [s.name for s in SECRETS_REGISTRY if s.required]
         assert "PEXELS_API_KEY" in required_names
         assert "FREESOUND_API_KEY" in required_names
 
-    @pytest.mark.unit
     def test_registry_has_optional_secrets(self):
         """Test registry contains expected optional secrets."""
         optional_names = [s.name for s in SECRETS_REGISTRY if not s.required]
@@ -259,7 +244,6 @@ class TestSecretsRegistry:
         assert "LATE_API_KEY" in optional_names
         assert "PICSEE_API_KEY" in optional_names
 
-    @pytest.mark.unit
     def test_all_secrets_have_setup_urls(self):
         """Test all secrets have setup URLs."""
         for secret in SECRETS_REGISTRY:
@@ -268,7 +252,6 @@ class TestSecretsRegistry:
                 "https://"
             ), f"{secret.name} has invalid URL"
 
-    @pytest.mark.unit
     def test_all_secrets_have_descriptions(self):
         """Test all secrets have descriptions."""
         for secret in SECRETS_REGISTRY:

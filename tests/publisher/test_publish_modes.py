@@ -53,7 +53,6 @@ def mock_metadata():
 class TestPublishProductUnified:
     """Test unified publishing mode."""
 
-    @pytest.mark.asyncio
     async def test_unified_mode_calls_publish_once(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -75,7 +74,6 @@ class TestPublishProductUnified:
         assert results[0]["platform"] == "all"
         mock_publisher.publish.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_unified_mode_passes_all_platforms(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -95,7 +93,6 @@ class TestPublishProductUnified:
         call_kwargs = mock_publisher.publish.call_args.kwargs
         assert call_kwargs["platforms"] == platforms
 
-    @pytest.mark.asyncio
     async def test_unified_mode_no_metadata_raises(self, mock_publisher, platforms):
         """Unified mode raises ValueError if no metadata found."""
         with (
@@ -113,7 +110,6 @@ class TestPublishProductUnified:
                 outputs_dir="outputs",
             )
 
-    @pytest.mark.asyncio
     async def test_unified_mode_with_schedule_time(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -139,7 +135,6 @@ class TestPublishProductUnified:
 class TestPublishProductPlatformSpecific:
     """Test platform-specific publishing mode."""
 
-    @pytest.mark.asyncio
     async def test_platform_specific_calls_publish_per_platform(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -162,7 +157,6 @@ class TestPublishProductPlatformSpecific:
         assert results[1]["platform"] == "tiktok"
         assert mock_publisher.publish.call_count == 2
 
-    @pytest.mark.asyncio
     async def test_platform_specific_each_call_has_single_platform(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -183,7 +177,6 @@ class TestPublishProductPlatformSpecific:
         for call in mock_publisher.publish.call_args_list:
             assert len(call.kwargs["platforms"]) == 1
 
-    @pytest.mark.asyncio
     async def test_platform_specific_fallback_metadata(self, mock_publisher, platforms):
         """Falls back to other platform metadata when specific not found."""
         from src.publisher.models import PublishMetadata
@@ -220,7 +213,6 @@ class TestPublishProductPlatformSpecific:
 
         assert len(results) == 2
 
-    @pytest.mark.asyncio
     async def test_platform_specific_no_fallback_raises(self, mock_publisher):
         """Raises ValueError if no metadata found for any platform."""
         platforms = [{"platform": "youtube", "account_id": "acc_yt"}]
@@ -240,7 +232,6 @@ class TestPublishProductPlatformSpecific:
                 platform_specific=True,
             )
 
-    @pytest.mark.asyncio
     async def test_outputs_dir_converted_to_path(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -266,7 +257,6 @@ class TestAffiliateDisclosure:
 
     PHRASE = "As an Amazon Associate I earn from qualifying purchases"
 
-    @pytest.mark.asyncio
     async def test_unified_includes_disclosure_phrase(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -288,7 +278,6 @@ class TestAffiliateDisclosure:
         assert self.PHRASE in content
         assert content.startswith("#ad\n")
 
-    @pytest.mark.asyncio
     async def test_unified_omits_phrase_when_none(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -310,7 +299,6 @@ class TestAffiliateDisclosure:
         assert self.PHRASE not in content
         assert content.startswith("#ad\n")
 
-    @pytest.mark.asyncio
     async def test_platform_specific_includes_disclosure_phrase(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -336,7 +324,6 @@ class TestAffiliateDisclosure:
 class TestPublishClampsMetadata:
     """Metadata exceeding platform limits is clamped before publish (#109)."""
 
-    @pytest.mark.asyncio
     async def test_unified_mode_clamps_oversized_title(self, mock_publisher, platforms):
         from src.publisher.models import PublishMetadata
 
@@ -369,7 +356,6 @@ class TestPublishClampsMetadata:
         assert oversized.title is not None
         assert len(oversized.title) <= 100
 
-    @pytest.mark.asyncio
     async def test_platform_specific_clamps_oversized_description(
         self, mock_publisher, platforms
     ):
@@ -569,7 +555,6 @@ class TestMaterialConnectionReachesThePublisher:
         meta.carries_affiliate_content = False
         return meta
 
-    @pytest.mark.asyncio
     async def test_unified_mode_passes_the_decision(
         self, mock_publisher, platforms, topic_metadata
     ):
@@ -589,7 +574,6 @@ class TestMaterialConnectionReachesThePublisher:
         call = mock_publisher.publish.call_args
         assert call.kwargs["carries_affiliate_content"] is False
 
-    @pytest.mark.asyncio
     async def test_platform_specific_mode_passes_the_decision(
         self, mock_publisher, platforms, topic_metadata
     ):
@@ -610,7 +594,6 @@ class TestMaterialConnectionReachesThePublisher:
         for call in mock_publisher.publish.call_args_list:
             assert call.kwargs["carries_affiliate_content"] is False
 
-    @pytest.mark.asyncio
     async def test_an_affiliate_render_still_discloses(
         self, mock_publisher, platforms, mock_metadata
     ):
@@ -635,7 +618,6 @@ class TestMaterialConnectionReachesThePublisher:
 class TestUnifiedCaptionFitsEveryTarget:
     """The unified caption is clamped for the platforms it reaches (#403)."""
 
-    @pytest.mark.asyncio
     async def test_caption_sent_fits_the_tightest_target(
         self, mock_publisher, platforms
     ):

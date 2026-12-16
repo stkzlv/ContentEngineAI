@@ -85,7 +85,6 @@ def mock_video_files(tmp_path):
 class TestAutoSchedule:
     """Tests for auto_schedule() method."""
 
-    @pytest.mark.asyncio
     async def test_requires_enabled_recurring_schedule(
         self, temp_schedule_file, mock_publisher, mock_video_files
     ):
@@ -101,7 +100,6 @@ class TestAutoSchedule:
                 publisher=mock_publisher,
             )
 
-    @pytest.mark.asyncio
     async def test_requires_configured_slots(
         self, temp_schedule_file, mock_publisher, mock_video_files
     ):
@@ -117,7 +115,6 @@ class TestAutoSchedule:
                 publisher=mock_publisher,
             )
 
-    @pytest.mark.asyncio
     async def test_dry_run_mode(
         self,
         temp_schedule_file,
@@ -147,7 +144,6 @@ class TestAutoSchedule:
         # Schedule file should not have entries added
         assert len(manager.entries) == 0
 
-    @pytest.mark.asyncio
     async def test_skips_already_published_videos(
         self,
         temp_schedule_file,
@@ -177,7 +173,6 @@ class TestAutoSchedule:
             assert result["skipped"] == 1
             assert result["failed"] == 0
 
-    @pytest.mark.asyncio
     async def test_successful_scheduling(
         self,
         temp_schedule_file,
@@ -218,7 +213,6 @@ class TestAutoSchedule:
                 assert Platform.YOUTUBE in entry.platforms
                 assert Platform.TIKTOK in entry.platforms
 
-    @pytest.mark.asyncio
     async def test_platform_specific_scheduling(
         self,
         temp_schedule_file,
@@ -272,7 +266,6 @@ class TestAutoSchedule:
                 assert len(entry.platforms) == 1
                 assert entry.platforms[0] in [Platform.YOUTUBE, Platform.TIKTOK]
 
-    @pytest.mark.asyncio
     async def test_slot_wrapping_with_start_slot(
         self,
         temp_schedule_file,
@@ -305,7 +298,6 @@ class TestAutoSchedule:
             ]
             assert sorted(slot_indices) == [0, 1, 2]
 
-    @pytest.mark.asyncio
     async def test_handles_publish_failures(
         self,
         temp_schedule_file,
@@ -348,7 +340,6 @@ class TestAutoSchedule:
             assert failed_entry.status == "failed"
             assert failed_entry.product_id == "B0TEST002"
 
-    @pytest.mark.asyncio
     async def test_uses_metadata_for_content(
         self,
         temp_schedule_file,

@@ -42,7 +42,6 @@ async def _pick(fetcher: StockMediaFetcher, count: int) -> list[int]:
 
 
 @pytest.mark.req("REQ-VID-110")
-@pytest.mark.asyncio
 async def test_a_recently_used_candidate_is_excluded() -> None:
     recent = {"pexels:1": 0, "pexels:2": 3, "pexels:3": 9}
 
@@ -50,7 +49,6 @@ async def test_a_recently_used_candidate_is_excluded() -> None:
 
 
 @pytest.mark.req("REQ-VID-110")
-@pytest.mark.asyncio
 async def test_too_few_fresh_fill_from_the_least_recently_used(caplog) -> None:
     recent = {
         f"pexels:{n}": age for n, age in zip(range(1, 6), [0, 7, 2, 9, 4], strict=True)
@@ -64,7 +62,6 @@ async def test_too_few_fresh_fill_from_the_least_recently_used(caplog) -> None:
     assert "reusing 2 least recently used" in caplog.text
 
 
-@pytest.mark.asyncio
 async def test_off_leaves_the_pool_as_today() -> None:
     recent = {f"pexels:{n}": 0 for n in range(1, 7)}
 
@@ -180,7 +177,6 @@ def test_the_producer_reads_recent_ids_only_when_the_guard_is_on(
     assert steps._recent_stock_ids(ctx) == {"pexels:5": 0}
 
 
-@pytest.mark.asyncio
 async def test_downloaded_items_carry_their_stock_id(tmp_path: Path, monkeypatch):
     from src.video import stock_media
 
@@ -200,7 +196,6 @@ async def test_downloaded_items_carry_their_stock_id(tmp_path: Path, monkeypatch
 
 
 @pytest.mark.req("REQ-VID-110")
-@pytest.mark.asyncio
 async def test_with_the_judge_a_fresh_weak_clip_never_beats_a_relevant_one(
     monkeypatch,
 ) -> None:

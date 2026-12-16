@@ -29,7 +29,6 @@ from src.utils.background_processing import BackgroundProcessor, TTSWarmer
 
 
 class TestDurationIsFrozenAtCompletion:
-    @pytest.mark.asyncio
     async def test_a_finished_task_stops_accruing_time(self):
         """The defect: reading later gave a larger number every time."""
         processor = BackgroundProcessor()
@@ -50,7 +49,6 @@ class TestDurationIsFrozenAtCompletion:
             "instead of how long the task took"
         )
 
-    @pytest.mark.asyncio
     async def test_the_reported_duration_is_the_task_duration(self):
         processor = BackgroundProcessor()
 
@@ -69,7 +67,6 @@ class TestDurationIsFrozenAtCompletion:
             "look like they ran the whole pipeline"
         )
 
-    @pytest.mark.asyncio
     async def test_a_running_task_still_reports_elapsed_time(self):
         """Freezing must not make an in-flight task report zero."""
         processor = BackgroundProcessor()
@@ -114,7 +111,6 @@ class TestOnlyReachableProvidersAreWarmed:
             voice_profiles={},
         )
 
-    @pytest.mark.asyncio
     async def test_a_provider_outside_the_order_is_not_warmed(self):
         """The shipped case: coqui has a config block, `provider_order` omits
         it, and the dependency was dropped -- so nothing could ever use what
@@ -134,7 +130,6 @@ class TestOnlyReachableProvidersAreWarmed:
         }
         assert warmed == {"google_cloud"}, f"warmed {warmed}"
 
-    @pytest.mark.asyncio
     async def test_a_provider_inside_the_order_is_warmed(self):
         """The counterpart, so the test above cannot pass by warming nothing."""
         processor = AsyncMock()
@@ -151,7 +146,6 @@ class TestOnlyReachableProvidersAreWarmed:
         }
         assert warmed == {"coqui", "google_cloud"}
 
-    @pytest.mark.asyncio
     async def test_an_empty_order_warms_nothing(self):
         processor = AsyncMock()
         processor.start_task = AsyncMock(return_value=object())
@@ -161,7 +155,6 @@ class TestOnlyReachableProvidersAreWarmed:
 
         assert processor.start_task.await_count == 0
 
-    @pytest.mark.asyncio
     async def test_the_bundled_config_warms_only_google_cloud(self):
         """Against the real config, which is what a stock render uses."""
         from src.video.config import config as real_config

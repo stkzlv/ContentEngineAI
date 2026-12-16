@@ -74,7 +74,6 @@ def _rendered_leg(tmp_path: Path, lift: bool) -> Path:
 
 
 @pytest.mark.req("REQ-CNT-178")
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 def test_the_music_rises_in_the_gap_and_drops_under_the_voice(tmp_path: Path) -> None:
     fixed = _rendered_leg(tmp_path / "off", lift=False)

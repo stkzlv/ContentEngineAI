@@ -73,27 +73,23 @@ async def _sent_input(tmp_path: Path, profile: VoiceProfileConfig, send: bool):
     return client.synthesize_speech.call_args.kwargs["request"].input
 
 
-@pytest.mark.asyncio
 async def test_switch_on_sends_the_prompt_in_its_own_field(tmp_path):
     sent = await _sent_input(tmp_path, _profile(), send=True)
     assert sent.prompt == INSTRUCTION
     assert sent.text == "Hello there."
 
 
-@pytest.mark.asyncio
 async def test_switch_off_sends_the_text_alone(tmp_path):
     sent = await _sent_input(tmp_path, _profile(), send=False)
     assert sent.prompt == ""
     assert sent.text == "Hello there."
 
 
-@pytest.mark.asyncio
 async def test_model_without_prompt_support_gets_no_prompt(tmp_path):
     sent = await _sent_input(tmp_path, _profile("gemini-3.8-flash-tts"), send=True)
     assert sent.prompt == ""
 
 
-@pytest.mark.asyncio
 async def test_descriptive_prompt_is_not_sent(tmp_path, caplog):
     profile = _profile(prompt="Warm but grounded. Like a friend.")
     sent = await _sent_input(tmp_path, profile, send=True)
@@ -107,7 +103,6 @@ def test_switch_ships_off():
     assert config.send_style_prompt is False
 
 
-@pytest.mark.asyncio
 async def test_manager_passes_the_switch_to_the_gemini_path(tmp_path):
     config = TTSConfig(
         provider_order=["google_cloud"],

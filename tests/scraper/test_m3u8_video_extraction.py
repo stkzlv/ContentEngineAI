@@ -11,13 +11,10 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-pytestmark = pytest.mark.unit
-
 
 class TestM3U8VideoSupport:
     """Test M3U8/HLS video format support."""
 
-    @pytest.mark.asyncio
     async def test_ffmpeg_m3u8_conversion_command(self):
         """Test FFmpeg command for M3U8 to MP4 conversion."""
         import asyncio
@@ -53,7 +50,6 @@ class TestM3U8VideoSupport:
             assert str(output_path) in call_args
             assert result is True
 
-    @pytest.mark.asyncio
     async def test_ffmpeg_conversion_timeout(self):
         """Test FFmpeg conversion respects timeout."""
         import asyncio
@@ -85,7 +81,6 @@ class TestM3U8VideoSupport:
             assert mock_wait_for.called
             assert mock_wait_for.call_args[1]["timeout"] == timeout
 
-    @pytest.mark.asyncio
     async def test_ffmpeg_conversion_failure_handling(self):
         """Test FFmpeg conversion handles failures gracefully."""
         import asyncio

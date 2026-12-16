@@ -107,7 +107,6 @@ class TestTheJoin:
         with pytest.raises(GeminiApiTTSError):
             join_wavs([_wav(10), _wav(10, rate=16000)], [0, 0], tmp_path / "v.wav")
 
-    @pytest.mark.asyncio
     async def test_one_request_per_segment_with_tags_and_style(self, tmp_path):
         bodies = []
 
@@ -159,7 +158,6 @@ PROFILE = VoiceProfileConfig(
 
 @pytest.mark.req("REQ-CNT-181")
 class TestTheManager:
-    @pytest.mark.asyncio
     async def test_a_plan_is_voiced_segment_by_segment(self, tmp_path):
         out = tmp_path / "v.wav"
         with patch("src.video.tts.synthesize_segments", new_callable=AsyncMock) as s:
@@ -168,7 +166,6 @@ class TestTheManager:
         assert s.call_args.args[0] == _plan().segments
         assert s.call_args.kwargs["voice"] == "Orus"
 
-    @pytest.mark.asyncio
     async def test_without_a_plan_the_script_is_one_segment_in_the_profile_style(
         self, tmp_path
     ):
@@ -178,7 +175,6 @@ class TestTheManager:
             await _manager(PROFILE).generate_speech(SCRIPT, out)
         assert s.call_args.args[0] == [DeliverySegment(text=SCRIPT, style="wry")]
 
-    @pytest.mark.asyncio
     async def test_no_key_skips_to_the_fallback(self, tmp_path):
         out = tmp_path / "v.wav"
         with (
@@ -196,7 +192,6 @@ class TestTheManager:
 
 
 @pytest.mark.req("REQ-CNT-200")
-@pytest.mark.asyncio
 async def test_the_style_suffix_reaches_every_request(tmp_path):
     from src.video.config.audio_models import PerformedDeliverySettings
 
@@ -217,7 +212,6 @@ async def test_the_style_suffix_reaches_every_request(tmp_path):
 
 
 @pytest.mark.req("REQ-CNT-201")
-@pytest.mark.asyncio
 async def test_the_base_style_leads_every_request(tmp_path):
     from src.video.config.audio_models import PerformedDeliverySettings
 
@@ -243,7 +237,6 @@ async def test_the_base_style_leads_every_request(tmp_path):
 
 @pytest.mark.req("REQ-CNT-184")
 class TestTagsStayInTheRequests:
-    @pytest.mark.asyncio
     async def test_a_failed_voice_falls_back_with_the_script_and_no_tags(
         self, tmp_path
     ):
@@ -298,7 +291,6 @@ def test_the_key_is_collected_only_for_a_gemini_api_profile():
 
 
 @pytest.mark.req("REQ-CNT-181")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("plan", [None, "plan"])
 async def test_each_request_is_normalised_once(tmp_path, plan):
     from src.video.config.audio_models import TTSNormalisationSettings
@@ -350,33 +342,28 @@ class _Session:
 
 @pytest.mark.req("REQ-CNT-181")
 class TestRetries:
-    @pytest.mark.asyncio
     async def test_a_server_error_is_retried(self):
         session = _Session([500, 200])
         audio = await gemini_api_tts._voice_one(session, "u", "k", {}, 1, 0)
         assert audio.startswith(b"RIFF") and session.calls == 2
 
-    @pytest.mark.asyncio
     async def test_a_rate_limit_is_retried(self):
         session = _Session([429, 200])
         audio = await gemini_api_tts._voice_one(session, "u", "k", {}, 1, 0)
         assert audio.startswith(b"RIFF") and session.calls == 2
 
-    @pytest.mark.asyncio
     async def test_with_no_retries_one_failure_raises(self):
         session = _Session([500, 200])
         with pytest.raises(GeminiApiTTSError):
             await gemini_api_tts._voice_one(session, "u", "k", {}, 0, 0)
         assert session.calls == 1
 
-    @pytest.mark.asyncio
     async def test_a_client_error_is_not_retried(self):
         session = _Session([403, 200])
         with pytest.raises(GeminiApiTTSError, match="403"):
             await gemini_api_tts._voice_one(session, "u", "k", {}, 3, 0)
         assert session.calls == 1
 
-    @pytest.mark.asyncio
     async def test_the_session_carries_the_timeout(self, tmp_path):
         seen = {}
 
@@ -419,7 +406,6 @@ class TestRetries:
 
 @pytest.mark.req("REQ-CNT-181")
 class TestTheRecordAndText:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("voice", "expected"),
         [("Orus", "Orus"), (None, "gemini-3.8-flash-tts default")],
@@ -439,7 +425,6 @@ class TestTheRecordAndText:
         )
         assert text_with_tags(seg) == "One two.\n\n<sigh> Three four."
 
-    @pytest.mark.asyncio
     async def test_a_pause_plan_is_not_applied_or_logged(self, tmp_path, caplog):
         from src.video.config.audio_models import PausePlan
 
@@ -494,22 +479,18 @@ class TestTheWordCheck:
             )
         return calls
 
-    @pytest.mark.asyncio
     async def test_a_changed_segment_is_voiced_once_more(self, tmp_path):
         calls = await self._run(tmp_path, [{0: ["on"]}, {}])
         assert calls == [calls[0], calls[1], calls[0]]
 
-    @pytest.mark.asyncio
     async def test_a_second_change_is_logged_and_kept(self, tmp_path, caplog):
         calls = await self._run(tmp_path, [{1: ["twist"]}, {1: ["twist"]}])
         assert len(calls) == 3
         assert "still changes words" in caplog.text
 
-    @pytest.mark.asyncio
     async def test_a_clean_take_is_not_voiced_again(self, tmp_path):
         assert len(await self._run(tmp_path, [{}])) == 2
 
-    @pytest.mark.asyncio
     async def test_the_manager_checks_only_with_a_transcriber(self, tmp_path):
         out = tmp_path / "v.wav"
         with patch("src.video.tts.synthesize_segments", new_callable=AsyncMock) as s:
@@ -528,7 +509,6 @@ class TestTheWordCheck:
 
 
 @pytest.mark.req("REQ-CNT-197")
-@pytest.mark.asyncio
 async def test_a_failed_second_voicing_keeps_the_first_take(tmp_path):
     calls = []
 

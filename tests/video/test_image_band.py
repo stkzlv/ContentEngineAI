@@ -36,7 +36,6 @@ FRAME_W = 1080
 FONT = {"base_font_height_percent": 0.05, "reserved_space_font_multiplier": 1.3}
 
 
-@pytest.mark.unit
 class TestWhereTheCaptionBlockBegins:
     def test_pycaps_bottom_anchor_with_the_shipped_offset(self) -> None:
         settings = {
@@ -95,7 +94,6 @@ class TestWhereTheCaptionBlockBegins:
         )
 
 
-@pytest.mark.unit
 class TestTheBand:
     def test_starts_at_the_header_when_centred_else_the_offset(self) -> None:
         band = visual_band(FRAME_H, caption_top=1171, top_offset=864, centred=True)
@@ -171,11 +169,9 @@ def _caption_top(engine: str) -> int:
     )
 
 
-@pytest.mark.unit
 class TestTheShippedImageProfile:
     """`slideshow_images1` under the bundled config, both engines."""
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("engine", ["pycaps", "ffmpeg"])
     @pytest.mark.parametrize("orig", [(1080, 1350), (1000, 1000), (1600, 900)])
     async def test_the_geometry_ends_above_the_captions(
@@ -188,7 +184,6 @@ class TestTheShippedImageProfile:
         assert geometry.rendered_y >= int(FRAME_H * 0.141)
         assert geometry.rendered_y + geometry.rendered_h <= _caption_top(engine)
 
-    @pytest.mark.asyncio
     async def test_a_tall_image_no_longer_reaches_the_lower_frame(self, tmp_path):
         """The defect in numbers: 87% of the frame, captions from 61%."""
         image = tmp_path / "product.png"
@@ -198,9 +193,7 @@ class TestTheShippedImageProfile:
         assert bottom < FRAME_H * 0.65
 
 
-@pytest.mark.unit
 class TestTheOtherProfilesAreNotSqueezed:
-    @pytest.mark.asyncio
     async def test_a_fill_image_on_a_video_profile_starts_at_the_header(
         self, tmp_path
     ) -> None:
@@ -227,7 +220,6 @@ class TestTheOtherProfilesAreNotSqueezed:
         assert fill.rendered_h >= 800
         assert fill.rendered_y + fill.rendered_h <= _caption_top("pycaps")
 
-    @pytest.mark.asyncio
     async def test_a_top_aligned_image_starts_at_its_offset(self, tmp_path) -> None:
         image = tmp_path / "product.png"
         image.write_bytes(b"")
@@ -247,7 +239,6 @@ class TestTheOtherProfilesAreNotSqueezed:
             FRAME_H * 0.02
         )
 
-    @pytest.mark.asyncio
     async def test_a_caption_block_above_the_top_offset_falls_back_to_the_frame(
         self, tmp_path
     ) -> None:
@@ -274,12 +265,10 @@ class TestTheOtherProfilesAreNotSqueezed:
         assert top.rendered_h == 1350  # natural height, not a squeezed band
 
 
-@pytest.mark.integration
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 class TestTheFrameItActuallyProduces:
     """#368's acceptance bar: the image's last row on a rendered frame."""
 
-    @pytest.mark.asyncio
     async def test_the_last_red_row_is_above_the_caption_block(self, tmp_path):
         from PIL import Image
 

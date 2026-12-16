@@ -73,21 +73,18 @@ def _publisher(token: str | None = "tok") -> AsyncMock:  # noqa: S107 - test stu
     return pub
 
 
-@pytest.mark.asyncio
 async def test_run_skips_when_disabled():
     pub = _publisher()
     await run_blob_retention(pub, BlobRetentionConfig(enabled=False))
     pub.get_unpublished_media_urls.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_run_skips_without_token():
     pub = _publisher(token=None)
     await run_blob_retention(pub, BlobRetentionConfig(enabled=True))
     pub.get_unpublished_media_urls.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_run_deletes_selected_blobs(monkeypatch):
     pub = _publisher()
     pub.get_unpublished_media_urls = AsyncMock(return_value={"keep"})
@@ -109,7 +106,6 @@ async def test_run_deletes_selected_blobs(monkeypatch):
     assert deleted == [["old"]]
 
 
-@pytest.mark.asyncio
 async def test_run_swallows_errors(monkeypatch):
     # Retention failures must never propagate into the publish flow.
     pub = _publisher()
@@ -118,7 +114,6 @@ async def test_run_swallows_errors(monkeypatch):
 
 
 @pytest.mark.req("REQ-PUB-059")
-@pytest.mark.asyncio
 async def test_unpublished_urls_read_without_serializer_warnings(monkeypatch):
     # REQ-PUB-059: the provider returns YouTube's `visibility` as a plain string,
     # which makes pydantic warn once per union member when the list is dumped.

@@ -106,7 +106,6 @@ def test_only_the_login_refusal_drops_the_flag():
     assert entries[0]["platformSpecificData"] == {}
 
 
-@pytest.mark.asyncio
 async def test_a_refused_label_posts_again_without_it(caplog):
     publisher = LatePublisher(
         api_key="sk_test_abc123", max_retries=1, instagram_paid_partnership=True

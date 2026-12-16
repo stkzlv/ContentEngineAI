@@ -21,7 +21,6 @@ def test_the_timeout_clears_a_measured_call() -> None:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_a_timed_out_call_logs_its_type(caplog) -> None:
     from src.ai import step_list as module
 
@@ -81,7 +80,6 @@ async def _build(client: SimpleNamespace, attempts: int) -> object:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_a_timed_out_call_is_tried_again() -> None:
     client = _client([TimeoutError(), _ANSWER])
 
@@ -91,7 +89,6 @@ async def test_a_timed_out_call_is_tried_again() -> None:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_an_answered_call_is_not_repeated() -> None:
     client = _client([_ANSWER, _ANSWER])
 
@@ -100,7 +97,6 @@ async def test_an_answered_call_is_not_repeated() -> None:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_retries_stop_at_the_configured_attempts() -> None:
     client = _client([TimeoutError(), TimeoutError(), _ANSWER])
 
@@ -109,7 +105,6 @@ async def test_retries_stop_at_the_configured_attempts() -> None:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 async def test_a_client_error_is_not_retried() -> None:
     from google.genai import errors
 
@@ -129,7 +124,6 @@ def test_step_lists_ship_on_with_a_retry() -> None:
 
 
 @pytest.mark.req("REQ-VID-121")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "error",
     [

@@ -50,7 +50,6 @@ def test_remove_post_drops_only_that_post(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-PUB-114")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(("deleted", "kept"), [(True, []), (False, ["post-old"])])
 async def test_delete_frees_the_slot_only_when_the_provider_deleted(
     tmp_path: Path, deleted: bool, kept: list[str]
@@ -86,7 +85,6 @@ def test_a_past_entry_stays_for_the_readouts(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-PUB-115")
-@pytest.mark.asyncio
 async def test_a_schedule_write_failure_does_not_fail_the_delete(
     tmp_path: Path, caplog
 ) -> None:

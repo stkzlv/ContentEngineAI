@@ -19,7 +19,7 @@ from src.scraper.amazon.config import get_settings
 from src.scraper.amazon.page_kind import RESULTS_SELECTOR
 from src.scraper.base.throttle import PageKind
 
-pytestmark = [pytest.mark.unit, pytest.mark.req("REQ-SCR-085")]
+pytestmark = pytest.mark.req("REQ-SCR-085")
 
 BROWSER = get_settings().global_settings.browser_config
 

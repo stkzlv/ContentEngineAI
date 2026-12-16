@@ -313,7 +313,6 @@ class TestPicseeURLShortener:
         assert headers["Authorization"] == "Bearer test-api-key"
         assert headers["Content-Type"] == "application/json"
 
-    @pytest.mark.asyncio
     async def test_picsee_shorten_success(self, picsee_shortener, mock_session):
         """Test successful URL shortening."""
         # Mock the API response (v1 API uses picseeUrl field)
@@ -339,7 +338,6 @@ class TestPicseeURLShortener:
         assert result.metadata is not None
         assert result.metadata["response"]["id"] == "test-id"  # type: ignore[index]
 
-    @pytest.mark.asyncio
     async def test_picsee_shorten_with_custom_alias(
         self, picsee_shortener, mock_session
     ):
@@ -361,7 +359,6 @@ class TestPicseeURLShortener:
 
         assert result.short_url == "https://psee.io/custom-alias"
 
-    @pytest.mark.asyncio
     async def test_picsee_shorten_api_error(self, picsee_shortener, mock_session):
         """Test handling of API error responses."""
         mock_response = AsyncMock()
@@ -374,7 +371,6 @@ class TestPicseeURLShortener:
         with pytest.raises(URLShortenerError, match="No short URL in response"):
             await picsee_shortener.shorten("https://example.com/long-url")
 
-    @pytest.mark.asyncio
     @pytest.mark.usefixtures("instant_sleep")
     async def test_picsee_shorten_network_error(self, picsee_shortener, mock_session):
         """Test handling of network errors with retry."""
@@ -383,7 +379,6 @@ class TestPicseeURLShortener:
         with pytest.raises(URLShortenerError, match="failed after .* attempts"):
             await picsee_shortener.shorten("https://example.com/long-url")
 
-    @pytest.mark.asyncio
     async def test_picsee_shorten_bulk_success(self, picsee_shortener, mock_session):
         """Test successful bulk URL shortening."""
         mock_response = AsyncMock()
@@ -416,7 +411,6 @@ class TestPicseeURLShortener:
         assert results[1].original_url == "https://example.com/url2"
         assert results[1].short_url == "https://psee.io/def456"
 
-    @pytest.mark.asyncio
     async def test_picsee_shorten_bulk_exceeds_limit(self, picsee_shortener):
         """Test bulk shortening with too many URLs."""
         urls = [f"https://example.com/url{i}" for i in range(101)]  # 101 URLs
@@ -424,7 +418,6 @@ class TestPicseeURLShortener:
         with pytest.raises(URLShortenerError, match="exceeds maximum"):
             await picsee_shortener.shorten_bulk(urls)
 
-    @pytest.mark.asyncio
     async def test_picsee_validate_api_key_success(
         self, picsee_shortener, mock_session
     ):
@@ -443,7 +436,6 @@ class TestPicseeURLShortener:
         result = await picsee_shortener.validate_api_key()
         assert result is True
 
-    @pytest.mark.asyncio
     async def test_picsee_validate_api_key_failure(
         self, picsee_shortener, mock_session
     ):
@@ -453,7 +445,6 @@ class TestPicseeURLShortener:
         result = await picsee_shortener.validate_api_key()
         assert result is False
 
-    @pytest.mark.asyncio
     async def test_picsee_cleanup(self, mock_session):
         """Test cleanup of owned session."""
         shortener = PicseeURLShortener(api_key="test-api-key")
@@ -463,7 +454,6 @@ class TestPicseeURLShortener:
         await shortener.cleanup()
         mock_session.close.assert_called_once()
 
-    @pytest.mark.asyncio
     async def test_picsee_context_manager(self):
         """Test async context manager usage."""
         async with PicseeURLShortener(api_key="test-api-key") as shortener:
@@ -493,14 +483,12 @@ class TestPicseeRetryLogic:
             retry_backoff_multiplier=2.0,
         )
 
-    @pytest.mark.asyncio
     async def test_retry_initialization(self, picsee_shortener_with_retry):
         """Test that retry parameters are initialized correctly."""
         assert picsee_shortener_with_retry.max_retries == 3
         assert picsee_shortener_with_retry.retry_delay == 0.1
         assert picsee_shortener_with_retry.retry_backoff_multiplier == 2.0
 
-    @pytest.mark.asyncio
     async def test_retry_on_client_error(
         self, picsee_shortener_with_retry, mock_session
     ):
@@ -528,7 +516,6 @@ class TestPicseeRetryLogic:
         assert result.short_url == "https://psee.io/success"
         assert call_count == 3  # Failed twice, succeeded on 3rd
 
-    @pytest.mark.asyncio
     async def test_retry_on_timeout(self, picsee_shortener_with_retry, mock_session):
         """Test retry logic triggers on timeout."""
         call_count = 0
@@ -554,7 +541,6 @@ class TestPicseeRetryLogic:
         assert result.short_url == "https://psee.io/success"
         assert call_count == 2
 
-    @pytest.mark.asyncio
     async def test_retry_exhaustion(self, picsee_shortener_with_retry, mock_session):
         """Test that retries are exhausted and error is raised."""
         mock_session.post.side_effect = aiohttp.ClientError("Persistent error")
@@ -564,7 +550,6 @@ class TestPicseeRetryLogic:
         ):
             await picsee_shortener_with_retry.shorten("https://example.com/long-url")
 
-    @pytest.mark.asyncio
     async def test_bulk_retry_logic(self, picsee_shortener_with_retry, mock_session):
         """Test retry logic works for bulk operations."""
         call_count = 0
@@ -598,7 +583,6 @@ class TestPicseeRetryLogic:
         assert len(results) == 1
         assert call_count == 2  # Failed once, succeeded on 2nd
 
-    @pytest.mark.asyncio
     async def test_no_retry_on_non_retryable_error(
         self, picsee_shortener_with_retry, mock_session
     ):
@@ -668,7 +652,6 @@ class TestURLShortenerIntegration:
 class TestBareURLShortener:
     """The bare (no-op) provider returns the input URL unchanged."""
 
-    @pytest.mark.asyncio
     async def test_shorten_returns_input_unchanged(self):
         url = "https://www.amazon.com/dp/B0XXXXXXXX?tag=example-20"
         shortener = BareURLShortener()
@@ -677,14 +660,12 @@ class TestBareURLShortener:
         assert result.short_url == url
         assert result.provider == URLShortenerProvider.BARE
 
-    @pytest.mark.asyncio
     async def test_shorten_preserves_affiliate_tag(self):
         """Round-trip invariant: tag=X comes back identical."""
         url = "https://www.amazon.com/dp/B0ABCDEFGH?tag=mytag-99"
         result = await BareURLShortener().shorten(url)
         assert "tag=mytag-99" in result.short_url
 
-    @pytest.mark.asyncio
     async def test_shorten_bulk_returns_inputs_unchanged(self):
         urls = [
             "https://www.amazon.com/dp/B0AAA00001?tag=t1",
@@ -693,7 +674,6 @@ class TestBareURLShortener:
         results = await BareURLShortener().shorten_bulk(urls)
         assert [r.short_url for r in results] == urls
 
-    @pytest.mark.asyncio
     async def test_validate_api_key_always_true(self):
         """Bare provider needs no API key; validation always passes."""
         assert await BareURLShortener().validate_api_key() is True

@@ -112,7 +112,6 @@ class TestTheShippedDefaults:
         assert section["timeout_retry_attempts"] == defaults.timeout_retry_attempts
 
 
-@pytest.mark.asyncio
 async def test_a_timed_out_transcription_is_retried(tmp_path):
     """The regression guard: without the loop this returns None.
 
@@ -162,7 +161,6 @@ async def test_a_timed_out_transcription_is_retried(tmp_path):
     assert timings, "the retry's transcript should have reached the caller"
 
 
-@pytest.mark.asyncio
 async def test_a_persistent_timeout_still_gives_up(tmp_path):
     """Bounded, so a hung machine cannot hold the pipeline open."""
     import src.video.stt_functions as stt
@@ -201,7 +199,6 @@ async def test_a_persistent_timeout_still_gives_up(tmp_path):
     assert timings is None
 
 
-@pytest.mark.asyncio
 async def test_a_non_timeout_failure_is_not_retried(tmp_path):
     """A broken model or a corrupt file fails the same way twice."""
     import src.video.stt_functions as stt

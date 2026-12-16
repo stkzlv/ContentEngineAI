@@ -18,8 +18,6 @@ import pytest
 
 from src.ai.llm_settings import LLMSettings
 
-pytestmark = pytest.mark.unit
-
 
 def _settings(**kwargs) -> LLMSettings:
     return LLMSettings(
@@ -78,14 +76,12 @@ class TestTheBudgetReachesTheApi:
         assert generate.await_args is not None, "the SDK was never called"
         return generate.await_args.kwargs["config"]
 
-    @pytest.mark.asyncio
     async def test_zero_is_sent(self) -> None:
         config = await self._config_sent(_settings(thinking_budget=0))
 
         assert config.thinking_config is not None
         assert config.thinking_config.thinking_budget == 0
 
-    @pytest.mark.asyncio
     async def test_unset_sends_no_block_at_all(self) -> None:
         """Not the same as sending the block with a null budget.
 
@@ -96,7 +92,6 @@ class TestTheBudgetReachesTheApi:
 
         assert config.thinking_config is None
 
-    @pytest.mark.asyncio
     async def test_a_positive_budget_is_passed_through(self) -> None:
         """The field is a cap, not a boolean; a caller may want some."""
         config = await self._config_sent(_settings(thinking_budget=512))

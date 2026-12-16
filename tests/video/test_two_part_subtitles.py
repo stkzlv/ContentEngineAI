@@ -9,7 +9,6 @@ from src.video.subtitle_positioning import VisualBounds
 from src.video.subtitle_utils import create_static_upper_subtitle
 
 
-@pytest.mark.unit
 class TestTwoPartSubtitles:
     """Test suite for two-part subtitle system."""
 

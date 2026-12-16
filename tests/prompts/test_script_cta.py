@@ -66,7 +66,6 @@ def shipped_ctas() -> dict[str, list[str]]:
     }
 
 
-@pytest.mark.unit
 class TestTheRuleSitsNextToTheBeat:
     @pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.stem)
     def test_every_template_carries_the_placeholder(self, template: Path) -> None:
@@ -133,7 +132,6 @@ class TestTheRuleSitsNextToTheBeat:
         assert '"Link in bio if you want one."' in prompt
 
 
-@pytest.mark.unit
 class TestTheValidatorRefusesAScriptWithoutOne:
     @pytest.mark.parametrize("cta", PRODUCT_CTAS)
     def test_each_option_is_accepted(self, cta: str) -> None:
@@ -231,7 +229,6 @@ class TestTheValidatorRefusesAScriptWithoutOne:
         assert ok
 
 
-@pytest.mark.unit
 class TestBothEntryPointsCarryTheOverride:
     """The Module/Batch Alignment Rule, as a test.
 
@@ -291,7 +288,6 @@ class TestBothEntryPointsCarryTheOverride:
         assert overrides is not None
         assert overrides["cta"] == PRODUCT_CTAS[1]
 
-    @pytest.mark.asyncio
     async def test_the_forced_line_reaches_the_composed_prompt(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -347,7 +343,6 @@ class TestBothEntryPointsCarryTheOverride:
         # recomputed by the caller.
         assert returned[2] == forced
 
-    @pytest.mark.asyncio
     async def test_the_render_path_actually_runs_the_apply(self, tmp_path) -> None:
         """`ast.walk` has no notion of reachability, so the call-site test
         above passes on a call guarded by a condition that never holds. This
@@ -455,7 +450,6 @@ class TestBothEntryPointsCarryTheOverride:
         assert f'"{PRODUCT_CTAS[3]}"' in rule
 
 
-@pytest.mark.unit
 class TestTheLineIsChosenPerProduct:
     """The pool always yielded its first entry.
 
@@ -517,7 +511,6 @@ def _chosen_cta(product_id: str = "B0TEST0001") -> str:
     return select_cta(PRODUCT_CTAS, product_id)
 
 
-@pytest.mark.unit
 class TestTheGeneratorAppliesItEverywhere:
     def test_all_four_attempt_paths_validate_through_one_closure(self) -> None:
         """Primary, fallback provider, discovered model: one site skipped is
@@ -558,7 +551,6 @@ class TestTheGeneratorAppliesItEverywhere:
         )
         return script, calls.await_count
 
-    @pytest.mark.asyncio
     async def test_a_response_ending_on_a_cta_is_taken_first_time(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -569,7 +561,6 @@ class TestTheGeneratorAppliesItEverywhere:
         assert script == good
         assert calls == 1
 
-    @pytest.mark.asyncio
     async def test_a_missing_cta_is_retried_then_appended(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -586,7 +577,6 @@ class TestTheGeneratorAppliesItEverywhere:
         assert script.endswith(_chosen_cta())
         assert "25,000-hour lifespan." in script
 
-    @pytest.mark.asyncio
     async def test_a_paraphrased_cta_is_replaced_not_doubled(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -605,7 +595,6 @@ class TestTheGeneratorAppliesItEverywhere:
         assert extract_closing_line(script) == "Team magnetic or team plug-in?"
 
 
-@pytest.mark.unit
 class TestTheFirstCommentStillFindsTheBeat:
     """The YouTube first comment is the beat *before* the CTA.
 
@@ -648,7 +637,6 @@ class TestTheFirstCommentStillFindsTheBeat:
             assert closing == "Team magnetic or team plug-in?", (cta, closing)
 
 
-@pytest.mark.unit
 class TestTheStepRecordsWhatItAskedFor:
     """The handoff from the pipeline step, which nothing covered.
 
@@ -658,7 +646,6 @@ class TestTheStepRecordsWhatItAskedFor:
     earlier passes found, one layer up.
     """
 
-    @pytest.mark.asyncio
     async def test_the_step_passes_the_record_id_and_records_the_line(
         self, tmp_path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -712,7 +699,6 @@ class TestTheStepRecordsWhatItAskedFor:
         assert ctx.state[STEP_GENERATE_SCRIPT]["cta"] == expected
 
 
-@pytest.mark.unit
 class TestTheShippedConfig:
     def test_both_lists_are_present_and_distinct(self, shipped_ctas) -> None:
         assert len(shipped_ctas["product"]) >= 3

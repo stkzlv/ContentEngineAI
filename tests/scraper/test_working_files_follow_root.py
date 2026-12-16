@@ -22,7 +22,6 @@ def root(tmp_path, monkeypatch):
     return root
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-OPS-031")
 def test_download_records_are_written_under_the_root(root):
     botasaurus_output.write_download_cache_output(
@@ -33,7 +32,6 @@ def test_download_records_are_written_under_the_root(root):
     assert written, sorted(str(p) for p in root.rglob("*"))
 
 
-@pytest.mark.unit
 @pytest.mark.req("REQ-OPS-031")
 def test_debug_analysis_is_written_under_the_root(root):
     from src.scraper.amazon.debug_analysis import _perform_advanced_debug_analysis

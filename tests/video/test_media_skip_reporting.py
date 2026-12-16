@@ -24,7 +24,6 @@ class _BoomError(RuntimeError):
     """An ordinary step failure."""
 
 
-@pytest.mark.asyncio
 class TestPropagatedExceptions:
     async def test_a_declared_exception_reaches_the_caller(self):
         graph = PipelineGraph(propagate=(InsufficientMediaError,))

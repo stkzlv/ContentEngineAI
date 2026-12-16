@@ -76,7 +76,6 @@ async def _timeline(on: bool, normalize: bool = False) -> list[Path]:
 
 
 @pytest.mark.req("REQ-VID-016")
-@pytest.mark.asyncio
 async def test_the_render_opens_on_the_listing_clip_only_when_on() -> None:
     off = await _timeline(on=False)
     on = await _timeline(on=True)
@@ -87,7 +86,6 @@ async def test_the_render_opens_on_the_listing_clip_only_when_on() -> None:
 
 
 @pytest.mark.req("REQ-VID-016")
-@pytest.mark.asyncio
 async def test_the_clip_is_found_after_format_normalization() -> None:
     on = await _timeline(on=True, normalize=True)
 

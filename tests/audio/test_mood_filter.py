@@ -104,7 +104,6 @@ class TestTheChainPicksTheMood:
         """
         monkeypatch.setattr("src.audio.manager.random.shuffle", lambda seq: None)
 
-    @pytest.mark.asyncio
     async def test_an_on_mood_track_second_in_the_list_is_picked(self, tmp_path):
         path = tmp_path / "t.mp3"
         path.write_bytes(b"audio")
@@ -117,7 +116,6 @@ class TestTheChainPicksTheMood:
         assert result["matched_terms"] == ["calm", "ambient"]
         assert provider.downloaded == [CALM.name]
 
-    @pytest.mark.asyncio
     async def test_a_partial_match_is_a_fallback_not_a_first_choice(self, tmp_path):
         """The drill track matches `instrumental`; it is tried only after the
         track that matches more of the query.
@@ -132,7 +130,6 @@ class TestTheChainPicksTheMood:
             ["instrumental"],
         ]
 
-    @pytest.mark.asyncio
     async def test_no_matching_candidate_moves_to_the_next_provider(
         self, tmp_path, caplog
     ):
@@ -152,7 +149,6 @@ class TestTheChainPicksTheMood:
             for r in caplog.records
         )
 
-    @pytest.mark.asyncio
     async def test_the_summary_names_the_matched_terms(self, tmp_path, caplog):
         path = tmp_path / "t.mp3"
         path.write_bytes(b"audio")
@@ -184,7 +180,6 @@ class TestProvidersCarryTags:
         ]
         assert _musicinfo_tags({}) == []
 
-    @pytest.mark.asyncio
     async def test_freesound_asks_for_relevance_and_tags(self, monkeypatch):
         from unittest.mock import AsyncMock
 
@@ -212,7 +207,6 @@ class TestProvidersCarryTags:
         assert "tags" in call["fields"].split(",")
         assert tracks[0].tags == ["ambient", "calm"]
 
-    @pytest.mark.asyncio
     async def test_the_configured_sort_is_honoured(self):
         """`freesound_sort` was declared and shipped but never read; the
         client's own default applied.
@@ -242,7 +236,6 @@ class TestAProviderIsJudgedOnTheQueryItSearched:
     draw.
     """
 
-    @pytest.mark.asyncio
     async def test_the_drawn_query_is_what_the_tracks_are_ranked_on(self, tmp_path):
         path = tmp_path / "t.mp3"
         path.write_bytes(b"audio")
@@ -256,7 +249,6 @@ class TestAProviderIsJudgedOnTheQueryItSearched:
         assert result is not None and result["name"] == soft.name
         assert result["matched_terms"] == ["soft"]
 
-    @pytest.mark.asyncio
     async def test_jamendo_records_the_query_it_returned_tracks_for(self, monkeypatch):
         from src.audio import jamendo_provider
 

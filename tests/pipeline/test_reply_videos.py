@@ -265,7 +265,6 @@ class TestTheFlags:
 
 
 @pytest.mark.req("REQ-CNT-176")
-@pytest.mark.asyncio
 async def test_a_reply_keeps_to_its_figures_and_asks_nothing() -> None:
     from tests.ai.test_commentary_checks import _generate, _take
 

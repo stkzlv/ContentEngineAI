@@ -132,7 +132,6 @@ def test_load_profile_pool(mock_config):
         load_profile_pool(["p3"], None, mock_config)
 
 
-@pytest.mark.asyncio
 async def test_batch_loop_scenarios(mock_outputs_dir, mock_config):
     # Setup base mock args
     mock_args = MagicMock()
@@ -284,7 +283,6 @@ async def test_batch_loop_scenarios(mock_outputs_dir, mock_config):
         assert mock_create.call_count == 2
 
 
-@pytest.mark.asyncio
 async def test_strict_exits_non_zero_when_a_product_is_skipped(
     mock_outputs_dir, mock_config, caplog
 ):
@@ -332,7 +330,6 @@ async def test_strict_exits_non_zero_when_a_product_is_skipped(
     assert "completed successfully" not in caplog.text.lower()
 
 
-@pytest.mark.asyncio
 async def test_a_skipped_product_is_tolerated_without_strict(
     mock_outputs_dir, mock_config
 ):

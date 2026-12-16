@@ -50,7 +50,6 @@ def _product():
 
 
 @pytest.mark.req("REQ-CNT-054")
-@pytest.mark.asyncio
 async def test_the_script_prompt_carries_the_rules_only_when_on() -> None:
     from src.ai import script_generator
 
@@ -73,7 +72,6 @@ async def test_the_script_prompt_carries_the_rules_only_when_on() -> None:
 
 
 @pytest.mark.req("REQ-CNT-054")
-@pytest.mark.asyncio
 async def test_generate_with_llm_appends_the_rule_only_for_its_callers(
     tmp_path,
 ) -> None:

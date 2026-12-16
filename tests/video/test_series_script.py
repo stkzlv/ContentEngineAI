@@ -150,7 +150,6 @@ def step_ctx(tmp_path):
 
 @pytest.mark.req("REQ-CNT-194")
 @pytest.mark.req("REQ-CNT-195")
-@pytest.mark.asyncio
 async def test_the_step_numbers_the_episode_and_opens_on_the_line(step_ctx):
     from src.video.producer import steps
 
@@ -171,7 +170,6 @@ async def test_the_step_numbers_the_episode_and_opens_on_the_line(step_ctx):
 
 
 @pytest.mark.req("REQ-CNT-194")
-@pytest.mark.asyncio
 async def test_unified_metadata_leads_with_the_prefix(step_ctx):
     import json
 
@@ -251,7 +249,6 @@ def test_a_rerender_leaves_a_scheduled_row_alone(tmp_path):
 
 
 @pytest.mark.req("REQ-CNT-194")
-@pytest.mark.asyncio
 async def test_the_opening_line_survives_the_fact_check(step_ctx):
     from src.video.producer import steps
 
@@ -275,7 +272,6 @@ async def test_the_opening_line_survives_the_fact_check(step_ctx):
 
 
 @pytest.mark.req("REQ-CNT-194")
-@pytest.mark.asyncio
 async def test_optimized_metadata_and_instructions_carry_the_prefix(step_ctx):
     import json
 

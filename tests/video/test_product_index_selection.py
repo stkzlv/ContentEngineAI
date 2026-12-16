@@ -27,7 +27,6 @@ def test_an_index_out_of_range_is_refused() -> None:
 
 
 @pytest.mark.req("REQ-VID-145")
-@pytest.mark.asyncio
 async def test_main_exits_one_for_an_index_out_of_range(
     tmp_path: Path, mock_config, caplog: pytest.LogCaptureFixture
 ):

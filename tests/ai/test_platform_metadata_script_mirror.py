@@ -111,7 +111,6 @@ class TestGenerateMultiPlatformScriptPropagation:
         script_path.write_text(script_text, encoding="utf-8")
         return {"script": script_path}
 
-    @pytest.mark.asyncio
     async def test_script_propagates_to_every_generator(
         self,
         product: ProductData,
@@ -150,7 +149,6 @@ class TestGenerateMultiPlatformScriptPropagation:
                 f"<script>; got {kwargs.get('video_script')!r}"
             )
 
-    @pytest.mark.asyncio
     async def test_missing_script_passes_none_to_every_generator(
         self,
         product: ProductData,

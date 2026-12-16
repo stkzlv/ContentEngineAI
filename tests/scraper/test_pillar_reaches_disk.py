@@ -64,7 +64,6 @@ def _written(tmp_path: Path, asin: str) -> dict:
     return dict(data)
 
 
-@pytest.mark.unit
 class TestPillarResolution:
     def test_a_configured_keyword_resolves_to_its_pillar(self, tmp_path):
         scraper = _scraper(tmp_path, {"value": ["smart plug"], "utility": ["ssd"]})
@@ -89,7 +88,6 @@ class TestPillarResolution:
         assert scraper.pillar_for_keyword("smart plug") is None
 
 
-@pytest.mark.unit
 class TestPillarOnDisk:
     """The three paths that write `data.json`, each asserted from the file."""
 
@@ -173,7 +171,6 @@ class TestPillarOnDisk:
         assert _written(tmp_path, "B0TEST0001")["pillar"] == "value"
 
 
-@pytest.mark.unit
 class TestPillarSurvivesATruncatedResume:
     """Recording the pillar inside the script step is not enough.
 

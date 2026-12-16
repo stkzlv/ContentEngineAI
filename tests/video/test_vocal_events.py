@@ -80,7 +80,6 @@ class TestTheWindows:
             0.5,
         ]
 
-    @pytest.mark.asyncio
     async def test_the_segment_lengths_reach_the_caller(self, tmp_path):
         async def fake(*args):
             return _wav(24000)
@@ -246,7 +245,6 @@ class TestTheFilter:
         assert segment["text"] == " the clocks."
 
 
-@pytest.mark.asyncio
 async def test_whisper_hands_on_the_filtered_words(tmp_path):
     import src.video.stt_functions as stt
 
@@ -310,7 +308,6 @@ class TestTheTake:
         )
         return TTSManager(config, {"GEMINI_API_KEY": "k"})
 
-    @pytest.mark.asyncio
     async def test_a_plan_take_records_its_windows_and_the_next_take_clears_them(
         self, tmp_path
     ):
@@ -360,7 +357,6 @@ def ctx(tmp_path):
     return context
 
 
-@pytest.mark.asyncio
 class TestTheVoiceoverStep:
     async def _run(self, ctx, windows, run=None):
         from src.video.producer import steps

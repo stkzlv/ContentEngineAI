@@ -49,7 +49,6 @@ def _product(**extra) -> ProductData:
     return ProductData(**payload)
 
 
-@pytest.mark.unit
 class TestOneSerialiser:
     def test_the_scraper_writes_through_the_records_own_serialiser(self):
         """Not a second dict that happens to agree today."""
@@ -85,7 +84,6 @@ class TestOneSerialiser:
         assert set(_product().to_dict()) - declared == set()
 
 
-@pytest.mark.unit
 class TestFieldsThatUsedToVanish:
     def test_pillar_reaches_a_scraped_record(self):
         """It was set in memory during a run and never written.
@@ -105,7 +103,6 @@ class TestFieldsThatUsedToVanish:
         assert field in _product().to_dict()
 
 
-@pytest.mark.unit
 class TestRoundTrip:
     """A record read back from disk carries plain strings, not enums.
 
@@ -132,7 +129,6 @@ class TestRoundTrip:
         assert self._reload(_product()).to_dict()["status"] == "unknown"
 
 
-@pytest.mark.unit
 class TestBaseRecord:
     def test_a_non_amazon_record_serialises_without_the_amazon_fields(self):
         """The base class has no ASIN, and must not grow one."""
@@ -143,7 +139,6 @@ class TestBaseRecord:
         assert base.to_dict()["pillar"] is None
 
 
-@pytest.mark.unit
 class TestPillarValueReachesTheFile:
     """The key existing is not the same as the value arriving.
 
@@ -172,7 +167,6 @@ class TestPillarValueReachesTheFile:
         assert written["pillar"] is None
 
 
-@pytest.mark.unit
 class TestBothStandaloneArmsWriteTheSameKeys:
     """A product scraped by ASIN and by keyword must produce one shape.
 

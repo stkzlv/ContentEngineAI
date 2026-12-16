@@ -29,7 +29,6 @@ def _stored(tmp_path, **kw):
     save_metrics([PostMetrics(**kw)], tmp_path)
 
 
-@pytest.mark.unit
 class TestATruncatedRereadKeepsWhatWasMeasured:
     def test_launch_figures_survive_a_window_that_no_longer_reaches_them(
         self, tmp_path
@@ -143,7 +142,6 @@ class TestATruncatedRereadKeepsWhatWasMeasured:
         assert {m.post_id for m in load_metrics(tmp_path)} == {"p1", "p2"}
 
 
-@pytest.mark.unit
 class TestDayNIsClockedFromTheRealPublishTime:
     """A leg that failed and was retried goes live after its slot.
 
@@ -183,7 +181,6 @@ class TestDayNIsClockedFromTheRealPublishTime:
         assert publish_time({}) == ""
 
 
-@pytest.mark.unit
 class TestTheRowsAreLifetimeCumulative:
     """That absence, not a wrong number, is what truncation costs.
 
@@ -255,7 +252,6 @@ class TestTheRowsAreLifetimeCumulative:
         assert m.durability_ratio == pytest.approx(0.3)
 
 
-@pytest.mark.unit
 class TestPublishTimeOrdersByInstant:
     def test_offsets_do_not_reorder_the_legs(self):
         """Lexical order on the printed string picks the wrong leg when the
@@ -282,7 +278,6 @@ class TestPublishTimeOrdersByInstant:
         assert publish_time(post).startswith("2026-08-02")
 
 
-@pytest.mark.unit
 class TestTheClientCarriesTheLegPublishTime:
     """The normalizer is the other half of the day-N fix, and it fails quietly.
 
@@ -293,7 +288,6 @@ class TestTheClientCarriesTheLegPublishTime:
     clock silently reverts to the slot, and no line logs.
     """
 
-    @pytest.mark.asyncio
     async def test_the_normalized_leg_carries_publishedat(self, monkeypatch):
         from datetime import UTC, datetime
         from types import SimpleNamespace
@@ -330,7 +324,6 @@ class TestTheClientCarriesTheLegPublishTime:
         assert publish_time(posts[0]).startswith("2026-08-04")
 
 
-@pytest.mark.unit
 class TestATimelineHasOneRowPerPlatformPerDate:
     """The API returns a row per platform per date, not per date.
 
@@ -393,7 +386,6 @@ class TestATimelineHasOneRowPerPlatformPerDate:
         assert m.views_total == 815, "one platform stood in for the post"
 
 
-@pytest.mark.unit
 class TestAnImpossibleRatioReportsUnmeasurable:
     """A negative durability ratio is noise, not a measurement.
 
@@ -436,7 +428,6 @@ class TestAnImpossibleRatioReportsUnmeasurable:
         assert durability_ratio(timeline, published) == pytest.approx(0.3)
 
 
-@pytest.mark.unit
 class TestAPlatformMissingFromADateCarriesForward:
     """Platforms report on their own lag, so a date holds only some of them.
 

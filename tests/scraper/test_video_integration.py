@@ -24,7 +24,6 @@ from src.scraper.amazon.media_validator import (
 from src.scraper.base.models import BaseProductData, Platform
 
 # Test markers
-pytestmark = pytest.mark.integration
 
 
 # Test ASINs known to have video content (as of design phase)

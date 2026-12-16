@@ -36,7 +36,6 @@ def product_assets(temp_dir):
     return product_dir, ProductData(**data)
 
 
-@pytest.mark.asyncio
 async def test_full_pipeline_with_dummy_files(
     product_assets, mock_config, mock_aioresponses, temp_dir
 ):

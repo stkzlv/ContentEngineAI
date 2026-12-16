@@ -48,7 +48,6 @@ def test_empty_and_unlisted_files_do_not_count(tmp_path: Path) -> None:
     assert media_on_disk("B0MEDIA002", str(tmp_path)) == (2, 0)
 
 
-@pytest.mark.asyncio
 async def test_a_failed_download_leaves_no_file(tmp_path: Path) -> None:
     """An empty response is removed, so no count can read it as media."""
     from unittest.mock import MagicMock

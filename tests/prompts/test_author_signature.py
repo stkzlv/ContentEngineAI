@@ -133,7 +133,6 @@ class TestTheRules:
         assert ok, reason
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("configured", [False, True])
 async def test_the_drawn_signature_reaches_the_composed_prompt(
     monkeypatch: pytest.MonkeyPatch, configured: bool
@@ -253,7 +252,6 @@ async def _prompt(
 
 
 @pytest.mark.req("REQ-CNT-046")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("topic", [False, True])
 async def test_each_arm_draws_its_own_pools(
     monkeypatch: pytest.MonkeyPatch, topic: bool
@@ -266,7 +264,6 @@ async def test_each_arm_draws_its_own_pools(
 
 
 @pytest.mark.req("REQ-CNT-045")
-@pytest.mark.asyncio
 async def test_a_tutorial_signs_off_after_its_recap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -285,7 +282,6 @@ async def test_a_tutorial_signs_off_after_its_recap(
 
 
 @pytest.mark.req("REQ-CNT-152")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("topic", [False, True])
 async def test_filled_pools_switched_off_leave_the_prompt_unchanged(
     monkeypatch: pytest.MonkeyPatch, topic: bool
@@ -371,7 +367,6 @@ class TestOpenerTemplates:
         assert select_signature(sig, "topic-x", True, "topic_mistake_fix").opener
 
     @pytest.mark.req("REQ-CNT-153")
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("template", "opens"),
         [("topic_answer_first", True), ("topic_symptom_cause", False)],

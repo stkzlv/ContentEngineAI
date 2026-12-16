@@ -90,7 +90,6 @@ def test_shortfall(state: MemoryState, reason: str | None) -> None:
 
 
 @pytest.mark.req("REQ-OPS-105")
-@pytest.mark.asyncio
 async def test_a_short_machine_is_waited_on_then_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -108,7 +107,6 @@ async def test_a_short_machine_is_waited_on_then_refused(
 
 
 @pytest.mark.req("REQ-OPS-105")
-@pytest.mark.asyncio
 async def test_the_render_starts_once_memory_frees(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -124,7 +122,6 @@ async def test_the_render_starts_once_memory_frees(
 
 
 @pytest.mark.req("REQ-OPS-105")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("skip", ["disabled", "env", "no proc"])
 async def test_the_wait_is_skipped(monkeypatch: pytest.MonkeyPatch, skip: str) -> None:
     settings = SETTINGS.model_copy(update={"enabled": skip != "disabled"})
@@ -191,7 +188,6 @@ def _refuse():
 
 
 @pytest.mark.req("REQ-OPS-105")
-@pytest.mark.asyncio
 async def test_the_producer_stops_its_batch_when_memory_stays_short(
     tmp_path: Path,
 ) -> None:
@@ -233,7 +229,6 @@ async def test_the_producer_stops_its_batch_when_memory_stays_short(
 
 
 @pytest.mark.req("REQ-OPS-105")
-@pytest.mark.asyncio
 async def test_the_global_batch_stops_production_when_memory_stays_short(
     tmp_path: Path,
 ) -> None:

@@ -253,7 +253,6 @@ class TestTheBundledConfigCarriesBoth:
 
 
 class TestBothPhasesRun:
-    @pytest.mark.asyncio
     async def test_a_mixed_run_scrapes_and_materialises(self, tmp_path, monkeypatch):
         """The branch's central change, driven rather than read.
 
@@ -387,7 +386,6 @@ class TestEachRecordDrawsItsOwnProfile:
         ), "a topic drawing a product profile gathers no visuals and the run fails"
         assert "slideshow_images1" in config.profile_pool
 
-    @pytest.mark.asyncio
     async def test_the_production_loop_gives_each_record_its_own_pool(
         self, tmp_path, real_video_config, monkeypatch
     ):
