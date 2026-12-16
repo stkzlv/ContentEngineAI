@@ -199,18 +199,6 @@ class TestVideoConfigValidator:
         music_errors = [e for e in errors if "Background music file not found" in e]
         assert len(music_errors) == 2
 
-    @patch.dict(os.environ, {}, clear=True)
-    def test_environment_variable_validation_google_stt(self):
-        """Test environment variable validation for Google Cloud STT."""
-        # Enable Google STT without credentials
-        if hasattr(self.valid_config, "google_stt_settings"):
-            self.valid_config.google_stt_settings.enabled = True
-
-        self.validator.validate_config(self.valid_config)
-
-        # Should warn about missing Google credentials if enabled
-        # Note: This test depends on the actual config structure
-
     def test_runtime_dependencies_validation(self):
         """Test validation of Python package dependencies."""
         errors = self.validator.validate_runtime_dependencies(self.valid_config)
@@ -276,19 +264,3 @@ class TestConfigValidationIntegration:
         all_errors = config_errors + dep_errors
         if all_errors:
             pytest.fail(f"Production configuration has validation errors: {all_errors}")
-
-    def test_validation_covers_critical_components(self):
-        """Test that validation covers all critical system components."""
-        validator = VideoConfigValidator()
-
-        # Check that validator has methods for all critical validations
-        assert hasattr(validator, "_validate_ffmpeg")
-        assert hasattr(validator, "_validate_directories")
-        assert hasattr(validator, "_validate_fonts")
-        assert hasattr(validator, "_validate_resolution")
-        assert hasattr(validator, "_validate_audio_settings")
-        assert hasattr(validator, "_validate_environment_variables")
-        assert hasattr(validator, "_validate_file_paths")
-
-        # Check that runtime dependency validation exists
-        assert hasattr(validator, "validate_runtime_dependencies")

@@ -5,9 +5,7 @@ from pathlib import Path
 import pytest
 
 from src.video.result_types import (
-    AudioResult,
     SubtitleResult,
-    VideoResult,
 )
 
 
@@ -67,57 +65,3 @@ class TestSubtitleResult:
         assert len(result.errors) == 2
         assert "Error 1" in result.errors
         assert "Error 2" in result.errors
-
-
-class TestAudioResult:
-    """Test cases for AudioResult."""
-
-    def test_audio_result_success(self):
-        """Test successful audio result creation."""
-        result = AudioResult(
-            success=True,
-            path=Path("/test/audio.wav"),
-            duration_sec=45.5,
-        )
-
-        assert result.success is True
-        assert result.path == Path("/test/audio.wav")
-        assert result.duration_sec == 45.5
-
-    def test_audio_result_failure(self):
-        """Test failed audio result creation."""
-        result = AudioResult(
-            success=False,
-            path=None,
-            errors=["TTS provider failed"],
-        )
-
-        assert result.success is False
-        assert result.path is None
-        assert "TTS provider failed" in result.errors
-
-
-class TestVideoResult:
-    """Test cases for VideoResult."""
-
-    def test_video_result_success(self):
-        """Test successful video result creation."""
-        result = VideoResult(
-            success=True,
-            path=Path("/test/video.mp4"),
-            duration_sec=60.0,
-            resolution=(1920, 1080),
-        )
-
-        assert result.success is True
-        assert result.path == Path("/test/video.mp4")
-        assert result.duration_sec == 60.0
-        assert result.resolution == (1920, 1080)
-
-    def test_video_result_add_error(self):
-        """Test adding error to video result."""
-        result = VideoResult(success=False, path=None)
-
-        result.add_error("FFmpeg failed")
-
-        assert "FFmpeg failed" in result.errors

@@ -95,15 +95,25 @@ class TestUnifiedConfigManager:
 class TestEnvironmentVariableOverrides:
     """Test environment variable override functionality."""
 
-    def test_env_override_api_keys(self):
-        """Test API key environment variables."""
+    def test_env_override_leaves_secrets_out_of_the_config(self):
+        """Only machine settings come from the environment, never a secret."""
         manager = UnifiedConfigManager()
         config: dict[str, Any] = {}
 
-        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test_key"}):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test_key"}, clear=True):
             manager._apply_env_overrides(config)
-            # Should handle gracefully even if paths don't exist
-            assert isinstance(config, dict)
+
+        assert config == {}
+
+    def test_env_override_sets_the_outputs_dir(self):
+        manager = UnifiedConfigManager()
+        config: dict[str, Any] = {}
+
+        with patch.dict(os.environ, {"OUTPUTS_DIR": "/data/out"}, clear=True):
+            manager._apply_env_overrides(config)
+
+        assert config["global_output_directory"] == "/data/out"
+        assert config["scraper_output_config"]["base_directory"] == "/data/out"
 
 
 @pytest.mark.unit
@@ -113,12 +123,12 @@ class TestCLIOverrides:
     def test_cli_override_debug(self):
         """Test debug CLI override."""
         manager = UnifiedConfigManager()
-        config = {"debug_mode": False}
+        config: dict[str, Any] = {"debug_mode": False}
         cli_overrides = {"debug": True}
 
         manager._apply_cli_overrides(config, cli_overrides)
-        # Should handle gracefully
-        assert isinstance(config, dict)
+
+        assert config["global_settings"]["debug_mode"] is True
 
     def test_cli_override_output_dir(self):
         """Test output_dir CLI override."""
@@ -127,7 +137,9 @@ class TestCLIOverrides:
         cli_overrides = {"output_dir": "/custom/output"}
 
         manager._apply_cli_overrides(config, cli_overrides)
-        assert isinstance(config, dict)
+
+        assert config["global_output_directory"] == "/custom/output"
+        assert config["scraper_output_config"]["base_directory"] == "/custom/output"
 
 
 @pytest.mark.integration
@@ -150,12 +162,9 @@ class TestUnifiedConfigManagerIntegration:
         """Test getting video config with CLI overrides."""
         manager = UnifiedConfigManager()
         cli_overrides = {"debug": True}
-        try:
-            config = manager.get_video_config(cli_overrides)
-            assert isinstance(config, dict)
-        except Exception as e:
-            # May fail if adapters not properly configured
-            assert isinstance(e, Exception)
+        config = manager.get_video_config(cli_overrides)
+
+        assert config["global_settings"]["debug_mode"] is True
 
 
 @pytest.mark.unit
@@ -167,12 +176,6 @@ class TestGlobalFunctions:
         manager = get_unified_config_manager()
         assert isinstance(manager, UnifiedConfigManager)
 
-    def test_validate_modular_config(self):
-        """Test modular config validation function."""
-        # Should not crash even if files don't exist
-        result = validate_modular_config()
-        assert isinstance(result, bool)
-
 
 @pytest.mark.integration
 class TestRealConfigFiles:
@@ -180,46 +183,14 @@ class TestRealConfigFiles:
 
     def test_real_config_validation(self):
         """Test validation with actual config files."""
-        from pathlib import Path
-
-        config_dir = Path.cwd() / "config"
-        if config_dir.exists():
-            result = validate_modular_config()
-            # If config files exist, validation should work
-            assert isinstance(result, bool)
-        else:
-            pytest.skip("Config directory not found")
+        assert validate_modular_config() is True
 
     def test_real_video_config_loading(self):
         """Test loading real video configuration."""
-        from pathlib import Path
-
-        config_dir = Path.cwd() / "config"
-        video_config_file = config_dir / "video_production.yaml"
-
-        if video_config_file.exists():
-            manager = UnifiedConfigManager()
-            try:
-                config = manager.get_video_config()
-                assert isinstance(config, dict)
-            except Exception as e:
-                pytest.fail(f"Failed to load video config: {e}")
-        else:
-            pytest.skip("video_production.yaml not found")
+        config = UnifiedConfigManager().get_video_config()
+        assert isinstance(config, dict) and config
 
     def test_real_scraper_config_loading(self):
         """Test loading real scraper configuration."""
-        from pathlib import Path
-
-        config_dir = Path.cwd() / "config"
-        scraper_config_file = config_dir / "scraper.yaml"
-
-        if scraper_config_file.exists():
-            manager = UnifiedConfigManager()
-            try:
-                config = manager.get_scraper_config()
-                assert isinstance(config, dict)
-            except Exception as e:
-                pytest.fail(f"Failed to load scraper config: {e}")
-        else:
-            pytest.skip("scraper.yaml not found")
+        config = UnifiedConfigManager().get_scraper_config()
+        assert isinstance(config, dict) and config

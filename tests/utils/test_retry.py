@@ -17,7 +17,6 @@ from src.utils.retry import (
     _is_async_function,
     _is_retryable_exception,
     is_retryable_status_code,
-    raise_for_retry_status,
     retry_network,
 )
 
@@ -147,31 +146,6 @@ class TestIsRetryableStatusCode:
 
     def test_404_not_retryable(self):
         assert is_retryable_status_code(404) is False
-
-
-class TestRaiseForRetryStatus:
-    """Tests for raise_for_retry_status function."""
-
-    def test_raises_for_429(self):
-        with pytest.raises(RetryableHTTPError) as exc_info:
-            raise_for_retry_status(429, "Rate limited")
-        assert exc_info.value.status_code == 429
-
-    def test_raises_for_503(self):
-        with pytest.raises(RetryableHTTPError) as exc_info:
-            raise_for_retry_status(503)
-        assert exc_info.value.status_code == 503
-
-    def test_raises_for_500(self):
-        with pytest.raises(RetryableHTTPError) as exc_info:
-            raise_for_retry_status(500, "Server error")
-        assert exc_info.value.status_code == 500
-
-    def test_no_raise_for_200(self):
-        raise_for_retry_status(200)  # Should not raise
-
-    def test_no_raise_for_404(self):
-        raise_for_retry_status(404)  # Should not raise
 
 
 class TestIsAsyncFunction:

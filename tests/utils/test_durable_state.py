@@ -193,8 +193,8 @@ class TestCleanupPreservesDurableState:
     def test_the_empty_directory_sweep_keeps_every_global_directory(self, tmp_path):
         """The empty-directory pass had its own preserve list, a fourth one,
         and it lacked reports and performance_history: the sweep removed an
-        empty reports directory that the structure validator then reported
-        as missing. It reads the shared list now, plus the configured names.
+        empty reports directory. It reads the shared list now, plus the
+        configured names.
         """
         from src.utils.outputs_paths import GLOBAL_DIR_NAMES
 

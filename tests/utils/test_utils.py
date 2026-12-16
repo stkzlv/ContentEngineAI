@@ -214,28 +214,6 @@ class TestCleanupTempDirs:
         assert not test_dir.exists()
 
 
-class TestDownloadFile:
-    """Test file download functionality."""
-
-    @pytest.mark.skip(reason="Complex async HTTP mocking needs integration setup")
-    @pytest.mark.asyncio
-    async def test_download_file_success(self, temp_dir: Path):
-        """Test successful file download."""
-        pass
-
-    @pytest.mark.skip(reason="Complex async HTTP mocking needs integration setup")
-    @pytest.mark.asyncio
-    async def test_download_file_http_error(self, temp_dir: Path):
-        """Test download with HTTP error."""
-        pass
-
-    @pytest.mark.skip(reason="Complex async HTTP mocking needs integration setup")
-    @pytest.mark.asyncio
-    async def test_download_file_network_error(self, temp_dir: Path):
-        """Test download with network error."""
-        pass
-
-
 class TestTakeScreenshot:
     """Test screenshot functionality."""
 

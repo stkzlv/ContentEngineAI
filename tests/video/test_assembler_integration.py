@@ -13,33 +13,6 @@ from src.video.assembler.visual_builder import VisualGeometry
 from src.video.config import VideoConfig
 
 
-@pytest.mark.integration
-class TestVideoAssemblerIntegration:
-    """Test VideoAssembler coordination of builder components."""
-
-    @pytest.fixture
-    def mock_config(self):
-        """Create mock VideoConfig."""
-        config = Mock(spec=VideoConfig)
-        config.ffmpeg_settings = Mock()
-        config.ffmpeg_settings.executable_path = "ffmpeg"
-        config.output = Mock()
-        config.output.width = 1080
-        config.output.height = 1920
-        config.output.fps = 30
-        return config
-
-    def test_assembler_initialization(self, mock_config):
-        """Test VideoAssembler initializes builder components."""
-        assembler = VideoAssembler(mock_config, debug_mode=True)
-
-        assert assembler.config == mock_config
-        assert assembler.debug_mode is True
-        assert assembler.ffmpeg_path == "ffmpeg"
-        assert assembler.media_inspector is not None
-        assert assembler.subtitle_styler is not None
-
-
 @pytest.mark.unit
 class TestVisualGeometry:
     """Unit tests for VisualGeometry dataclass."""

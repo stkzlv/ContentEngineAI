@@ -126,8 +126,8 @@ class TestEveryMappedTargetIsReal:
         assert target in VideoSettings.model_fields
 
 
-# Targets with a reference in the source that is not a live read, recorded so
-# the reader check below stops reporting them as covered. Empty: the two that
+# Targets with a reference in the source that is not a live read. Kept only so
+# `test_the_known_dead_set_is_empty` refuses new entries. Empty: the two that
 # were here, `video_audio_handling` and `video_original_volume`, appeared only
 # inside `AudioFilterBuilder.build_audio_filters_with_video_audio`, which had no
 # caller, and were removed with it rather than wired up.
@@ -151,11 +151,9 @@ class TestEveryMappedTargetHasAReader:
     def _readers(self, field: str) -> int:
         """Files that mention the field outside the config package.
 
-        A substring count, which is why `KNOWN_DEAD_TARGETS` exists: a
-        reference inside a function nothing calls looks identical to a live
-        read from here. Proving reachability properly means call-graph
-        analysis; recording the known cases keeps the assertion honest without
-        pretending to it. The set is empty today.
+        A substring count: a reference inside a function nothing calls looks
+        identical to a live read from here. Proving reachability properly
+        means call-graph analysis.
         """
         count = 0
         for directory in self.SOURCE_DIRS:
@@ -168,9 +166,6 @@ class TestEveryMappedTargetHasAReader:
 
     @pytest.mark.parametrize("target", sorted(set(override_map().values())))
     def test_something_outside_the_config_package_reads_it(self, target):
-        if target in KNOWN_DEAD_TARGETS:
-            pytest.skip(f"{target} is recorded as dead; see KNOWN_DEAD_TARGETS")
-
         assert self._readers(target) > 0, (
             f"nothing outside the config package reads `{target}`, so every "
             "profile that overrides it is configuring a value with no effect"
@@ -182,8 +177,8 @@ class TestEveryMappedTargetHasAReader:
         This used to assert only that every recorded name was still mapped,
         which passes for any name a future author would plausibly add -- a
         dead target is by definition a mapped one. So the check that was
-        meant to stop the set growing could not, and the skip above would
-        have hidden the new target silently.
+        meant to stop the set growing could not, and the reader check would
+        have waved the new target through silently.
 
         The set is empty now that #330 removed the two that were in it, so
         the honest assertion is the strong one. If a genuinely unfixable
@@ -192,8 +187,7 @@ class TestEveryMappedTargetHasAReader:
         """
         assert not KNOWN_DEAD_TARGETS, (
             f"{sorted(KNOWN_DEAD_TARGETS)} were added rather than fixed; a "
-            "mapped target nothing reads is a defect, and recording it here "
-            "makes the reader check skip it"
+            "mapped target nothing reads is a defect, not an exception to record"
         )
 
 

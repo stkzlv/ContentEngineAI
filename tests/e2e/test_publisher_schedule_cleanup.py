@@ -839,24 +839,6 @@ class TestNoCleanupFlagIntegration:
         assert args.no_cleanup is True
 
     @pytest.mark.asyncio
-    async def test_no_cleanup_flag_prevents_cleanup(
-        self, temp_outputs_dir, mock_publisher, product_directory
-    ):
-        """Test --no-cleanup flag prevents automatic cleanup."""
-        # Simulate what cmd_single does with no_cleanup flag
-        cleanup_config = CleanupConfig(enabled=True)
-        no_cleanup = True
-
-        # Track whether cleanup would be called
-        cleanup_called = False
-
-        if cleanup_config.enabled and not no_cleanup:
-            cleanup_called = True
-
-        assert cleanup_called is False
-        assert product_directory["product_dir"].exists()
-
-    @pytest.mark.asyncio
     async def test_cleanup_runs_without_flag(
         self, temp_outputs_dir, cleanup_config, mock_publisher, product_directory
     ):

@@ -171,8 +171,6 @@ class TestTheToolRuns:
         is how this one stayed broken.
         """
         path = REPO_ROOT / "tools" / tool
-        if not path.exists():
-            pytest.skip(f"{tool} not present")
 
         result = subprocess.run(
             [sys.executable, str(path), "--help"],

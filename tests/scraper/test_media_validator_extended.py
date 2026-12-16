@@ -18,7 +18,6 @@ from src.scraper.amazon.media_validator import (
     extract_video_metadata,
     generate_validation_report,
     validate_media_batch,
-    validate_url_accessibility,
     verify_image_file,
     verify_video_file,
 )
@@ -803,79 +802,6 @@ class TestValidationReporting:
 
             assert saved_report["summary"]["total_files"] == 1
             assert saved_report["summary"]["valid_files"] == 1
-
-
-class TestURLValidation:
-    """Test cases for URL accessibility validation."""
-
-    @patch("requests.head")
-    def test_validate_url_accessibility_success(self, mock_head):
-        """Test successful URL validation."""
-        mock_response = Mock()
-        mock_response.status_code = 200
-        mock_response.headers = {
-            "content-type": "image/jpeg",
-            "content-length": "50000",
-        }
-        mock_response.url = "https://example.com/image.jpg"
-        mock_head.return_value = mock_response
-
-        is_accessible, metadata = validate_url_accessibility(
-            "https://example.com/image.jpg"
-        )
-
-        assert is_accessible is True
-        assert metadata["status_code"] == "200"
-        assert metadata["content_type"] == "image/jpeg"
-        assert metadata["content_length"] == "50000"
-        assert metadata["redirected"] == "False"
-
-    @patch("requests.head")
-    def test_validate_url_accessibility_failure(self, mock_head):
-        """Test failed URL validation."""
-        mock_response = Mock()
-        mock_response.status_code = 404
-        mock_response.headers = {}
-        mock_response.url = "https://example.com/notfound.jpg"
-        mock_head.return_value = mock_response
-
-        is_accessible, metadata = validate_url_accessibility(
-            "https://example.com/notfound.jpg"
-        )
-
-        assert is_accessible is False
-        assert metadata["status_code"] == "404"
-
-    @patch("requests.head")
-    def test_validate_url_accessibility_html_warning(self, mock_head):
-        """Test URL validation detects HTML content."""
-        mock_response = Mock()
-        mock_response.status_code = 200
-        mock_response.headers = {"content-type": "text/html"}
-        mock_response.url = "https://example.com/page.html"
-        mock_head.return_value = mock_response
-
-        is_accessible, metadata = validate_url_accessibility(
-            "https://example.com/page.html"
-        )
-
-        assert is_accessible is True
-        assert "warning" in metadata
-        assert "HTML content" in metadata["warning"]
-
-    @patch("requests.head")
-    def test_validate_url_accessibility_timeout(self, mock_head):
-        """Test URL validation with timeout."""
-        import requests
-
-        mock_head.side_effect = requests.exceptions.Timeout()
-
-        is_accessible, metadata = validate_url_accessibility(
-            "https://example.com/slow.jpg"
-        )
-
-        assert is_accessible is False
-        assert metadata["error"] == "Request timeout"
 
 
 class TestIntegrationScenarios:
