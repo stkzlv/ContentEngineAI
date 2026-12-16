@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from src.video.assembler.media_inspector import MediaInspector
 from src.video.assembler.visual_band import (
     VisualBand,
     caption_band_top,
@@ -131,10 +132,9 @@ async def _chain_for(
 ):
     from src.video.assembler.visual_builder import VisualFilterBuilder
 
-    inspector = MagicMock()
+    inspector = MagicMock(spec=MediaInspector)
     inspector.is_video.side_effect = lambda path: path.suffix == ".mp4"
     inspector.get_media_dimensions = AsyncMock(return_value=orig)
-    inspector.get_video_dimensions = AsyncMock(return_value=(1920, 1080))
     inspector.get_media_duration = AsyncMock(return_value=3.0)
     strategy = MagicMock()
     strategy.assemble = AsyncMock(

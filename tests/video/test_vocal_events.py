@@ -183,7 +183,9 @@ class TestTheFilter:
             for word, n in Counter(heard).items():
                 assert kept[word] >= min(n, script.count(word)), (script, heard)
 
-    @pytest.mark.xfail(reason="alignment can pair an event's copy with the script")
+    @pytest.mark.xfail(
+        reason="alignment can pair an event's copy with the script", strict=True
+    )
     def test_two_events_near_a_repeated_phrase_keep_the_spoken_copy(self):
         heard = "but ugh it but it but cloud".split()
         words = [(w, i * 1.0, i * 1.0 + 0.5) for i, w in enumerate(heard)]

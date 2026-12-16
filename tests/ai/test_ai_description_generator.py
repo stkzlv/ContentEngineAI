@@ -199,71 +199,60 @@ class TestGenerateDescription:
         assert is_complete
         assert "validation passed" in reason
 
-    def test_generate_description_missing_api_key(
+    async def test_generate_description_missing_api_key(
         self, sample_product_data: ProductData
     ):
-        """Test description generation with missing API key."""
+        """A missing API key stops generation before any request is sent."""
         mock_settings = LLMSettings(
             provider="openrouter",
             api_key_env_var="MISSING_API_KEY",
             models=["test-model"],
             prompt_template_path="test_template.md",
         )
-
-        secrets: dict[str, str] = {}  # No API key
         session = AsyncMock(spec=aiohttp.ClientSession)
-        intermediate_paths = {"description": Path("test_description.txt")}
 
-        async def test_async():
-            with pytest.raises(DescriptionGenerationError, match="Missing API key"):
-                await generate_description(
-                    sample_product_data,
-                    mock_settings,
-                    secrets,
-                    session,
-                    intermediate_paths,
-                    debug_mode=False,
-                )
+        with pytest.raises(DescriptionGenerationError, match="Missing API key"):
+            await generate_description(
+                sample_product_data,
+                mock_settings,
+                {},
+                session,
+                {"description": Path("test_description.txt")},
+                debug_mode=False,
+            )
+        session.post.assert_not_called()
 
-        # This would run in an async test environment
-        # For testing purposes, we're validating the error condition
-        assert "MISSING_API_KEY" not in secrets
-
-    def test_generate_description_template_not_found(
+    async def test_generate_description_template_not_found(
         self, sample_product_data: ProductData
     ):
-        """Test description generation with missing template file."""
+        """A missing prompt template surfaces as a DescriptionGenerationError."""
         mock_settings = LLMSettings(
             provider="openrouter",
             api_key_env_var="TEST_API_KEY",
             models=["test-model"],
             prompt_template_path="nonexistent_template.md",
         )
-
-        secrets = {"TEST_API_KEY": "test-api-key"}
         session = AsyncMock(spec=aiohttp.ClientSession)
-        intermediate_paths = {"description": Path("test_description.txt")}
 
-        with patch(
-            "src.ai.description_generator.load_prompt_template",
-            side_effect=FileNotFoundError("Template not found"),
+        with (
+            patch(
+                "src.ai.description_generator.fetch_and_select_model",
+                AsyncMock(return_value=[]),
+            ),
+            patch(
+                "src.ai.description_generator.load_prompt_template",
+                side_effect=FileNotFoundError("Template not found"),
+            ),
+            pytest.raises(DescriptionGenerationError, match="Prompt template error"),
         ):
-
-            async def test_async():
-                with pytest.raises(
-                    DescriptionGenerationError, match="Prompt template error"
-                ):
-                    await generate_description(
-                        sample_product_data,
-                        mock_settings,
-                        secrets,
-                        session,
-                        intermediate_paths,
-                        debug_mode=False,
-                    )
-
-            # Validate the error condition setup
-            assert mock_settings.prompt_template_path == "nonexistent_template.md"
+            await generate_description(
+                sample_product_data,
+                mock_settings,
+                {"TEST_API_KEY": "test-api-key"},
+                session,
+                {"description": Path("test_description.txt")},
+                debug_mode=False,
+            )
 
 
 class TestDescriptionRejectsReasoningOutput:

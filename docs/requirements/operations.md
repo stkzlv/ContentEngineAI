@@ -99,6 +99,7 @@ Ids use the prefix `REQ-OPS`. The format and the statuses are described in [the 
 ## Validation and caching
 
 - **REQ-OPS-044** `shipped` The pipeline validates the config and scraped product data against typed schemas when it loads them.
+- **REQ-OPS-124** `shipped` While subtitles are enabled, the producer stops at startup when `subtitle_settings.font_directory` is not a directory or holds no `.ttf`, `.otf`, `.woff` or `.woff2` file.
 - **REQ-OPS-045** `shipped` The scraper rejects a product id that isn't a well-formed ASIN.
 - **REQ-OPS-046** `shipped` The producer caches a media file's probed duration for 24 hours, keyed on the file and its modification time, so an unchanged file isn't probed again.
 

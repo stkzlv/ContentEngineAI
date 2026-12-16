@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.285.1] - 2026-12-16
+
+### Fixed
+
+- The producer's startup check now stops a run whose font directory is missing or holds no fonts while subtitles are on; it read the subtitle settings the wrong way and never ran.
+- Two description-generator tests and two config-manager tests could not fail: the first pair never awaited the call they checked, the second wrapped their assert in `or True`.
+- Test mocks no longer set media-inspector and publisher methods the real classes lack, the inspector mocks follow the real interface, and the one expected failure is strict, so a fix for it is noticed.
+
 ## [0.285.0] - 2026-12-14
 
 ### Added

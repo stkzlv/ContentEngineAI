@@ -77,10 +77,7 @@ class TestVideoConfigValidator:
         # Should find permission/creation error
         assert any("not writable" in error for error in errors)
 
-    @pytest.mark.skip(
-        reason="Unified subtitle configuration doesn't validate individual "
-        "font_directory setting"
-    )
+    @pytest.mark.req("REQ-OPS-124")
     def test_font_validation_missing_directory(self):
         """Test font validation when directory is missing."""
         # Set font directory to nonexistent path
@@ -90,12 +87,7 @@ class TestVideoConfigValidator:
 
         assert any("Font directory not found" in error for error in errors)
 
-    @pytest.mark.skip(
-        reason=(
-            "Unified subtitle configuration doesn't validate "
-            "individual font_directory setting"
-        )
-    )
+    @pytest.mark.req("REQ-OPS-124")
     def test_font_validation_no_font_files(self):
         """Test font validation when directory exists but has no fonts."""
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -125,6 +117,23 @@ class TestVideoConfigValidator:
 
             # Should not have font-related errors
             assert not any("font" in error.lower() for error in errors)
+
+    @pytest.mark.req("REQ-OPS-124")
+    def test_font_validation_passes_on_the_shipped_config(self):
+        """The bundled font directory holds fonts, so a real run is not stopped."""
+        errors = self.validator._validate_fonts(self.valid_config)
+
+        assert errors == []
+
+    @pytest.mark.req("REQ-OPS-124")
+    def test_font_validation_is_skipped_when_subtitles_are_off(self):
+        """With subtitles disabled, a missing font directory is not an error."""
+        self.valid_config.subtitle_settings["enabled"] = False
+        self.valid_config.subtitle_settings["font_directory"] = "/nonexistent/fonts"
+
+        errors = self.validator._validate_fonts(self.valid_config)
+
+        assert errors == []
 
     def test_resolution_validation_invalid_format(self):
         """Test resolution validation with invalid format."""
