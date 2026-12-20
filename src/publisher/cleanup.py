@@ -16,10 +16,18 @@ from typing import Any
 
 from src.publisher.base import PublisherError
 from src.publisher.constants import DEFAULT_OUTPUTS_DIR, MAX_CONCURRENT_CLEANUPS
+from src.publisher.content_kind import content_kind_for
 from src.publisher.models import CleanupConfig, Platform
 from src.publisher.tracking import get_publish_record
 from src.utils.logging_setup import log_context
 from src.utils.outputs_paths import durable_state_path, is_product_directory
+from src.utils.render_record import (
+    copy_record,
+    files_size,
+    has_final_video,
+    match_record_files,
+    records_root,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +171,7 @@ class CleanupManager:
         post_urls: list[str],
         disk_freed_bytes: int,
         archive_path: Path | None = None,
+        record_path: Path | None = None,
     ) -> None:
         """Append cleanup record to audit log atomically.
 
@@ -176,6 +185,7 @@ class CleanupManager:
             post_urls: List of published post URLs
             disk_freed_bytes: Amount of disk space freed in bytes
             archive_path: Path to ZIP archive if created, None otherwise
+            record_path: Path to the kept record if one was copied
 
         Raises:
         ------
@@ -212,6 +222,7 @@ class CleanupManager:
             "cleaned_at": datetime.now(UTC).isoformat(),
             "disk_freed_bytes": disk_freed_bytes,
             "archive_path": str(archive_path) if archive_path else None,
+            "record_path": str(record_path) if record_path else None,
         }
 
         # Append record
@@ -500,6 +511,22 @@ class CleanupManager:
             logger.error("Failed to create archive for %s: %s", product_dir, e)
             raise OSError(f"Archive creation failed: {e}") from e
 
+    def _record_plan(
+        self, product_id: str, product_dir: Path
+    ) -> tuple[list[str], str | None] | None:
+        """The files a kept record would hold and the kind, or None for no record.
+
+        An unreadable kind keeps a record: a missing copy costs more than an
+        extra one (REQ-PUB-212).
+        """
+        if not self.config.keep_record:
+            return None
+        kind = content_kind_for(product_id, self.outputs_dir)
+        kinds = self.config.record_kinds
+        if kinds and kind is not None and kind not in kinds:
+            return None
+        return match_record_files(product_dir, self.config.record_files), kind
+
     def _should_cleanup(self, product_id: str, published_at: datetime | None) -> bool:
         """Check if product should be cleaned up based on age.
 
@@ -647,21 +674,42 @@ class CleanupManager:
                     "disk_freed": 0,
                 }
 
+        # A record without the video is not worth deleting the original for.
+        plan = self._record_plan(product_id, product_dir)
+        if plan is not None and not has_final_video(plan[0]):
+            return {
+                "success": False,
+                "message": (
+                    f"Cannot cleanup {product_id}: its record would lack the "
+                    "final video"
+                ),
+                "disk_freed": 0,
+            }
+
         # Calculate disk space
         disk_freed = self._calculate_dir_size(product_dir)
 
         # Dry run mode
         if dry_run:
+            kept = ""
+            if plan is not None:
+                files, _ = plan
+                kept = (
+                    f", keeping a record of {len(files)} files "
+                    f"({files_size(product_dir, files) / 1024 / 1024:.2f} MB)"
+                )
+                logger.info("[DRY RUN] Record of %s: %s", product_id, ", ".join(files))
             logger.info(
-                "[DRY RUN] Would cleanup %s (%.2f MB)",
+                "[DRY RUN] Would cleanup %s (%.2f MB)%s",
                 product_id,
                 disk_freed / 1024 / 1024,
+                kept,
             )
             return {
                 "success": True,
                 "message": (
                     f"[DRY RUN] Would cleanup {product_id} "
-                    f"({disk_freed / 1024 / 1024:.2f} MB)"
+                    f"({disk_freed / 1024 / 1024:.2f} MB){kept}"
                 ),
                 "disk_freed": 0,
             }
@@ -678,6 +726,21 @@ class CleanupManager:
                     "message": f"Archive creation failed: {e}",
                     "disk_freed": 0,
                 }
+
+        record_path = None
+        if plan is not None:
+            files, kind = plan
+            dest = records_root(self.config.archive_dir) / product_id
+            try:
+                record_path = copy_record(product_dir, dest, files, kind)
+            except OSError as e:
+                logger.error("Record copy failed for %s: %s", product_id, e)
+                return {
+                    "success": False,
+                    "message": f"Record copy failed: {e}",
+                    "disk_freed": 0,
+                }
+            logger.info("Kept a record of %s in %s", product_id, record_path)
 
         # Get post URLs for audit log
         post_urls = []
@@ -705,7 +768,7 @@ class CleanupManager:
         # Log cleanup to audit
         try:
             self._log_cleanup(
-                product_id, platforms, post_urls, disk_freed, archive_path
+                product_id, platforms, post_urls, disk_freed, archive_path, record_path
             )
         except OSError as e:
             logger.error("Failed to log cleanup for %s: %s", product_id, e)

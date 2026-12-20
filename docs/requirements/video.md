@@ -274,7 +274,9 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 
 ## Render records and retention notes
 
-- **REQ-VID-199** `planned #955` If a published record's directory is gone, `--reply-record` reads the parent's title and script from its kept record (REQ-PUB-211).
+- **REQ-VID-199** `shipped` If a published record's directory is gone, `--reply-record` reads the parent's title and script from its kept record (REQ-PUB-211).
+- **REQ-VID-203** `shipped` When a render succeeds outside debug mode, the producer copies the script, word timings, caption timings, assembly command, beat plan, model decisions and render report it finds in `temp/` into the product's `record/` directory, replacing an earlier render's, before it removes `temp/`.
+  - Why: cleanup's kept record needs the timings, and a successful render removes `temp/` long before cleanup runs.
 - **REQ-VID-200** `planned #958` The `retention-notes <record>` command takes drop times in seconds (`--drops`) or a platform export of time and share watched (`--curve`, from which the steepest drops are taken) and names, for each drop, the sentence, the word and the beat with its source, read from the record's directory or its kept record.
 - **REQ-VID-201** `planned #958` For each drop a model picks one cause from a fixed list (the opening, backstory before the point, a list of facts, a slow line, a visual held too long, a visual off its line, the ending) with one sentence of reasoning; a cause outside the list is stored as unknown, and without a model key the command stores no cause.
 - **REQ-VID-202** `planned #958` The notes are stored with the record and printed as a table, and `retention-notes --summary` counts the stored causes by content kind.

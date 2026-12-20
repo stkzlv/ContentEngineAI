@@ -26,6 +26,7 @@ from src.utils.performance import (
     PerformanceHistoryManager,
     PerformanceMonitor,
 )
+from src.utils.render_record import keep_render_files
 from src.utils.script_signoff import keep_script_record
 from src.video.config import (
     DebugSettings,
@@ -844,6 +845,8 @@ async def create_video_for_product(
                 keep_script_record(
                     run_paths["run_root"], run_paths["intermediate_base"]
                 )
+                # The timings a kept record needs live in temp/ (REQ-VID-203).
+                keep_render_files(run_paths["run_root"], run_paths["intermediate_base"])
                 cleanup_temp_dirs(run_paths["intermediate_base"])
             elif debug_mode:
                 logger.info(

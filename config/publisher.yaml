@@ -232,6 +232,22 @@ cleanup:
   # Affects: Time window for recovering deleted content
   keep_published_days: 0
 
+  # Keep a small record of each render before deleting its directory:
+  # the final video, data.json, metadata.json, the script, the cover record,
+  # and the word timings, caption timings and assembly command the producer
+  # keeps in record/. Copied into <archive_dir>/records/<id>/. A directory
+  # whose copy fails, or whose record would lack the final video, is kept.
+  # List and prune them with the `records` command.
+  keep_record: false
+
+  # Content kinds that keep a record (product, tutorial, commentary,
+  # correction, reply). Empty = all. A record whose kind cannot be read keeps
+  # one anyway.
+  record_kinds: []
+
+  # record_files: patterns relative to the product directory; the default is
+  # the list above. Set it to keep more or fewer files.
+
 # ============================================================================
 # LINK-IN-BIO INTEGRATION
 # ============================================================================
