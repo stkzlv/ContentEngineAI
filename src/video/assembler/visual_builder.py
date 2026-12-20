@@ -386,6 +386,8 @@ class VisualFilterBuilder:
         # The listing's own clip, set by the assembler; the timeline opens on
         # it when `lead_with_listing_video` is on (REQ-VID-016).
         self.lead_video: Path | None = None
+        # A beat plan's visuals and net lengths (REQ-VID-177), set per render.
+        self.timeline: list[tuple[Path, float]] | None = None
         self.lead_video_opened: bool | None = None
         # What the last chain drew, for the render's record (design 0006):
         # the move on each still with motion, and how many cuts beat
@@ -710,6 +712,29 @@ class VisualFilterBuilder:
             return self.config.text_rendering.safe_zone
         return PlatformSafeZone()
 
+    async def _planned_timeline(
+        self, timeline: list[tuple[Path, float]], video_settings: Any
+    ) -> list[tuple[Path, float, bool]]:
+        """A beat plan's segments, each starting at its beat's start.
+
+        Every segment but the last runs one fade longer than its beat, so each
+        fade begins where the next beat starts and the total is unchanged.
+        Clips are normalized as the strategy's are.
+        """
+        fade = video_settings.transition_duration_sec
+        timed: list[tuple[Path, float, bool]] = []
+        for i, (path, length) in enumerate(timeline):
+            is_video = self.inspector.is_video(path)
+            if (
+                is_video
+                and video_settings.enable_format_normalization
+                and self.normalize_video_callback
+            ):
+                path = await self.normalize_video_callback(path)
+            gross = length + (fade if i < len(timeline) - 1 else 0.0)
+            timed.append((path, gross, is_video))
+        return timed
+
     async def build_visual_chain(
         self,
         visual_inputs: list[Path],
@@ -789,7 +814,10 @@ class VisualFilterBuilder:
         # The index of the segment that closes a `loop` ending, if any.
         loop_closer: int | None = None
 
-        if video_files and self.strategy_factory:
+        if self.timeline:
+            timed_visuals = await self._planned_timeline(self.timeline, video_settings)
+            mode_info = f"beat_plan ({len(timed_visuals)} beats)"
+        elif video_files and self.strategy_factory:
             # Call video assembly mode dispatcher
             strategy = self.strategy_factory.get_strategy(
                 video_settings.video_assembly_mode
@@ -853,7 +881,7 @@ class VisualFilterBuilder:
         if loop_closer is not None and loop_closer >= len(timed_visuals):
             loop_closer = None
         self.beat_snap_moved = None
-        if video_settings.beat_snap.enabled and self.beat_times:
+        if video_settings.beat_snap.enabled and self.beat_times and not self.timeline:
             from src.video.beats import snap_durations
 
             snapped = snap_durations(
@@ -944,6 +972,10 @@ class VisualFilterBuilder:
         self.still_moves = []
         for i, (path, duration, is_video_item) in enumerate(timed_visuals):
             if is_video_item:
+                if self.timeline:
+                    # A planned clip holds its beat's length; one shorter
+                    # than the beat loops rather than freezing on its end.
+                    input_cmd_parts.extend(["-stream_loop", "-1"])
                 input_cmd_parts.extend(["-i", str(path)])
             else:
                 orig_w, orig_h = all_visuals_dims[i]
@@ -1004,11 +1036,17 @@ class VisualFilterBuilder:
                     blur_darken=video_settings.video_background_blur_darken,
                 )
 
+                # A planned timeline puts clips beside stills, and xfade
+                # refuses two inputs on different timebases: a clip's
+                # container timebase (1/15360) is not a still's (1/fps).
+                frame_rate = (
+                    f",fps={video_settings.frame_rate}" if self.timeline else ""
+                )
                 vf_string = (
                     f"{aspect_filter}{aspect_label};"
                     f"{aspect_label}format={pix_fmt}[v_temp_{i}];"
                     f"[v_temp_{i}]trim=duration={duration},"
-                    f"setpts=PTS-STARTPTS{proc_label}"
+                    f"setpts=PTS-STARTPTS{frame_rate}{proc_label}"
                 )
 
                 # Use actual geometry from apply_aspect_ratio_mode if available

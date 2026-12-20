@@ -519,8 +519,8 @@ Keys the sections below don't cover. Defaults are the bundled values.
 | `format_normalization.target_pixel_format` | string | `yuv420p` | A clip in another pixel format is transcoded. |
 | `format_normalization.default_fps_string` | string | `30/1` | Frame rate assumed when the probe reports none. |
 | `media_settings.product_title_keyword_min_length` | int | 3 | Shortest word of the product title added to the stock search keywords. |
-| `media_settings.stock_video_min_duration_sec` | int | 5 | Shortest stock video requested from Pexels, in seconds. |
-| `media_settings.stock_video_max_duration_sec` | int | 20 | Longest stock video requested from Pexels, in seconds. |
+| `media_settings.stock_video_min_duration_sec` | int | 5 | Shortest stock video kept from a Pexels search, in seconds. |
+| `media_settings.stock_video_max_duration_sec` | int | 20 | Longest stock video kept from a Pexels search, in seconds. |
 | `video_settings.base_font_height_percent` | float | 0.05 | Caption line height as a fraction of frame height, before `font_size_scale`; also sizes the space the visual band leaves for captions. |
 | `video_settings.fallback_image_top_percent` | float | 0.15 | Image top position used when a profile tuned for video positioning renders images only. |
 | `video_settings.fallback_image_width_percent` | float | 1 | Image width used in that same case. |

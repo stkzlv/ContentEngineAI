@@ -475,3 +475,44 @@ class TestTheShippedConfig:
 
     def test_the_model_default_is_off(self) -> None:
         assert StockRelevanceConfig().enabled is False
+
+
+class _VideoClient:
+    """The installed client's signature: no duration bounds."""
+
+    def search_videos(
+        self,
+        query="ocean",
+        orientation="",
+        size="",
+        color="",
+        locale="",
+        page=1,
+        per_page=15,
+    ):
+        return {
+            "videos": [
+                {
+                    "id": i,
+                    "duration": length,
+                    "video_files": [
+                        {"link": f"http://x/{i}.mp4", "file_type": "video/mp4"}
+                    ],
+                }
+                for i, length in enumerate((2, 10, 60, None))
+            ]
+        }
+
+
+async def test_a_clip_search_keeps_clips_within_the_duration_bounds() -> None:
+    fetcher = _fetcher(
+        config.llm_settings.model_copy(
+            update={"stock_relevance": StockRelevanceConfig(enabled=False)}
+        )
+    )
+    fetcher.pexels_client = _VideoClient()
+    items = await fetcher._search_and_select_pexels("q", "videos", 3)
+    low = config.media_settings.stock_video_min_duration_sec
+    high = config.media_settings.stock_video_max_duration_sec
+    assert [i["duration"] for i in items] == [10]
+    assert low <= 10 <= high

@@ -34,6 +34,15 @@ from src.utils.script_sanitizer import sanitize_script
 from src.utils.script_signoff import place_signoff, signature_in_script
 from src.video.assembler import VideoAssembler
 from src.video.assembler.overlay_builder import drawable_upper_line
+from src.video.beat_plan import (
+    Beat,
+    BeatPlanError,
+    beats_from_records,
+    check_beats,
+    draw_card,
+    shown,
+    time_beats,
+)
 from src.video.config.identity_models import RunningBit, content_kind
 from src.video.config.structure_models import ScriptStructure
 from src.video.credit_line import CreditLine, claim_window
@@ -375,6 +384,131 @@ def _scraped_media(
     )
 
 
+def _product_beats(product: Any) -> list[Beat]:
+    """The topic's beat plan (REQ-VID-175), or none."""
+    raw = getattr(product, "beats", None)
+    return beats_from_records(raw) if raw else []
+
+
+def _beat_script(ctx: PipelineContext) -> str:
+    """The script the beats are placed on: the one voiced.
+
+    A hand-edited `script.txt` is voiced in place of the supplied text, so
+    the beats are checked against it, not against a text nobody hears.
+    """
+    if ctx.script:
+        return ctx.script
+    script_file = ctx.run_paths.get("script_file")
+    if script_file is not None and Path(script_file).exists():
+        return Path(script_file).read_text(encoding="utf-8")
+    return _supplied_script(ctx.product)
+
+
+def _checked_beats(beats: list[Beat], script: str) -> list[int]:
+    try:
+        return check_beats(beats, script)
+    except BeatPlanError as exc:
+        raise PipelineError(f"Beat plan refused: {exc}") from exc
+
+
+def _beat_plan_record(path: Path) -> dict[str, Any] | None:
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+async def _gather_beat_visuals(ctx: PipelineContext, beats: list[Beat]) -> None:
+    """One visual per beat, recorded in `temp/beat_plan.json` (REQ-VID-179).
+
+    The plan is checked against the script before anything is fetched
+    (REQ-VID-176). A stock beat takes one clip for its phrase, else one
+    photo, else a card of its words, and the record says so. A run whose
+    stored plan matches the topic's and whose media are all on disk keeps
+    them, as a gathered-visuals record is kept on resume.
+    """
+    starts = _checked_beats(beats, _beat_script(ctx))
+    plan = [b.to_dict() for b in beats]
+    plan_file = ctx.run_paths["beat_plan_file"]
+    stored = _beat_plan_record(plan_file) if plan_file.exists() else None
+    if (
+        stored is not None
+        and stored.get("plan") == plan
+        and ctx.run_paths["gathered_visuals_file"].exists()
+        and all(Path(b.get("media", "")).is_file() for b in stored.get("beats", []))
+    ):
+        ctx.visuals = [Path(b["media"]) for b in stored["beats"]]
+        logger.info("Loaded the beat plan's %d visuals from the last run", len(beats))
+        return
+    fetcher = None
+    stock: list[StockMediaInfo] = []
+    records: list[dict[str, Any]] = []
+    for i, (beat, start) in enumerate(zip(beats, starts, strict=True)):
+        record: dict[str, Any] = {"beat": i + 1, **beat.to_dict(), "word": start}
+        media: Path | None = None
+        if beat.kind == "file":
+            media = Path(beat.value)
+        elif beat.kind == "stock":
+            if fetcher is None:
+                fetcher = StockMediaFetcher(
+                    ctx.config.stock_media_settings,
+                    ctx.secrets,
+                    ctx.config.media_settings,
+                    ctx.config.api_settings,
+                    llm_settings=ctx.config.llm_settings,
+                    recent_stock_ids=_recent_stock_ids(ctx),
+                )
+            for images, videos in ((0, 1), (1, 0)):
+                found = await fetcher.fetch_and_download_stock(
+                    beat.value.split(),
+                    images,
+                    videos,
+                    ctx.run_paths["assets_dir"],
+                    ctx.session,
+                    script=ctx.script,
+                )
+                if found:
+                    found[0].query = beat.value
+                    stock.append(found[0])
+                    media = found[0].path
+                    break
+            if media is None:
+                logger.warning(
+                    "Beat %d: no stock media for %r; drawn as a card", i + 1, beat.value
+                )
+                record["fallback"] = "card"
+        if media is None:
+            text = beat.value if beat.kind == "card" else beat.at
+            media = draw_card(
+                text,
+                ctx.run_paths["intermediate_base"] / f"beat_card_{i + 1}.png",
+                tuple(ctx.config.video_settings.resolution),  # type: ignore[arg-type]
+            )
+        record["media"] = str(media)
+        records.append(record)
+    ctx.visuals = [Path(r["media"]) for r in records]
+    ensure_dirs_exist(plan_file.parent)
+    plan_file.write_text(
+        json.dumps({"plan": plan, "beats": records}, indent=2), encoding="utf-8"
+    )
+    save_visuals_info(
+        [],
+        [],
+        stock,
+        ctx.run_paths,
+        search_queries=[b.value for b in beats if b.kind == "stock"],
+    )
+    logger.info(
+        "Beat plan: %d beats, %d from stock, written to %s",
+        len(beats),
+        len(stock),
+        plan_file.name,
+    )
+    if ctx.tts_warmer:
+        ctx.preload_task_ids.extend(await ctx.tts_warmer.warm_tts_models(ctx.config))
+
+
 async def step_gather_visuals(ctx: PipelineContext):
     async with ctx.performance.measure_step(
         "gather_visuals",
@@ -385,6 +519,12 @@ async def step_gather_visuals(ctx: PipelineContext):
         stock_videos_count=ctx.profile.stock_video_count,
     ):
         logger.info("Executing step: GATHER_VISUALS")
+
+        # A beat plan names each visual itself (REQ-VID-175).
+        beats = _product_beats(ctx.product)
+        if beats:
+            await _gather_beat_visuals(ctx, beats)
+            return
 
         # Check if visuals already exist from previous run
         visuals_file = ctx.run_paths["gathered_visuals_file"]
@@ -2842,6 +2982,65 @@ def _listing_video(ctx: PipelineContext) -> Path | None:
     return scraped_videos[0] if scraped_videos else None
 
 
+def _beat_media(ctx: PipelineContext) -> list[Path]:
+    """The beat plan's visuals in plan order, from `temp/beat_plan.json`."""
+    record = _beat_plan_record(ctx.run_paths["beat_plan_file"])
+    if record is None:
+        raise PipelineError(
+            "The topic has beats but no beat plan record: run gather_visuals"
+        )
+    return [Path(b["media"]) for b in record.get("beats", [])]
+
+
+def _beat_timeline(
+    ctx: PipelineContext, beats: list[Beat], total: float
+) -> tuple[list[tuple[Path, float]], dict[str, Any]]:
+    """Each shown beat's visual and length, timed from the word timings.
+
+    Each beat's resolved start, length and media go back into the plan's
+    record (REQ-VID-179); the summary for the render record names the beats
+    whose words weren't heard and those merged away (REQ-VID-177, 178).
+    """
+    plan_file = ctx.run_paths["beat_plan_file"]
+    record = _beat_plan_record(plan_file) or {}
+    rows = record.get("beats", [])
+    if len(rows) != len(beats):
+        raise PipelineError("The beat plan record does not match the topic's beats")
+    script = _beat_script(ctx)
+    settings = ctx.config.get_profile_merged_settings(
+        ctx.profile_name, ctx.cli_overrides
+    ).video_settings
+    # A beat must outlast its own fade, or two fades overlap.
+    min_length = max(
+        settings.min_visual_segment_duration_sec, settings.transition_duration_sec
+    )
+    spoken = _word_timings(ctx)
+    timed = time_beats(
+        beats, _checked_beats(beats, script), script, spoken, total, min_length
+    )
+    for row, beat in zip(rows, timed, strict=True):
+        row.update(
+            start=round(beat.start, 3),
+            length=round(beat.length, 3),
+            matched=beat.matched,
+            merged_into=None if beat.merged_into is None else beat.merged_into + 1,
+        )
+    plan_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    summary = {
+        "beats": len(beats),
+        "word_timings": bool(spoken),
+        "unmatched": [b.index + 1 for b in timed if not b.matched],
+        "merged": [b.index + 1 for b in timed if b.merged_into is not None],
+    }
+    logger.info(
+        "Beat plan timed: %d beats, unmatched %s, merged %s",
+        len(beats),
+        summary["unmatched"] or "none",
+        summary["merged"] or "none",
+    )
+    return [(Path(rows[b.index]["media"]), b.length) for b in shown(timed)], summary
+
+
 def _word_timings(ctx: PipelineContext) -> list[dict[str, Any]] | None:
     """Whisper's word timings for this run, or None when there are none."""
     path = ctx.run_paths.get("whisper_transcript_file")
@@ -2910,7 +3109,12 @@ async def step_assemble_video(ctx: PipelineContext):
                 raise FileNotFoundError(f"Missing required file: {path.name}.")
             ctx.voiceover_duration = float(path.read_text())
 
-        if ctx.visuals is None:
+        beats = _product_beats(ctx.product)
+        if beats:
+            # In plan order, from the plan's own record: the gathered-visuals
+            # record holds only the stock items.
+            ctx.visuals = _beat_media(ctx)
+        elif ctx.visuals is None:
             path = ctx.run_paths["gathered_visuals_file"]
             scraped_imgs, scraped_vids, stock_media = load_visuals_info(path)
             ctx.visuals = scraped_imgs + scraped_vids
@@ -2921,7 +3125,8 @@ async def step_assemble_video(ctx: PipelineContext):
                 "No visual files available for assembly after selection process."
             )
 
-        random.shuffle(ctx.visuals)
+        if not beats:
+            random.shuffle(ctx.visuals)
         logger.info("Final timeline contains %d visual elements.", len(ctx.visuals))
         music_path_str = None
         music_gain_db = 0.0
@@ -3026,6 +3231,9 @@ async def step_assemble_video(ctx: PipelineContext):
         logger.info("Cold-open variant for %s: %s", product_id, cold_open_variant)
 
         total_duration, music_fade_out_sec, speech_end = await _render_duration(ctx)
+        timeline, beat_summary = (
+            _beat_timeline(ctx, beats, total_duration) if beats else (None, None)
+        )
         try:
             final_video_path = await assembler.assemble_video(
                 visual_inputs=ctx.visuals,
@@ -3052,10 +3260,13 @@ async def step_assemble_video(ctx: PipelineContext):
                 step_cards=_step_cards(ctx),
                 step_visuals=_step_visuals(ctx, total_duration),
                 lead_video=_listing_video(ctx),
+                timeline=timeline,
             )
             if not final_video_path:
                 raise PipelineError("Video assembly process failed.")
             ctx.state["assembly_choices"] = assembler.assembly_choices()
+            if beat_summary is not None:
+                ctx.state["assembly_choices"]["beat_plan"] = beat_summary
         except PipelineError:
             raise
         except (RuntimeError, OSError, subprocess.CalledProcessError) as e:

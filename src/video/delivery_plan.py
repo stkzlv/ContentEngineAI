@@ -498,6 +498,10 @@ def _check_words(text: str) -> list[str]:
     return [w for w in words if w]
 
 
+# Public for the beat plan, which places beats by the same words.
+check_words = _check_words
+
+
 def segment_changes(
     segments: list[DeliverySegment],
     durations_sec: list[float],

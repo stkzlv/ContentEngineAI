@@ -30,6 +30,12 @@ import yaml
 
 from src.scraper.amazon.models import ProductData
 from src.scraper.base.models import Platform
+from src.video.beat_plan import (
+    BeatPlanError,
+    beats_from_records,
+    check_beats,
+    parse_beats,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +89,8 @@ class TopicSpec:
         script: A script supplied word for word (REQ-VID-172), from a topic
             entry's `script` or `script_file`, or `--script-file`. Empty means
             the producer writes the script.
+        beats: A beat plan tied to the supplied script's words (REQ-VID-175),
+            in the stored form of `Beat.to_dict`, file paths resolved.
 
     """
 
@@ -99,6 +107,7 @@ class TopicSpec:
     verdict: str = ""
     credit: str = ""
     script: str = ""
+    beats: list[dict[str, str]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         """Validate here so `--topic` and a topics file behave identically.
@@ -125,6 +134,15 @@ class TopicSpec:
             raise TopicInputError("A series topic names its claim and verdict")
         if not self.series and (self.claim or self.verdict or self.credit):
             raise TopicInputError("'claim', 'verdict' and 'credit' need a series")
+        if self.beats:
+            # Checked here too, so every way a spec is made refuses the same
+            # plans before any media is fetched (REQ-VID-176).
+            if not self.script:
+                raise TopicInputError("'beats' need a supplied script")
+            try:
+                check_beats(beats_from_records(self.beats), self.script)
+            except BeatPlanError as exc:
+                raise TopicInputError(str(exc)) from None
 
 
 def read_script_file(path: Path) -> str:
@@ -230,6 +248,7 @@ def build_topic_product(spec: TopicSpec) -> ProductData:
         verdict=spec.verdict or None,
         credit=spec.credit or None,
         supplied_script=spec.script or None,
+        beats=spec.beats or None,
     )
 
 
@@ -292,6 +311,7 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
         "credit",
         "script",
         "script_file",
+        "beats",
     }
     unknown = set(entry) - allowed
     if unknown:
@@ -302,6 +322,15 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
         )
 
     try:
+        beats = (
+            [b.to_dict() for b in parse_beats(entry["beats"], Path(source).parent)]
+            if "beats" in entry
+            else []
+        )
+    except BeatPlanError as exc:
+        raise TopicInputError(f"{where}: {exc}") from None
+
+    try:
         return TopicSpec(
             title=title.strip(),
             description=description,
@@ -310,6 +339,7 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
             kind=kind.strip(),
             corrects=corrects,
             script=_entry_script(entry, source),
+            beats=beats,
             **series_fields,
         )
     except TopicInputError as exc:
