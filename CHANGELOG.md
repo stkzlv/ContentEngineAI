@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.286.0] - 2026-12-20
+
+### Added
+
+- A `gemini_api` voice profile can voice through Vertex AI with the service account instead of an API key: set `tts_config.gemini_api.backend` to `vertex` (default `gemini_api`), with `vertex_credentials_env_var` and `vertex_location`; the log names the backend used.
+
 ## [0.285.5] - 2026-12-20
 
 ### Fixed

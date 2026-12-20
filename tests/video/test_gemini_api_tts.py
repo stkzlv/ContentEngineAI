@@ -110,7 +110,7 @@ class TestTheJoin:
     async def test_one_request_per_segment_with_tags_and_style(self, tmp_path):
         bodies = []
 
-        async def fake(session, endpoint, key, body, retries, delay):
+        async def fake(session, target, body, retries, delay):
             bodies.append(body)
             return _wav(10)
 
@@ -266,10 +266,12 @@ class TestTagsStayInTheRequests:
 def test_the_key_is_collected_only_for_a_gemini_api_profile():
     from src.video.producer.utils import collect_producer_secrets
 
-    def cfg(provider):
+    def cfg(provider, backend="gemini_api"):
         tts = SimpleNamespace(
             voice_profiles={"p": SimpleNamespace(provider=provider)},
-            gemini_api=SimpleNamespace(api_key_env_var="MY_GEMINI_KEY"),
+            gemini_api=SimpleNamespace(
+                api_key_env_var="MY_GEMINI_KEY", backend=backend
+            ),
         )
         empty = SimpleNamespace(audio_providers=[])
         return SimpleNamespace(
@@ -288,6 +290,9 @@ def test_the_key_is_collected_only_for_a_gemini_api_profile():
     with patch.dict("os.environ", {"MY_GEMINI_KEY": "x"}):
         assert "MY_GEMINI_KEY" in collect_producer_secrets(cfg("gemini_api"))
         assert "MY_GEMINI_KEY" not in collect_producer_secrets(cfg("gemini"))
+        # The Vertex AI backend authorises with a service account (REQ-CNT-202).
+        vertex = cfg("gemini_api", backend="vertex")
+        assert "MY_GEMINI_KEY" not in collect_producer_secrets(vertex)
 
 
 @pytest.mark.req("REQ-CNT-181")
@@ -297,7 +302,7 @@ async def test_each_request_is_normalised_once(tmp_path, plan):
 
     bodies = []
 
-    async def fake(session, endpoint, key, body, retries, delay):
+    async def fake(session, target, body, retries, delay):
         bodies.append(body["input"][0]["content"][0]["text"])
         return _wav(10)
 
@@ -340,28 +345,31 @@ class _Session:
         return _Resp(status, {"steps": [{"content": [{"data": data}]}]})
 
 
+_TARGET = gemini_api_tts.api_key_target("u", "k", "m", None)
+
+
 @pytest.mark.req("REQ-CNT-181")
 class TestRetries:
     async def test_a_server_error_is_retried(self):
         session = _Session([500, 200])
-        audio = await gemini_api_tts._voice_one(session, "u", "k", {}, 1, 0)
+        audio = await gemini_api_tts._voice_one(session, _TARGET, {}, 1, 0)
         assert audio.startswith(b"RIFF") and session.calls == 2
 
     async def test_a_rate_limit_is_retried(self):
         session = _Session([429, 200])
-        audio = await gemini_api_tts._voice_one(session, "u", "k", {}, 1, 0)
+        audio = await gemini_api_tts._voice_one(session, _TARGET, {}, 1, 0)
         assert audio.startswith(b"RIFF") and session.calls == 2
 
     async def test_with_no_retries_one_failure_raises(self):
         session = _Session([500, 200])
         with pytest.raises(GeminiApiTTSError):
-            await gemini_api_tts._voice_one(session, "u", "k", {}, 0, 0)
+            await gemini_api_tts._voice_one(session, _TARGET, {}, 0, 0)
         assert session.calls == 1
 
     async def test_a_client_error_is_not_retried(self):
         session = _Session([403, 200])
         with pytest.raises(GeminiApiTTSError, match="403"):
-            await gemini_api_tts._voice_one(session, "u", "k", {}, 3, 0)
+            await gemini_api_tts._voice_one(session, _TARGET, {}, 3, 0)
         assert session.calls == 1
 
     async def test_the_session_carries_the_timeout(self, tmp_path):
@@ -458,7 +466,7 @@ class TestTheWordCheck:
     async def _run(tmp_path, results):
         calls = []
 
-        async def fake(session, endpoint, key, body, retries, delay):
+        async def fake(session, target, body, retries, delay):
             calls.append(body["input"][0]["content"][0]["text"])
             return _wav(10)
 
@@ -512,7 +520,7 @@ class TestTheWordCheck:
 async def test_a_failed_second_voicing_keeps_the_first_take(tmp_path):
     calls = []
 
-    async def fake(session, endpoint, key, body, retries, delay):
+    async def fake(session, target, body, retries, delay):
         calls.append(1)
         if len(calls) == 3:
             raise GeminiApiTTSError("HTTP 429")

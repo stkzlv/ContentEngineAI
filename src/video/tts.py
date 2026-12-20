@@ -53,7 +53,11 @@ from src.video.delivery_plan import (
     with_base_style,
     with_style_suffix,
 )
-from src.video.gemini_api_tts import GeminiApiTTSError, synthesize_segments
+from src.video.gemini_api_tts import (
+    GeminiApiTTSError,
+    synthesize_segments,
+    vertex_target,
+)
 from src.video.vocal_events import event_windows
 
 logger = logging.getLogger(__name__)
@@ -929,11 +933,36 @@ class TTSManager:
         (REQ-CNT-184); nothing returned carries them.
         """
         settings = self.config.gemini_api
-        api_key = self.secrets.get(settings.api_key_env_var)
-        if not api_key:
-            self._voice_error = f"{settings.api_key_env_var} is not set"
-            logger.warning("Gemini API voice skipped: %s", self._voice_error)
-            return None
+        target = None
+        api_key = ""
+        if settings.backend == "vertex":
+            credentials = os.getenv(settings.vertex_credentials_env_var, "")
+            if not credentials:
+                self._voice_error = f"{settings.vertex_credentials_env_var} is not set"
+                logger.warning("Vertex AI voice skipped: %s", self._voice_error)
+                return None
+            try:
+                target = vertex_target(
+                    credentials,
+                    settings.vertex_location,
+                    profile.gemini_model_name,
+                    profile.voice_name,
+                )
+            except GeminiApiTTSError as e:
+                self._voice_error = str(e)
+                logger.warning("Vertex AI voice skipped: %s", e)
+                return None
+        else:
+            api_key = self.secrets.get(settings.api_key_env_var, "")
+            if not api_key:
+                self._voice_error = f"{settings.api_key_env_var} is not set"
+                logger.warning("Gemini API voice skipped: %s", self._voice_error)
+                return None
+        logger.info(
+            "Gemini voice backend: %s (model %s)",
+            settings.backend,
+            profile.gemini_model_name,
+        )
         if plan is not None and plan.segments:
             segments = with_base_style(plan.segments, profile.base_style)
         elif profile.base_style.strip():
@@ -958,6 +987,7 @@ class TTSManager:
                 model=profile.gemini_model_name,
                 voice=profile.voice_name,
                 endpoint=settings.endpoint,
+                target=target,
                 timeout_sec=settings.api_timeout_sec,
                 retries=settings.api_max_retries,
                 retry_delay_sec=settings.api_retry_delay_sec,

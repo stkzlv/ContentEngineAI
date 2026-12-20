@@ -103,3 +103,4 @@ The evidence was gathered in September 2026. The tutorial designs draw on [the t
 | [0042](0042-distribution-experiments.md) | Distribution experiments | #894 | Accepted |
 | [0043](0043-slots-per-content-kind.md) | Slots per content kind | #897 | Implemented |
 | [0044](0044-engagement-through-the-provider-inbox.md) | Engagement through the provider inbox | #926 | Implemented |
+| [0045](0045-gemini-voices-through-vertex-ai.md) | Gemini voices through Vertex AI | #935 | Held |
