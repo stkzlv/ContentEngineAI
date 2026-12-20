@@ -219,6 +219,21 @@ class TestLoudness:
             assert track_loudness(tmp_path, track) == first
         measure.assert_not_called()
 
+    def test_a_latin1_tag_still_measures(self, tmp_path):
+        import struct
+
+        from src.audio.music_library import measure_lufs
+
+        tone = _tone(tmp_path / "tone.wav", volume=0.3)
+        # A RIFF INFO title in Latin-1, which FFmpeg prints as stored.
+        title = b"Caf\xe9\0"
+        info = b"INFO" + b"INAM" + struct.pack("<I", len(title)) + title
+        data = bytearray(tone.read_bytes())
+        data += b"LIST" + struct.pack("<I", len(info)) + info
+        data[4:8] = struct.pack("<I", len(data) - 8)
+        tone.write_bytes(bytes(data))
+        assert measure_lufs(tone) is not None
+
     def test_the_manifests_gain_wins(self, tmp_path):
         _tone(tmp_path / "a.wav")
         track = _manifest({**_track("a.wav"), "gain_db": -3.5}).tracks[0]
@@ -293,6 +308,24 @@ class TestTheStep:
         assert info is not None
         assert (info["library_track"], info["mood_source"]) == ("u.wav", "override")
 
+    def test_an_ambiguous_name_stops_the_render(self, tmp_path):
+        manifest = _manifest(_track("a/x.mp3"), _track("b/x.mp3"))
+        assert manifest.track("a/x.mp3") is manifest.tracks[0]
+        with pytest.raises(ValueError, match="matches more than one track"):
+            manifest.track("x")
+
+    def test_the_gain_reaches_the_assembler(self):
+        import inspect
+
+        from src.video.producer import steps
+
+        assert steps._music_gain_db({"gain_db": -4.5}) == -4.5
+        assert steps._music_gain_db({"name": "provider song"}) == 0.0
+        assert steps._music_gain_db({"gain_db": True}) == 0.0
+        source = inspect.getsource(steps.step_assemble_video)
+        assert "music_gain_db = _music_gain_db(music_record)" in source
+        assert "music_gain_db=music_gain_db," in source
+
     def test_an_unknown_name_stops_the_render(self, library_config, tmp_path):
         ctx = _ctx(library_config, tmp_path, {"music_track": "nope"})
         with pytest.raises(PipelineError, match="'nope' is not in the music library"):
@@ -332,6 +365,29 @@ class TestMoodFromScript:
 
     def test_an_answer_in_the_list_is_used(self, library_config, tmp_path):
         assert self._mood(library_config, tmp_path, " Up.\n") == "up"
+
+    def test_a_mood_with_an_underscore_or_a_digit_is_used(
+        self, library_config, tmp_path
+    ):
+        from src.video.producer.steps import _mood_from_script
+
+        ctx = _ctx(library_config, tmp_path)
+        for answer, moods in (
+            ("High_Energy.", ["high_energy"]),
+            ("chill2", ["chill2"]),
+        ):
+            with patch("src.ai.llm_client.call_llm", AsyncMock(return_value=answer)):
+                assert asyncio.run(_mood_from_script(ctx, moods)) == moods[0]
+
+    def test_a_reply_without_choices_keeps_the_kinds_mood(
+        self, library_config, tmp_path
+    ):
+        from src.video.producer.steps import _mood_from_script
+
+        ctx = _ctx(library_config, tmp_path)
+        failing = AsyncMock(side_effect=IndexError("list index out of range"))
+        with patch("src.ai.llm_client.call_llm", failing):
+            assert asyncio.run(_mood_from_script(ctx, ["calm"])) is None
 
     def test_an_answer_outside_the_list_keeps_the_kinds_mood(
         self, library_config, tmp_path

@@ -76,10 +76,22 @@ class LibraryManifest(BaseModel):
         return sorted({t.mood for t in self.tracks})
 
     def track(self, name: str) -> LibraryTrack | None:
-        """A track by its file name, or by the file's stem."""
-        return next(
-            (t for t in self.tracks if name in (t.file, Path(t.file).stem)), None
-        )
+        """A track by its file, its file name, or its file name's stem.
+
+        Raises ValueError when the name matches more than one track.
+        """
+        exact = [t for t in self.tracks if t.file == name]
+        if exact:
+            return exact[0]
+        matches = [
+            t for t in self.tracks if name in (Path(t.file).name, Path(t.file).stem)
+        ]
+        if len(matches) > 1:
+            raise ValueError(
+                f"{name!r} matches more than one track: "
+                + ", ".join(t.file for t in matches)
+            )
+        return matches[0] if matches else None
 
 
 def load_manifest(folder: Path, allowed_licences: list[str] | None) -> LibraryManifest:
@@ -164,7 +176,13 @@ def measure_lufs(path: Path, ffmpeg: str = "ffmpeg") -> float | None:
     ]
     try:
         done = subprocess.run(  # noqa: S603
-            cmd, capture_output=True, text=True, timeout=120, check=False
+            cmd,
+            capture_output=True,
+            # FFmpeg prints a file's tags as stored; a Latin-1 tag is not UTF-8.
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
         logger.warning("Could not measure the loudness of %s: %s", path.name, e)

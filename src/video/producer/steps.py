@@ -2423,7 +2423,10 @@ async def _library_music(ctx: PipelineContext) -> dict[str, Any] | None:
     manifest = library.manifest
     t0 = time.monotonic()
     if requested:
-        track = manifest.track(str(requested))
+        try:
+            track = manifest.track(str(requested))
+        except ValueError as e:
+            raise PipelineError(f"--music-track {e}") from e
         if track is None:
             raise PipelineError(
                 f"--music-track {requested!r} is not in the music library"
@@ -2466,6 +2469,14 @@ async def _library_music(ctx: PipelineContext) -> dict[str, Any] | None:
     return music_info
 
 
+def _music_gain_db(music_record: dict[str, Any]) -> float:
+    """A library track's gain to the shared loudness (REQ-CNT-209); 0 for others."""
+    gain = music_record.get("gain_db")
+    if isinstance(gain, bool) or not isinstance(gain, int | float):
+        return 0.0
+    return float(gain)
+
+
 async def _mood_from_script(ctx: PipelineContext, moods: list[str]) -> str | None:
     """One of `moods`, picked by a model from the script (REQ-CNT-211).
 
@@ -2491,11 +2502,21 @@ async def _mood_from_script(ctx: PipelineContext, moods: list[str]) -> str | Non
     )
     try:
         answer = await call_llm(prompt, model, llm, api_key, ctx.session)
-    except (LLMCallError, aiohttp.ClientError, TimeoutError, ValueError) as e:
+    except (
+        LLMCallError,
+        aiohttp.ClientError,
+        TimeoutError,
+        ValueError,
+        # A reply missing the shape the client indexes into.
+        IndexError,
+        KeyError,
+        TypeError,
+    ) as e:
         logger.warning("Music mood from the script failed: %s", e)
         return None
     words = (answer or "").strip().lower().split()
-    mood = re.sub(r"[^a-z-]", "", words[0]) if words else ""
+    # Punctuation around the word only: a mood may hold `_` or digits.
+    mood = words[0].strip(".,;:!?\"'*`()[]") if words else ""
     if mood not in moods:
         logger.warning(
             "Music mood answer %r is not one of %s; using the kind's mood",
@@ -2859,9 +2880,7 @@ async def step_assemble_video(ctx: PipelineContext):
         if music_info_path.exists():
             music_record = json.loads(music_info_path.read_text())
             music_path_str = music_record["path"]
-            # A library track's measured level (REQ-CNT-209); 0 for others.
-            gain = music_record.get("gain_db")
-            music_gain_db = float(gain) if isinstance(gain, int | float) else 0.0
+            music_gain_db = _music_gain_db(music_record)
         music_path = (
             Path(music_path_str)
             if music_path_str and Path(music_path_str).exists()
