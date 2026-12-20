@@ -281,7 +281,9 @@ class BasePublisher(ABC):
         pass
 
     @abstractmethod
-    async def get_status(self, post_id: str) -> dict[str, str | list | datetime | None]:
+    async def get_status(
+        self, post_id: str
+    ) -> dict[str, str | int | list | datetime | None]:
         """Fetch the current status of a published or scheduled post.
 
         Args:
@@ -297,6 +299,7 @@ class BasePublisher(ABC):
                 - published_time: Actual publish time if published (datetime)
                 - published_urls: List of platform URLs if published (list[str])
                 - error_message: Error description if failed (string or None)
+                - media_count: Media items on the post (int; None if unread)
 
         Raises:
         ------

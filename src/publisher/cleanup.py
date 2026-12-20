@@ -238,6 +238,8 @@ class CleanupManager:
     ) -> dict[str, str]:
         """Read the current status of every platform, one pass, no waiting."""
         platform_statuses: dict[str, str] = {}
+        # One post often carries several platforms; ask the provider once.
+        fetched: dict[str, dict] = {}
 
         for platform in platforms:
             # Try loading publish record first (immediate publishing)
@@ -264,19 +266,10 @@ class CleanupManager:
                 continue
 
             post_id = record.get("post_id")
-            local_status = record.get("status", "")
 
-            # For scheduled posts, trust local status (API returns 404)
-            if local_status == "scheduled":
-                platform_statuses[platform.value] = "scheduled"
-                logger.debug(
-                    "Platform %s status: scheduled (post_id: %s, from local record)",
-                    platform.value,
-                    post_id,
-                )
-                continue
-
-            # For published/unknown status, query API
+            # Every status is the provider's, a local `scheduled` included: a
+            # post the provider deleted, or whose upload failed, is still
+            # `scheduled` locally (REQ-PUB-052).
             if not post_id:
                 platform_statuses[platform.value] = "missing_post_id"
                 logger.warning(
@@ -285,8 +278,14 @@ class CleanupManager:
                 continue
 
             try:
-                status_info = await self.publisher.get_status(post_id)
+                if post_id not in fetched:
+                    fetched[post_id] = await self.publisher.get_status(post_id)
+                status_info = fetched[post_id]
                 status = status_info.get("status", "unknown")
+                if status == "scheduled" and status_info.get("media_count") == 0:
+                    # Accepted with no video: nothing on the provider's side
+                    # replaces the local file.
+                    status = "no_media"
                 platform_statuses[platform.value] = status
 
                 logger.debug(

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.287.1] - 2026-12-20
+
+### Fixed
+
+- Cleanup asks the provider about a post the local schedule lists as scheduled, and keeps the directory when the provider no longer holds the post or the post has no media.
+
 ## [0.287.0] - 2026-12-20
 
 ### Added

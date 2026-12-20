@@ -1892,7 +1892,7 @@ class LatePublisher(BasePublisher):
         self,
         post_id: str,
         local_timezone: str | None = None,
-    ) -> dict[str, str | list | datetime | None]:
+    ) -> dict[str, str | int | list | datetime | None]:
         """Fetch post status from Late.dev.
 
         Args:
@@ -1904,7 +1904,7 @@ class LatePublisher(BasePublisher):
         Returns:
         -------
             Dictionary with post_id, status, scheduled_time, published_time,
-            published_urls, error_message, platform_results
+            published_urls, error_message, platform_results, media_count
 
         Raises:
         ------
@@ -2045,6 +2045,17 @@ class LatePublisher(BasePublisher):
             elif isinstance(post_data, dict):
                 published_urls = post_data.get("urls", [])
 
+            # Media attached to the post: a scheduled post without any has
+            # nothing to publish, so cleanup must not count it (REQ-PUB-052).
+            media_items = None
+            if hasattr(post_data, "mediaItems"):
+                media_items = post_data.mediaItems
+            elif isinstance(post_data, dict):
+                media_items = post_data.get("mediaItems") or post_data.get(
+                    "media_items"
+                )
+            media_count = len(media_items or [])
+
             # Extract error message
             error_message = None
             if hasattr(post_data, "error"):
@@ -2062,6 +2073,7 @@ class LatePublisher(BasePublisher):
                 "published_urls": published_urls,
                 "error_message": error_message,
                 "platform_results": platform_results,
+                "media_count": media_count,
             }
 
             # Log status details
@@ -2092,6 +2104,7 @@ class LatePublisher(BasePublisher):
                 "published_urls": None,
                 "error_message": str(e),
                 "platform_results": None,
+                "media_count": None,
             }
 
     async def __aenter__(self):
