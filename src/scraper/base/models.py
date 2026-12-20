@@ -127,6 +127,9 @@ class BaseProductData:
     claim: str | None = None
     verdict: str | None = None
     credit: str | None = None
+    # A topic's script supplied word for word (REQ-VID-172): the script step
+    # voices it instead of writing one.
+    supplied_script: str | None = None
 
     def __post_init__(self):
         """Post-initialization validation and setup."""
@@ -179,6 +182,7 @@ class BaseProductData:
             "claim": self.claim,
             "verdict": self.verdict,
             "credit": self.credit,
+            "supplied_script": self.supplied_script,
         }
 
 

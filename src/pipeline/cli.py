@@ -121,6 +121,16 @@ Examples:
         ),
     )
     input_group.add_argument(
+        "--script-file",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help=(
+            "With --topic: voice this script word for word instead of writing "
+            "one; the fact check reports and never revises (REQ-VID-172)."
+        ),
+    )
+    input_group.add_argument(
         "--corrects",
         default=None,
         metavar="RECORD_ID",

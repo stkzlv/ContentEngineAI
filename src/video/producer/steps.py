@@ -1064,6 +1064,17 @@ async def step_generate_script(ctx: PipelineContext):
                 script_file.name,
                 len(ctx.script or ""),
             )
+            supplied = _supplied_script(ctx.product)
+            if supplied and supplied != (ctx.script or "").strip():
+                # A hand edit of script.txt wins, but a changed supplied
+                # script must not be dropped without a word.
+                logger.warning(
+                    "The supplied script differs from the existing %s, which "
+                    "is voiced; delete it to voice the supplied text",
+                    script_file.name,
+                )
+        elif _supplied_script(ctx.product):
+            await _use_supplied_script(ctx, pillar)
         else:
             step_list = await _topic_step_list(ctx)
             written_by: dict[str, str] = {}
@@ -1160,26 +1171,86 @@ async def step_generate_script(ctx: PipelineContext):
             )
             await _ensure_fact_checked(ctx, pillar)
             _reapply_opening(ctx)
-            # After the fact check, which can drop or rewrite sentences, so
-            # the labels index the script that is voiced (REQ-CNT-189).
-            if structure.enabled:
-                await _label_structure(ctx, structure)
-            await _label_verdict(ctx)
-            if ctx.config.tts_config.performed_delivery.enabled:
-                await _write_delivery_plan(ctx)
-            # Variety check (REQ-PUB-083): warn when the new script repeats
-            # a recent one. A reused script was checked when it was written.
-            warn_if_similar(
-                Path(ctx.run_paths["run_root"]).parent,
-                ctx.product.asin or "",
-                ctx.script or "",
-            )
+            await _after_script_written(ctx, structure)
 
         await _ensure_hook_headline(ctx, pillar)
 
 
-async def _ensure_fact_checked(ctx: PipelineContext, pillar: str | None) -> None:
+async def _after_script_written(ctx: PipelineContext, structure: Any) -> None:
+    """Label, plan and compare a script the step just wrote or took as given.
+
+    After the fact check, which can drop or rewrite sentences, so the labels
+    index the script that is voiced (REQ-CNT-189).
+    """
+    if structure.enabled:
+        await _label_structure(ctx, structure)
+    await _label_verdict(ctx)
+    if ctx.config.tts_config.performed_delivery.enabled:
+        await _write_delivery_plan(ctx)
+    # Variety check (REQ-PUB-083): warn when the new script repeats
+    # a recent one. A reused script was checked when it was written.
+    warn_if_similar(
+        Path(ctx.run_paths["run_root"]).parent,
+        ctx.product.asin or "",
+        ctx.script or "",
+    )
+
+
+def _supplied_script(product: Any) -> str:
+    """The topic's supplied script, or "" when the producer writes one."""
+    text = getattr(product, "supplied_script", None)
+    return text.strip() if isinstance(text, str) else ""
+
+
+async def _use_supplied_script(ctx: PipelineContext, pillar: str | None) -> None:
+    """Voice a topic's supplied script word for word (REQ-VID-172, REQ-CNT-203).
+
+    No script model is called and nothing is placed into the text: no
+    sign-off, no series opening. The lint and the fact check report; neither
+    revises, and the fact check stops the run only when
+    `supplied_script_action` is "stop".
+    """
+    from src.ai.script_lint import lint_script
+
+    ctx.script = _supplied_script(ctx.product)
+    ctx.state["script_source"] = "supplied"
+    logger.info("Using the supplied script (%s characters)", len(ctx.script))
+
+    lint = ctx.config.llm_settings.script_validation.lint
+    if lint.enabled:
+        failure = lint_script(ctx.script, lint, exempt=ctx.product.title or "")
+        if failure:
+            logger.warning("Supplied script lint (reported only): %s", failure)
+
+    flagged = await _ensure_fact_checked(ctx, pillar, revise=False)
+    action = ctx.config.llm_settings.script_fact_check.supplied_script_action
+    if flagged:
+        record = ctx.run_paths["script_fact_check"].name
+        if action == "stop":
+            raise PipelineError(
+                f"The fact check flagged {flagged} claim(s) in the supplied "
+                f"script; see {record}"
+            )
+        logger.warning(
+            "The fact check flagged %s claim(s) in the supplied script, "
+            "voiced as given; see %s",
+            flagged,
+            record,
+        )
+    # Written only once the check let it through: a script.txt left by a
+    # stopped run would be loaded, unchecked, by the next run of the topic.
+    ensure_dirs_exist(ctx.run_paths["script_file"].parent)
+    ctx.run_paths["script_file"].write_text(ctx.script, encoding="utf-8")
+    structure = ctx.config.script_structure.for_kind(content_kind(ctx.product))
+    await _after_script_written(ctx, structure)
+
+
+async def _ensure_fact_checked(
+    ctx: PipelineContext, pillar: str | None, *, revise: bool = True
+) -> int:
     """Check the script's falsifiable claims and repair what is wrong.
+
+    Returns the number of flagged claims (0 when the check did not run).
 
     Runs after the script is on disk, so a crash mid-revision leaves the
     original rather than nothing, and inside the generation branch, so a
@@ -1194,12 +1265,12 @@ async def _ensure_fact_checked(ctx: PipelineContext, pillar: str | None) -> None
     """
     cfg = ctx.config.llm_settings.script_fact_check
     if not cfg.enabled or not ctx.script:
-        return
+        return 0
 
     is_topic = bool(getattr(ctx.product, "topic", None))
     if not is_topic and not cfg.products:
         logger.debug("Fact check skipped: product render, product arm disabled")
-        return
+        return 0
 
     script_cfg = ctx.config.llm_settings.script_templates
     subject = (
@@ -1217,6 +1288,7 @@ async def _ensure_fact_checked(ctx: PipelineContext, pillar: str | None) -> None
         pillar=pillar,
         pillar_preambles=script_cfg.preambles_for(is_topic),
         debug_mode=ctx.debug_mode,
+        revise=revise,
     )
 
     if outcome.script != ctx.script:
@@ -1237,6 +1309,7 @@ async def _ensure_fact_checked(ctx: PipelineContext, pillar: str | None) -> None
         )
     except (OSError, TypeError, ValueError) as e:
         logger.warning("Could not write the fact-check record: %s", e)
+    return len(outcome.record.get("flagged", []))
 
 
 def script_digest(script: str | None) -> str:

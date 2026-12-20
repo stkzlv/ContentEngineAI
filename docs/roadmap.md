@@ -78,7 +78,7 @@ List a published record's viewer comments and render a reply to one in the comme
 
 ### H.11 Supplied scripts
 
-A topic carries the script it is rendered from, so a reviewed script is voiced as written and the fact check reports without revising. #948, [design 0046](design/0046-authored-topics.md). First of the authored-topics set that #960 tracks.
+A topic carries the script it is rendered from, so a reviewed script is voiced as written and the fact check reports without revising. #948, [design 0046](design/0046-authored-topics.md). First of the authored-topics set that #960 tracks. Shipped: `script` and `script_file` on a topic entry, and `--script-file` beside `--topic`.
 
 **Done when:** a topic with `script` renders with that exact text in the voice and the captions, and no script model call is logged.
 

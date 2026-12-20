@@ -58,7 +58,9 @@ A topic render works from a subject rather than a listing, with a profile that s
 
 5. Optional: correct a published video with `--topic-kind correction --corrects <record id>` beside `--topic`, or `kind: correction` and `corrects:` on an entry. The description carries the right fact and its source. The video says what the earlier one got wrong, gives the right fact and what changes, in the commentary voice and with no closing question, and its first comment links the original post. A record with no queued or published post is refused before anything renders.
 
-6. Optional: answer a viewer's comment with a reply video. List a published record's comments with the publisher's `comments` command, then pass the comment's text with `--reply-to-comment` and the record with `--reply-record`. The reply answers in its first sentence with a reason from the earlier video, in the commentary voice, and opens on a card showing the comment. It lands in `outputs/drafts/<id>/`; watch it, then move the folder into `outputs/` to publish it with the usual commands.
+6. Optional: voice a script you wrote or reviewed, word for word, with `--script-file script.txt` beside `--topic`, or `script:` (inline) or `script_file:` (a path relative to the topics file) on an entry. No script model is called and no sign-off or opening is added. The lint and the fact check still run and report what they find in the log and `temp/script_fact_check.json`; set `llm_settings.script_fact_check.supplied_script_action: stop` to end the run on a flagged claim instead. A run whose `temp/script.txt` already exists voices that file and logs a warning when it differs from the supplied text.
+
+7. Optional: answer a viewer's comment with a reply video. List a published record's comments with the publisher's `comments` command, then pass the comment's text with `--reply-to-comment` and the record with `--reply-record`. The reply answers in its first sentence with a reason from the earlier video, in the commentary voice, and opens on a card showing the comment. It lands in `outputs/drafts/<id>/`; watch it, then move the folder into `outputs/` to publish it with the usual commands.
 
 A topic render draws from its own template pool, written to answer a question rather than pitch a product, and uses a narrator profile whose calls to action offer nothing to buy. Length follows the script, so a short description yields a short video. For a long list, `make topics-batch` runs each step in its own process; see [Rendering a batch of topics](batch-processing.md#rendering-a-batch-of-topics).
 
@@ -134,6 +136,8 @@ To read and edit the script before any voice is paid for, stop the render after 
 3. Run the same command without `--step` (heavy: through `make produce-lowpri`). The run skips the script step and reads the edited file, so the voiceover, the captions and the description follow the edit. A hook headline derived from the old text is derived again from the new one (`REQ-VID-165`).
 
 Edit only before the voiceover exists: a script edited after a full `--debug` run changes nothing that was already voiced. The same works for a product render with its `data.json` and profile.
+
+An edited `script.txt` is not fact checked, since the resumed run skips the script step. For a topic, pass the edited text with `--script-file` on a fresh run instead: the fact check then reports on it (`REQ-CNT-203`).
 
 ## Start a render over
 

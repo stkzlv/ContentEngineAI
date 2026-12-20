@@ -80,6 +80,9 @@ class TopicSpec:
             REQ-CNT-175).
         corrects: The published record a correction corrects; set exactly
             when `kind` is "correction".
+        script: A script supplied word for word (REQ-VID-172), from a topic
+            entry's `script` or `script_file`, or `--script-file`. Empty means
+            the producer writes the script.
 
     """
 
@@ -95,6 +98,7 @@ class TopicSpec:
     claim: str = ""
     verdict: str = ""
     credit: str = ""
+    script: str = ""
 
     def __post_init__(self) -> None:
         """Validate here so `--topic` and a topics file behave identically.
@@ -121,6 +125,43 @@ class TopicSpec:
             raise TopicInputError("A series topic names its claim and verdict")
         if not self.series and (self.claim or self.verdict or self.credit):
             raise TopicInputError("'claim', 'verdict' and 'credit' need a series")
+
+
+def read_script_file(path: Path) -> str:
+    """A supplied script's text; a missing or empty file is refused (REQ-VID-173)."""
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError as e:
+        raise TopicInputError(f"Could not read script file {path}: {e}") from e
+    if not text:
+        raise TopicInputError(f"Script file {path} is empty")
+    return text
+
+
+def _entry_script(entry: dict, source: str | Path) -> str:
+    """The script a topic entry supplies through `script` or `script_file`.
+
+    Decided by presence, not value: a bare `script:` (YAML null) is an empty
+    text and refused, never read as "no script" (REQ-VID-173).
+    """
+    if "script" in entry and "script_file" in entry:
+        raise TopicInputError("set 'script' or 'script_file', not both")
+    if "script" in entry:
+        inline = entry["script"]
+        if not isinstance(inline, str) or not inline.strip():
+            raise TopicInputError("'script' must be non-empty text")
+        return inline.strip()
+    if "script_file" in entry:
+        file_name = entry["script_file"]
+        if not isinstance(file_name, str) or not file_name.strip():
+            raise TopicInputError("'script_file' must be a path")
+        path = Path(file_name.strip()).expanduser()
+        if not path.is_absolute():
+            # Relative to the file that names it, so a topics file and its
+            # scripts move together.
+            path = Path(source).parent / path
+        return read_script_file(path)
+    return ""
 
 
 def topic_slug(title: str) -> str:
@@ -188,6 +229,7 @@ def build_topic_product(spec: TopicSpec) -> ProductData:
         claim=spec.claim or None,
         verdict=spec.verdict or None,
         credit=spec.credit or None,
+        supplied_script=spec.script or None,
     )
 
 
@@ -248,6 +290,8 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
         "claim",
         "verdict",
         "credit",
+        "script",
+        "script_file",
     }
     unknown = set(entry) - allowed
     if unknown:
@@ -265,6 +309,7 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
             search=search.strip(),
             kind=kind.strip(),
             corrects=corrects,
+            script=_entry_script(entry, source),
             **series_fields,
         )
     except TopicInputError as exc:
@@ -327,6 +372,7 @@ def specs_from_args(
     topics_file: Path | None,
     topic_kind: str | None = None,
     corrects: str | None = None,
+    script_file: Path | None = None,
 ) -> list[TopicSpec]:
     """Resolve the topic CLI flags into specs.
 
@@ -347,6 +393,9 @@ def specs_from_args(
         )
     if corrects and topic_kind != "correction":
         raise TopicInputError("--corrects needs --topic-kind correction")
+    if script_file is not None and topic is None:
+        # A topics file names each entry's script itself.
+        raise TopicInputError("--script-file applies to --topic")
     if topics_file is not None:
         return load_topics_file(topics_file)
     if topic is None:
@@ -362,6 +411,7 @@ def specs_from_args(
             ],
             kind=topic_kind or "tutorial",
             corrects=corrects or "",
+            script=read_script_file(script_file) if script_file is not None else "",
         )
     ]
 

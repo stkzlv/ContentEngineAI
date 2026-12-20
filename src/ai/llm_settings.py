@@ -672,6 +672,9 @@ class ScriptFactCheckConfig(BaseModel):
     max_flags_to_revise: int = Field(3, ge=1, le=10)
     max_length_drift: float = Field(0.25, ge=0.0, le=1.0)
     timeout_seconds: int = Field(45, ge=1)
+    # A supplied script is checked and never revised (REQ-CNT-203): "report"
+    # writes the findings and voices it, "stop" ends the run on a flagged claim.
+    supplied_script_action: Literal["report", "stop"] = "report"
 
 
 class StepListConfig(BaseModel):

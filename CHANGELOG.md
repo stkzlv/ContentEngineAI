@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.287.0] - 2026-12-20
+
+### Added
+
+- A topic can carry its script, inline as `script` or as a path in `script_file`, or through `--script-file` beside `--topic` on the producer and the batch; the script is voiced word for word with no script model call, the lint and the fact check report without revising, and the state records `script_source: supplied`.
+- `script_fact_check.supplied_script_action: stop` ends the run when the fact check flags a claim in a supplied script.
+
 ## [0.286.2] - 2026-12-20
 
 ### Documentation

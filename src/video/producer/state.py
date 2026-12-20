@@ -587,6 +587,7 @@ async def _update_state_after_step(ctx: PipelineContext, step_name: str):
         step_state["running_bit"] = ctx.state["running_bit"]
     # The script-shape labels and estimate (REQ-CNT-189), for the same reason.
     for key in (
+        "script_source",
         "structure",
         "structure_variant",
         "series_episode",
