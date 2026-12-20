@@ -16,6 +16,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from src.publisher.constants import LATE_API_KEY_MIN_LENGTH
+from src.publisher.content_kind import KNOWN_KINDS
 from src.utils.render_record import DEFAULT_RECORD_FILES
 
 logger = logging.getLogger(__name__)
@@ -1609,7 +1610,21 @@ class CleanupConfig:
                 isinstance(v, str) and v.strip() for v in value
             ):
                 raise ValueError(f"{name} must be a list of non-empty strings")
+        for pattern in self.record_files:
+            # A `..` or absolute pattern copies outside the record, or raises.
+            if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
+                raise ValueError(
+                    f"record_files must stay inside the product directory: {pattern}"
+                )
         self.record_kinds = [k.strip().lower() for k in self.record_kinds]
+        unknown = sorted(set(self.record_kinds) - KNOWN_KINDS)
+        if unknown:
+            logger.warning(
+                "cleanup.record_kinds names a kind the pipeline does not write "
+                "(%s), so those records are never kept; known kinds: %s",
+                ", ".join(unknown),
+                ", ".join(sorted(KNOWN_KINDS)),
+            )
 
         # Validate archive_dir if archiving enabled
         if self.archive_before_delete and not self.archive_dir:

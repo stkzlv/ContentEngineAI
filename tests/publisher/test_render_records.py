@@ -278,3 +278,45 @@ def test_the_producer_keeps_the_files_before_cleaning_up() -> None:
     keep = source.index("keep_render_files(")
     clean = source.index('cleanup_temp_dirs(run_paths["intermediate_base"])')
     assert keep < clean
+
+
+@pytest.mark.req("REQ-PUB-211")
+class TestRecordFilesStayInside:
+    @pytest.mark.parametrize("pattern", ["../state/*.json", "/abs/*.json", "a/../../x"])
+    def test_a_pattern_leaving_the_directory_is_refused(self, pattern):
+        with pytest.raises(ValueError, match="inside the product directory"):
+            CleanupConfig(record_files=["video_*.mp4", pattern])
+
+    def test_a_misspelt_kind_is_warned(self, caplog):
+        caplog.set_level("WARNING")
+        CleanupConfig(record_kinds=["tutorials", "commentary"])
+        assert "tutorials" in caplog.text
+        assert "commentary" not in caplog.text.split("known kinds")[0]
+
+
+@pytest.mark.req("REQ-VID-199")
+def test_a_relative_archive_dir_is_found_under_the_project_root(tmp_path):
+    from src.utils import render_record
+
+    kept_dir = records_root(tmp_path / "rel" / "archive") / PRODUCT
+    kept_dir.mkdir(parents=True)
+    with (
+        patch.object(
+            render_record, "configured_archive_dir", return_value=Path("rel/archive")
+        ),
+        patch.object(render_record, "get_project_root", return_value=tmp_path),
+    ):
+        found = render_record.find_kept_record(tmp_path / "outputs", PRODUCT)
+    assert found == kept_dir
+
+
+@pytest.mark.req("REQ-VID-203")
+def test_a_debug_render_replaces_the_kept_files_too() -> None:
+    """A debug run keeps temp/, but an older render's record/ must not stay."""
+    import inspect
+
+    from src.video.producer import orchestration
+
+    source = inspect.getsource(orchestration)
+    debug = source.index("elif debug_mode:")
+    assert "keep_render_files(" in source[debug : source.index("elif skipped_run")]

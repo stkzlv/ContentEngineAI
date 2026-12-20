@@ -452,8 +452,8 @@ The number of alternatives suggested on a conflict is fixed at 5 and is not read
 | `archive_before_delete` | bool | `false` | Write a ZIP of the product directory before removing it. |
 | `archive_dir` | path | `outputs/archive` | Where archives go, as `<product_id>_<timestamp>.zip`, and kept records, under `records/`. |
 | `keep_record` | bool | `false` | Copy a record of the render into `<archive_dir>/records/<product_id>/` before removing the directory. A directory whose copy fails, or whose record would lack the final video, is kept. |
-| `record_files` | list | the final video, `*.cover.json`, `data.json`, `metadata.json`, `script.json`, and the script, word timings, caption timings, assembly command, beat plan, model decisions and render report from `record/` or `temp/` | Patterns, relative to the product directory, of the files a record keeps. |
-| `record_kinds` | list | `[]` | Content kinds that keep a record. Empty keeps one for every kind; a record whose kind can't be read keeps one too. |
+| `record_files` | list | the final video, `*.cover.json`, `data.json`, `metadata.json`, `script.json`, and the script, word timings, caption timings, assembly command, beat plan, model decisions and render report from `record/` or `temp/` | Patterns, relative to the product directory, of the files a record keeps. An absolute pattern or one with `..` is refused. |
+| `record_kinds` | list | `[]` | Content kinds that keep a record. Empty keeps one for every kind; a record whose kind can't be read keeps one too. A kind the pipeline does not write is warned about at load. |
 
 If the section is invalid, the loader falls back to the defaults but keeps `enabled`, `archive_before_delete` and `keep_record` (`REQ-PUB-014`).
 

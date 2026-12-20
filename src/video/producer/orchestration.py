@@ -849,6 +849,11 @@ async def create_video_for_product(
                 keep_render_files(run_paths["run_root"], run_paths["intermediate_base"])
                 cleanup_temp_dirs(run_paths["intermediate_base"])
             elif debug_mode:
+                if successful_run and run_paths:
+                    # temp/ stays, but an earlier render's record/ must not.
+                    keep_render_files(
+                        run_paths["run_root"], run_paths["intermediate_base"]
+                    )
                 logger.info(
                     "Debug mode: Intermediate files preserved in %s",
                     run_paths.get("run_root"),

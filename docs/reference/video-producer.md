@@ -53,7 +53,7 @@ In topic mode a lone positional is read as the profile, so `<profile> --topic ..
 
 | Argument | Description | Example |
 |---|---|---|
-| `--debug` | Verbose logging; keeps the intermediate files in `temp/`. Without it, a successful run removes `temp/` and keeps the script and timings in `record/`. | `--debug` |
+| `--debug` | Verbose logging; keeps the intermediate files in `temp/`. Either way a successful run keeps the script and timings in `record/`; without it, `temp/` is then removed. | `--debug` |
 | `--clean` | Delete the existing output directory before starting. | `--clean` |
 | `--step` | Run one pipeline step. Choices are the names in [Pipeline steps](#pipeline-steps). | `--step generate_script` |
 

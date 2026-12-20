@@ -163,8 +163,7 @@ def configured_archive_dir() -> Path | None:
     value = cleanup.get("archive_dir")
     if not isinstance(value, str) or not value:
         return None
-    path = Path(value)
-    return path if path.is_absolute() else get_project_root() / path
+    return Path(value)
 
 
 def find_kept_record(outputs_dir: Path, record_id: str) -> Path | None:
@@ -174,7 +173,12 @@ def find_kept_record(outputs_dir: Path, record_id: str) -> Path | None:
     candidates = [records_root(outputs_dir / "archive") / record_id]
     configured = configured_archive_dir()
     if configured is not None:
+        # Cleanup resolves a relative archive_dir against its own working
+        # directory; the project root is where scheduled runs start.
         candidates.append(records_root(configured) / record_id)
+        if not configured.is_absolute():
+            root = get_project_root() / configured
+            candidates.append(records_root(root) / record_id)
     return next((c for c in candidates if c.is_dir()), None)
 
 
