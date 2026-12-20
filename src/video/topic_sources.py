@@ -165,9 +165,8 @@ def _spelled(text: str) -> list[tuple[int, int, Number]]:
 
     A run ends at punctuation, at an "and" not after "hundred" or a scale
     word ("five and ten" is two numbers), and at a word that can't extend the
-    value ("nineteen eighty-four" is two). "a" or "an" before "hundred" or a
-    scale word counts as one. A lone "one" is skipped: it is far more often a
-    pronoun or an article ("one port") than a figure.
+    value ("nineteen eighty-four" is two). A lone "one" is skipped: it is far
+    more often a pronoun or an article ("one port") than a figure.
     """
     found = []
     words = list(_WORD.finditer(text))
@@ -178,16 +177,12 @@ def _spelled(text: str) -> list[tuple[int, int, Number]]:
     i = 0
     while i < len(words):
         first = words[i][0].lower()
-        following = words[i + 1][0].lower() if i + 1 < len(words) else ""
-        led_by_a = first in ("a", "an") and following in ("hundred", *_SCALES)
-        if first not in _STARTERS and not led_by_a:
+        if first not in _STARTERS:
             i += 1
             continue
         total, current, last = 0, 0, i
         previous = ""
-        j = i + 1 if led_by_a else i
-        if led_by_a:
-            current = 1
+        j = i
         while j < len(words):
             if j > i and gap(j).strip(" -"):
                 break

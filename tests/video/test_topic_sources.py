@@ -93,10 +93,11 @@ class TestNumbers:
     def test_a_unit_letter_is_no_scale(self):
         assert [v for _, v in _values("5m away, a 5MB file")] == [5, 5]
 
-    def test_a_or_an_before_a_scale_word_is_one(self):
-        assert _values("a million users and a thousand and one nights") == [
-            ("a million", Decimal(1000000)),
-            ("a thousand and one", Decimal(1001)),
+    def test_a_thousand_and_one_reads_from_its_first_number_word(self):
+        # "a" before a scale word is not read (#972).
+        assert _values("a thousand and one nights") == []
+        assert _values("one thousand and one nights") == [
+            ("one thousand and one", Decimal(1001))
         ]
 
     def test_a_range_is_two_numbers(self):
