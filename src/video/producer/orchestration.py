@@ -846,10 +846,14 @@ async def create_video_for_product(
                     run_paths["run_root"], run_paths["intermediate_base"]
                 )
                 # The timings a kept record needs live in temp/ (REQ-VID-203).
-                keep_render_files(run_paths["run_root"], run_paths["intermediate_base"])
+                # A --step run holds one step's files; the record stays as is.
+                if not debug_step_target:
+                    keep_render_files(
+                        run_paths["run_root"], run_paths["intermediate_base"]
+                    )
                 cleanup_temp_dirs(run_paths["intermediate_base"])
             elif debug_mode:
-                if successful_run and run_paths:
+                if successful_run and run_paths and not debug_step_target:
                     # temp/ stays, but an earlier render's record/ must not.
                     keep_render_files(
                         run_paths["run_root"], run_paths["intermediate_base"]

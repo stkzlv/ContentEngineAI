@@ -320,3 +320,19 @@ def test_a_debug_render_replaces_the_kept_files_too() -> None:
     source = inspect.getsource(orchestration)
     debug = source.index("elif debug_mode:")
     assert "keep_render_files(" in source[debug : source.index("elif skipped_run")]
+
+
+@pytest.mark.req("REQ-VID-203")
+def test_a_step_run_leaves_the_kept_files_alone() -> None:
+    """A --step run's temp/ holds one step's files, not the render's."""
+    import inspect
+    import re
+
+    from src.video.producer import orchestration
+
+    source = inspect.getsource(orchestration)
+    calls = [m.start() for m in re.finditer(r"keep_render_files\(", source)]
+    assert len(calls) == 2
+    for call in calls:
+        guard = source.rfind("\n                if ", 0, call)
+        assert "not debug_step_target" in source[guard:call]
