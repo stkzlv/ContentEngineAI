@@ -102,7 +102,7 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 
 - **REQ-CNT-212** `planned #957` Where `script_options.enabled` is on (default off), the script step returns, with a commentary script, three openings, two or three closing questions, a title of at most 50 characters and the beat whose frame is the cover.
 - **REQ-CNT-213** `planned #957` Each opening states the point in its first sentence and opens on neither a date nor a backstory clause, and a closing question is an open question about the subject, never an instruction to comment; each option passes the script lint and the structure estimate, and one that fails is asked for again, then dropped.
-- **REQ-CNT-214** `planned #957` The options are written to a file beside the script; where script review is on, the run stops there and a resumed run voices the options marked, and without review the first option that passed is used and the record names the others.
+- **REQ-CNT-214** `planned #957` The options are written to a file beside the script; when a run stopped after the script step is resumed, it voices the options marked in that file, and a run that goes straight through uses the first option that passed and the record names the others.
 
 ## Script checks
 
@@ -213,7 +213,7 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-086** `shipped` If no candidate from a provider matches the mood, the chain moves to the next provider rather than accept a mismatch.
 - **REQ-CNT-087** `shipped` The audio summary names the terms the chosen track matched.
 - **REQ-CNT-207** `planned #952` `audio_settings.music_library` names a folder whose manifest lists each track's file, mood, licence, attribution and optional gain; if a track's licence is not in `audio_settings.allowed_music_licenses` or its file is missing, the config is refused.
-- **REQ-CNT-208** `planned #952` Where a content kind's narrator identity names the library, the producer takes, within the chosen mood, the track whose last use in the render records is oldest, and a track never used comes first.
+- **REQ-CNT-208** `planned #952` Where a content kind's narrator identity names the library, the producer takes, within the chosen mood, the track whose last use in the render-choices log is oldest, and a track never used comes first.
 - **REQ-CNT-209** `planned #952` A library track's level is set from its measured loudness, so every bed sits the same distance under the voice; a gain in the manifest overrides the measurement.
 - **REQ-CNT-210** `planned #952` A library track's attribution goes to the audio summary and the description as a provider track's does, and `--music-track` takes one library track for a run.
 - **REQ-CNT-211** `planned #952` Where `music_library.mood_from_script` is on (default off), a model picks the mood from the script out of the moods the manifest lists; an answer outside the list falls back to the kind's default mood.

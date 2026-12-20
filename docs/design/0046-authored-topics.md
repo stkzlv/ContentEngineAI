@@ -8,7 +8,7 @@
 
 A topic entry gives a title, a description and search terms. The producer writes the script, asks a model for search phrases, and orders the stock visuals by the profile's strategy, splitting the time between them. Three things have no way in:
 
-- **A reviewed script.** The only route is to run the script step, replace `temp/script.txt` by hand and resume. The fact check may then revise the approved text.
+- **A reviewed script.** The only route is to run the script step, replace `temp/script.txt` by hand and resume. The resumed run skips the script step, so the replaced text is never fact checked, and nothing records that it was supplied.
 - **A picture tied to a sentence.** No visual is pinned to the words it shows, so a number can be on screen seconds before the voice says it, and one chosen clip, a local file or a drawn frame can't be put under one line.
 - **Sources.** A topic's checked facts sit in its description as free text. Nothing ties a number in the script to the source that gives it.
 
@@ -45,6 +45,7 @@ Every model call this design adds follows the same five rules, so a model's answ
 | Fact check of a supplied script (report only) | `script_fact_check.enabled` | the claim list and the topic's sources | the claim counts as `unsupported` |
 | Beat plan from the script | `visual_plan.enabled` | the script's words (REQ-VID-176) | the profile's strategy order |
 | Clip pick from frames | `visual_plan.pick_by_frames` | the candidate ids | next query, then a text card |
+| Chart spec from a data file (design 0047) | `charts.propose_spec` | the file's columns and rows | `bars` over the first numeric column |
 | Script options | `script_options.enabled` | script lint, structure estimate | the option is dropped |
 
 ### Supplied scripts (#948)
@@ -69,7 +70,7 @@ beats:
     file: media/release-note.png
 ```
 
-`at` is a run of words copied from the script. Matching is on normalised words (case, punctuation and apostrophes folded), the way step cards match their narration.
+`at` is a run of words copied from the script. Matching uses the alignment the performed-voice word check uses (REQ-CNT-197): case, punctuation, accents and apostrophes are folded, and a numeral in the transcript matches the number words it stands for, so a beat that starts on "Three years ago" is found where the transcript writes "3 years ago".
 
 **Validation, before any media is fetched.** Every `at` occurs in the script; the beats are in script order; the first beat starts at the first word; each beat has exactly one source; a `file` exists. A plan that fails is refused with the beat's index and the reason. The checks are one pure function, used for supplied and model-written plans alike.
 
@@ -94,7 +95,7 @@ With `visual_plan.pick_by_frames` on, each stock beat's candidates (up to `visua
 
 With `script_options.enabled` on, the script step returns, for a commentary topic, the script with three openings, two or three closing questions, a title of at most 50 characters and the beat whose frame is the cover. Each opening states the point in its first sentence and opens on neither a date nor a backstory clause; a closing question is an open question about the subject, never an instruction to comment.
 
-Code runs each option through the script lint and the structure estimate; one that fails is asked for again, then dropped. The options are written to `temp/script_options.json`. With script review on, the run stops there, the reviewer marks the picks, and the resumed run voices them. Without review, the first option that passed is used and the record names the others. The chosen title and cover beat are written to the metadata, where the publisher reads the post's title and cover frame.
+Code runs each option through the script lint and the structure estimate; one that fails is asked for again, then dropped. The options are written to `temp/script_options.json`. A run stopped after the script step (`--step generate_script`, the script-review procedure) leaves the options for the reviewer to mark, and the resumed run voices the options marked. A run that goes straight through uses the first option that passed, and the record names the others. The chosen title and cover beat are written to the metadata, where the publisher reads the post's title and cover frame.
 
 ### Tests
 
@@ -108,7 +109,7 @@ Code runs each option through the script lint and the structure estimate; one th
 
 - **Beats timed in seconds.** Simple to assemble, but the times change with every voice take. Words don't.
 - **Let the model return the timeline.** The model would place visuals without the word timings and could name words the script lacks. The plan is tied to words, and code times it.
-- **Replace `temp/script.txt` by hand.** It works today and is the route this replaces: the fact check may revise the text, and nothing records that the script was supplied.
+- **Replace `temp/script.txt` by hand.** It works today and is the route this replaces: the replaced text is never fact checked, and nothing records that the script was supplied.
 - **Free-text sources in the description.** They reach the fact check as context but can't be compared with the script's numbers by code.
 
 ## Rollout

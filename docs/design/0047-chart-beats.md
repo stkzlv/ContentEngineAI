@@ -47,12 +47,12 @@ Design 0046 adds beat plans, where each beat is tied to the script's words and h
 - **Drawing.** A chart module draws frames with PIL from a small spec (points, labels, highlight, palette), beside the step-screen drawing and sharing its fonts and safe areas. The chart sits above the caption block. Labels are direct (on the bar or the point), and the palette has at most three colours from the render's style: one for the series, one for the highlight, one for text.
 - **Reveal.** Values are revealed in `x` order across the beat. Where the script under the beat names a value, that value's reveal ends before the word that says it ends, read from the word timings. A count-up finishes before its word. Where no value is named, the reveal is spread evenly and ends at two thirds of the beat.
 - **Number check.** Each number in the script between the beat's `at` and the next beat's `at` is compared with the file's `y` values and the `x` labels. A number the file lacks is reported before voicing, through the same report as unsourced numbers (design 0046), under the same `report` or `stop` setting.
-- **Cover and closing card.** With `cover: true`, the chart's last frame is written as the render's cover frame. The last chart's last frame holds to the end of its beat, so a plan can end on it.
+- **Cover and closing card.** With `cover: true`, the chart's last frame is written as the render's cover frame; it wins over a cover beat chosen from script options (design 0046), since it is the author's explicit choice. The last chart's last frame holds to the end of its beat, so a plan can end on it.
 - **Storage.** The beat's entry in `temp/beat_plan.json` holds the data file's hash, the points drawn and each value's reveal time.
 
 ### Model
 
-Where a beat gives `data` and no `x`, `y` or `form`, and `visual_plan.enabled` is on, a model proposes the form, the columns, a title and the rows to highlight. It sees the beat's line, the file's header and its first rows, never the full file. Code checks the proposal against the file with the loading rules above. A refused proposal falls back to `bars` over the first numeric column, with the topic's title, and the decision file records it. With the switch off, a chart beat without a spec is refused.
+Where a beat gives `data` and no `x`, `y` or `form`, and `charts.propose_spec` is on (its own switch and model key, per the contract in design 0046), a model proposes the form, the columns, a title and the rows to highlight. It sees the beat's line, the file's header and its first rows, never the full file. Code checks the proposal against the file with the loading rules above. A refused proposal falls back to `bars` over the first numeric column, with the topic's title, and the decision file records it. With the switch off, a chart beat without a spec is refused.
 
 ### Tests
 
@@ -70,7 +70,7 @@ Where a beat gives `data` and no `x`, `y` or `form`, and `visual_plan.enabled` i
 
 ## Rollout
 
-A chart is drawn only where a plan names one, so the source needs no switch. The model proposal sits behind `visual_plan.enabled` (design 0046), which ships off.
+A chart is drawn only where a plan names one, so the source needs no switch. The model proposal sits behind `charts.propose_spec`, which ships off.
 
 Depends on #949.
 

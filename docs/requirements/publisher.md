@@ -116,9 +116,9 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-126** `shipped` When `--dry-run` is passed, `cleanup` reports each product it would remove and the disk space each would free, and deletes nothing.
 - **REQ-PUB-127** `shipped` A `cleanup --dry-run` preview checks each platform's status once and does not wait for platforms still publishing.
 - **REQ-PUB-128** `shipped` While cleanup re-checks a platform that is still publishing, the first wait is `cleanup.settle_initial_delay_sec` (default 30) and each later wait doubles, with the total held within `cleanup.settle_timeout_sec`.
-- **REQ-PUB-211** `planned #955` Where `cleanup.keep_record` is on (default off), cleanup copies the files matching `cleanup.record_files` into `<archive_dir>/records/<id>/` before it deletes the directory; the default list is the final video, the metadata, the script, the word timings, the caption timings, the beat plan, the assembly command and the render report.
-- **REQ-PUB-212** `planned #955` `cleanup.record_kinds` limits the kept records to the content kinds it lists, and empty means all; if the copy fails the directory is not deleted, and `cleanup --dry-run` names what would be kept and its size.
-- **REQ-PUB-213** `planned #955` The `records` command lists the kept records, and `records --prune-days N` removes those older than N days.
+- **REQ-PUB-211** `planned #955` Where `cleanup.keep_record` is on (default off), cleanup copies the files matching `cleanup.record_files` into `<archive_dir>/records/<id>/` before it deletes the directory; the default list is the final video, the metadata, the script, the cover record, the word timings, the caption timings, the assembly command, and the beat plan, the model decisions and the render report where the render has them.
+- **REQ-PUB-212** `planned #955` `cleanup.record_kinds` limits the kept records to the content kinds it lists, and empty means all; if the copy fails or the record lacks the final video, the directory is not deleted, and `cleanup --dry-run` names what would be kept and its size.
+- **REQ-PUB-213** `planned #955` The `records` command lists the kept records, and `records --prune-days N` removes those older than N days, refusing to run without `--confirm` unless `--dry-run` is passed.
 
 ## Upload store retention
 

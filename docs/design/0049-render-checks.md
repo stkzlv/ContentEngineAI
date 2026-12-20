@@ -37,13 +37,13 @@ Each of these can be measured from the file with FFmpeg filters and the transcri
 | `black` | `blackdetect` | Any black stretch of 0.5 s or more, with its start and length |
 | `freeze` | `freezedetect` | A frozen stretch longer than `max_freeze_sec`, outside planned holds |
 | `faststart` | the position of the `moov` atom | The index is after the media data |
-| `caption_overlap` | the caption timings file | Two caption groups on screen at once |
+| `caption_overlap` | the caption timings as burned | Two caption groups on screen at once |
 | `words` | the final mix transcribed, against the script | A changed or missing word, with its time |
 | `length` | the container duration | Outside the content kind's target length |
 
 - **Planned holds.** A still image, a text card and a chart's held frame freeze on purpose. The step reads their times from the stored timeline (`temp/beat_plan.json` where a plan exists, the assembly's input list otherwise) and ignores freezes inside them.
 - **Corrections.** With `render_checks.correct` on, a loudness finding is corrected by a gain change with the video stream copied, and the file is measured again; the report holds both values. A file without the index first is remuxed. Neither re-encodes video.
-- **Caption overlap.** The check reads the timings before the burn. With `render_checks.fix_caption_overlap` on, the boundary between two overlapping groups is moved to the next group's start, the rule the pycaps path already applies, so the fix covers the other caption engines too.
+- **Caption overlap.** The check reads the timings as burned: on the pycaps path, the segments after the engine's own separation (REQ-VID-171), not the smoother's output before it. The fix belongs to the caption step, not to this step, which re-renders nothing: with `render_checks.fix_caption_overlap` on, the caption step applies the REQ-VID-171 rule, its minimum on-screen times included, to every caption engine before the burn.
 - **Words.** The final mix is transcribed with the model the caption step uses and compared with the script by the comparison the performed-voice word check uses, so numerals written for spelled-out numbers and segment edges are not findings.
 - **Failing.** `render_checks.fail_on` lists the checks whose `fail` ends the run with an error (default: none). Every other finding is logged and reported, and the run continues.
 
