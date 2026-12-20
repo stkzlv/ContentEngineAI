@@ -44,7 +44,7 @@ Remove the switch when: never; the two backends bill and limit differently, and 
 
 ## As built
 
-As designed. The location must be written as Vertex AI names it (lowercase letters, digits and hyphens), so a typo fails at config load rather than at the first request.
+As designed. The location must be lowercase letters, digits and hyphens, so wrong case, a space or a slash fails at config load; a misspelled region name still fails at the first request. Only `global` was run live.
 
 A real voiceover step through the `vertex` backend on a 3.8 profile at `global`: the joined take was a 24 kHz mono WAV (a single probe request had replied `audio/wav`), the transcript matched the script word for word with no style read aloud, and the log named the backend. The tag and normalisation probes in `tools/` still call the API-key endpoint only (#945).
 
