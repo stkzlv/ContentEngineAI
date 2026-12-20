@@ -117,6 +117,7 @@ from src.video.vocal_events import (
     leading_trim_sec,
     read_windows,
     shift_windows,
+    silence_trim_filter,
     write_windows,
 )
 
@@ -1891,11 +1892,9 @@ async def step_create_voiceover(ctx: PipelineContext):
                 # Build silenceremove filter with config settings
                 threshold_db = audio_proc.silence_threshold_db
                 min_duration = audio_proc.silence_min_duration_sec
-                start_stage = (
-                    f"silenceremove=start_periods=1:start_threshold={threshold_db}dB"
-                    f":start_duration={min_duration}"
+                start_stage, silence_filter = silence_trim_filter(
+                    threshold_db, min_duration
                 )
-                silence_filter = f"{start_stage},areverse,{start_stage},areverse"
                 # What the start stage cuts moves every event window earlier.
                 lead_sec = (
                     leading_trim_sec(ffmpeg_path, vo_path, start_stage)

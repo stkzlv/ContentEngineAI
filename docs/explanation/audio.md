@@ -141,4 +141,4 @@ Rules that hold for any effect source, whichever is used:
 
 ## Trimming is not a level
 
-`silence_min_duration_sec` in `config/ai_services.yaml` (`audio_processing`, default 0.1) trims silence from the voiceover; it does not set a level. Larger values trim more, not less, and eat short trailing words. [The audio module notes](../notes/audio.md) explain why; keep it at 0.1 seconds or below.
+`silence_min_duration_sec` in `config/ai_services.yaml` (`audio_processing`, default 0) is the trim's confirmation window; it does not set a level. Audio inside the window is discarded at both ends, so any value above 0 cuts speech. [The audio module notes](../notes/audio.md) explain why; leave it at 0.

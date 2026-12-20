@@ -523,10 +523,11 @@ class AudioProcessingSettings(BaseModel):
         "Range: -60 (very sensitive) to -20 (only very quiet silence).",
     )
     silence_min_duration_sec: float = Field(
-        0.1,
+        default=0.0,
+        ge=0,
         description="ffmpeg silenceremove start_duration: the continuous "
         "non-silence window the filter must detect before it stops trimming. "
-        "Audio during this window is DISCARDED, not kept, so larger values "
-        "trim MORE aggressively. Keep at or below 0.1s so short trailing "
-        "words (e.g. 'tips', 'tech') aren't eaten by the confirmation window.",
+        "Audio during this window is DISCARDED, not kept, at both ends of the "
+        "voiceover, so any value above 0 cuts that much speech. 0 trims "
+        "silence only.",
     )

@@ -57,6 +57,20 @@ def event_windows(
     return windows
 
 
+def silence_trim_filter(threshold_db: float, window_sec: float) -> tuple[str, str]:
+    """The voiceover trim's first stage and its whole chain (REQ-CNT-143).
+
+    `window_sec` is ffmpeg `silenceremove`'s `start_duration`: the sound
+    inside it is discarded, so anything above 0 cuts that much speech at
+    each end. The chain runs the stage at the start, then reversed at the end.
+    """
+    stage = (
+        f"silenceremove=start_periods=1:start_threshold={threshold_db}dB"
+        f":start_duration={window_sec}"
+    )
+    return stage, f"{stage},areverse,{stage},areverse"
+
+
 def leading_trim_sec(ffmpeg_path: str, wav_path: Path, start_stage: str) -> float:
     """Seconds the trim's first `silenceremove` stage cuts from the start.
 
