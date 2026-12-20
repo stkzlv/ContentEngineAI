@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.286.1] - 2026-12-20
+
+### Fixed
+
+- The performed voice's word check finds a changed word beside a number, including one at the start of the next segment, while still ignoring the numerals the transcript writes for spelled-out numbers.
+
 ## [0.286.0] - 2026-12-20
 
 ### Added

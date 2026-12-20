@@ -396,9 +396,9 @@ def trim_edge_events(plan: DeliveryPlan, sentences: list[str]) -> int:
 def changed_words(expected: str, heard: list[str]) -> list[str]:
     """The script words a transcript of the voice replaced or dropped
     (REQ-CNT-197). Words the voice added (a laugh heard as "ha") don't
-    count, nor a span where either side holds a number (the transcript
-    writes numerals the script spells out), nor the same letters split
-    differently ("Wi-Fi" heard as "WiFi").
+    count, nor the number in a span that holds one (the transcript writes
+    numerals the script spells out; a slip outside the numbers counts),
+    nor the same letters split differently ("Wi-Fi" heard as "WiFi").
     """
     want = _check_words(expected)
     return [want[i] for i in _changed_at(want, _check_words(" ".join(heard)))]
@@ -415,12 +415,73 @@ def _changed_at(want: list[str], got: list[str]) -> list[int]:
             continue
         span = " ".join(want[a0:a1] + got[b0:b1])
         if _NUMBER_SPAN.search(span):
+            changed += _peeled_from_number_span(want, a0, a1, got[b0:b1])
             continue
         # The same letters split differently: "wi fi" heard as "wifi".
         if "".join(want[a0:a1]) == "".join(got[b0:b1]):
             continue
         changed += range(a0, a1)
     return changed
+
+
+_JOIN_LIMIT = 3
+
+
+def _numeric(word: str) -> bool:
+    """A word a numeral may stand in for, or a numeral ("80s", "1st")."""
+    return bool(_NUMBER_SPAN.fullmatch(word) or re.search(r"\d", word))
+
+
+def _peeled_from_number_span(
+    want: list[str], a0: int, a1: int, got: list[str]
+) -> list[int]:
+    """The changed positions at the ends of a span that holds a number
+    (REQ-CNT-197): words are compared pairwise from each end, inwards, until one
+    side is numeric, and the middle, which holds the number, is exempt.
+    A slip beside a number, even in the next segment, is still found.
+    """
+    changed: list[int] = []
+    b0, b1 = 0, len(got)
+    for from_end in (True, False):
+        while a0 < a1 and b0 < b1:
+            w = want[a1 - 1] if from_end else want[a0]
+            g = got[b1 - 1] if from_end else got[b0]
+            if _numeric(w) or _numeric(g):
+                break
+            taken = _joined_match(want, a0, a1, got, b0, b1, from_end)
+            if taken is None:
+                changed.append(a1 - 1 if from_end else a0)
+                taken = (1, 1)
+            if from_end:
+                a1, b1 = a1 - taken[0], b1 - taken[1]
+            else:
+                a0, b0 = a0 + taken[0], b0 + taken[1]
+    return sorted(changed)
+
+
+def _joined_match(
+    want: list[str],
+    a0: int,
+    a1: int,
+    got: list[str],
+    b0: int,
+    b1: int,
+    from_end: bool,
+) -> tuple[int, int] | None:
+    """How many words of each side match at this end when the same letters
+    are split differently ("wi fi" heard as "wifi"), or None.
+    """
+    for n_want in range(1, min(_JOIN_LIMIT, a1 - a0) + 1):
+        for n_got in range(1, min(_JOIN_LIMIT, b1 - b0) + 1):
+            if n_want > 1 and n_got > 1:
+                continue
+            w = want[a1 - n_want : a1] if from_end else want[a0 : a0 + n_want]
+            g = got[b1 - n_got : b1] if from_end else got[b0 : b0 + n_got]
+            if any(_numeric(x) for x in w + g):
+                continue
+            if "".join(w) == "".join(g):
+                return n_want, n_got
+    return None
 
 
 _CHECK_WORD = re.compile(r"[a-z0-9]+")

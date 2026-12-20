@@ -776,10 +776,6 @@ class TestWordCheckEdges:
         ]
         assert segment_changes(segments, [1.2, 0.9], words) == {0: ["sorting"]}
 
-    @pytest.mark.xfail(
-        reason="#942: a number span crossing a segment edge hides the slip",
-        strict=True,
-    )
     def test_a_slip_beside_a_neighbours_number_is_found(self):
         from src.video.delivery_plan import segment_changes
 
@@ -793,6 +789,67 @@ class TestWordCheckEdges:
             for i, w in enumerate(heard)
         ]
         assert segment_changes(segments, [1.0, 1.0], words) == {1: ["sorting"]}
+
+    def test_a_slip_before_a_number_is_found(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [
+            DeliverySegment(text="Files are slow."),
+            DeliverySegment(text="Forty thousand of them."),
+        ]
+        heard = "Files are snow. 40,000 of them.".split()
+        words = [
+            {"word": w, "start_time": i * 0.3, "end_time": i * 0.3 + 0.2}
+            for i, w in enumerate(heard)
+        ]
+        assert segment_changes(segments, [1.0, 1.0], words) == {0: ["slow"]}
+
+    @pytest.mark.xfail(reason="#947: a slip between two numbers", strict=True)
+    def test_a_slip_between_two_numbers_is_found(self):
+        from src.video.delivery_plan import changed_words
+
+        heard = "Between 10 in 20 units.".split()
+        assert changed_words("Between ten and twenty units.", heard) == ["and"]
+
+    @pytest.mark.parametrize(
+        ("script", "heard"),
+        [
+            ("Back in the eighties it sold.", "Back in the 80s it sold."),
+            ("We sold thousands of them.", "We sold 1000s of them."),
+            ("Buy a dozen eggs.", "Buy 12 eggs."),
+            ("The first one wins.", "The 1st one wins."),
+            ("Came in second place.", "Came in 2nd place."),
+            ("Turn on Wi-Fi six now.", "Turn on WiFi 6 now."),
+            ("Six Wi-Fi plugs.", "6 WiFi plugs."),
+            ("It holds forty thousand.", "It holds 40,000."),
+            ("From two to three days.", "From 2-3 days."),
+            ("It made two hundred and fifty six.", "It made 256."),
+            ("It made one hundred and five.", "It made 100 and 5."),
+            (
+                "It holds a hundred and twenty in one and a thousand in the other.",
+                "It holds 120 in 1 and 1,000 in the other.",
+            ),
+        ],
+    )
+    def test_numerals_for_number_words_are_not_changes(self, script, heard):
+        from src.video.delivery_plan import changed_words
+
+        assert changed_words(script, heard.split()) == []
+
+    @pytest.mark.parametrize(
+        ("script", "heard", "changed"),
+        [
+            ("The first one wins.", "The fist one wins.", ["first"]),
+            ("Came in second place.", "Came in seconds place.", ["second"]),
+            ("Ten files, sorting slow.", "10 files, shorting slow.", ["sorting"]),
+            ("Sorting ten files.", "Shorting 10 files.", ["sorting"]),
+            ("Ten big files.", "10 bag files.", ["big"]),
+        ],
+    )
+    def test_a_slip_beside_a_number_is_still_found(self, script, heard, changed):
+        from src.video.delivery_plan import changed_words
+
+        assert changed_words(script, heard.split()) == changed
 
     def test_spelling_variants_are_not_changes(self):
         from src.video.delivery_plan import changed_words
