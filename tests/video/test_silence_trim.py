@@ -12,7 +12,10 @@ from src.video.config import load_video_config_modular
 from src.video.config.audio_models import AudioProcessingSettings
 from src.video.vocal_events import silence_trim_filter
 
-pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+pytestmark = [
+    pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg"),
+    pytest.mark.req("REQ-CNT-143"),
+]
 
 
 def _duration(path: Path) -> float:
