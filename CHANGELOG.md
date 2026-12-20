@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.286.2] - 2026-12-20
+
+### Documentation
+
+- Design docs 0046 to 0050, their planned requirements and roadmap items H.11 to H.21 specify authored topics: supplied scripts, beat plans tied to the script's words, chart beats from a data file, a music library, checks on the finished render, render records kept through cleanup, a readout by kind and retention notes.
+- The requirement that cleanup confirms each post's status is marked partial: a locally scheduled post passes without a call to the provider.
+
 ## [0.286.1] - 2026-12-20
 
 ### Fixed

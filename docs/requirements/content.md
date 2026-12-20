@@ -98,6 +98,12 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-188** `shipped` Where a narrator identity lists `running_bits`, the script prompt offers one bit's hint, the one used longest ago, only while `running_bit_cap` allows (`per_batch` uses since the producer or batch process started, `min_gap` products of the kind, by each product's latest render, since the last use), and the render-choices row stores the id of a bit whose `cues` the drafted script contains, checked before the fact check can revise it.
   - Why: a running bit builds recognition until it wears out; the cap keeps it occasional.
 
+## Script options
+
+- **REQ-CNT-212** `planned #957` Where `script_options.enabled` is on (default off), the script step returns, with a commentary script, three openings, two or three closing questions, a title of at most 50 characters and the beat whose frame is the cover.
+- **REQ-CNT-213** `planned #957` Each opening states the point in its first sentence and opens on neither a date nor a backstory clause, and a closing question is an open question about the subject, never an instruction to comment; each option passes the script lint and the structure estimate, and one that fails is asked for again, then dropped.
+- **REQ-CNT-214** `planned #957` The options are written to a file beside the script; where script review is on, the run stops there and a resumed run voices the options marked, and without review the first option that passed is used and the record names the others.
+
 ## Script checks
 
 - **REQ-CNT-048** `shipped` If a generated script does not end with terminal punctuation, the producer treats it as truncated and retries.
@@ -122,6 +128,9 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
   - Why: no study tests a second-by-second shape for short video, so the targets are judged on the channel's own retention, variant against variant.
 - **REQ-CNT-199** `shipped` Where `script_structure.<kind>.enabled` is on and `turn_by_sentence` is set (unset by default), the producer compares the position of the labelled turn sentence, counted from the opening line as 1, with that target, logs a turn that falls later as a miss, and records the position, the target and the miss in the render-choices row beside the seconds targets; a variant may set its own position, and the position is recorded with no target set.
   - Why: a seconds target moves with the speaking rate; the sentence position is what a script controls.
+- **REQ-CNT-203** `planned #948` A supplied script (REQ-VID-172) goes through the script lint and the fact check in report mode: the findings are written beside the render and the text is never revised; where `script_fact_check.supplied_script_action` is `stop` (default `report`), an unsupported claim stops the run before the voice call.
+- **REQ-CNT-204** `planned #953` Where a topic carries `sources` (REQ-VID-198), every number and date in the script is looked up in the sources' `values`, with spelled-out numbers read as numerals; one with no match is reported before voicing, and where `topics.unsourced_numbers` is `stop` (default `report`) it stops the run.
+- **REQ-CNT-205** `planned #953` Where a topic carries `sources`, the fact check takes them as its evidence and marks each claim `supported`, `overstated` or `unsupported` with the source it used, proposing for an overstated claim the most cautious wording the source supports; a mark outside the three counts as `unsupported`.
 
 ## Voice profiles
 
@@ -203,6 +212,11 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-085** `shipped` A query term matches any word it begins ("chill" matches "chillout"), and a provider that drew its own query is judged against that query.
 - **REQ-CNT-086** `shipped` If no candidate from a provider matches the mood, the chain moves to the next provider rather than accept a mismatch.
 - **REQ-CNT-087** `shipped` The audio summary names the terms the chosen track matched.
+- **REQ-CNT-207** `planned #952` `audio_settings.music_library` names a folder whose manifest lists each track's file, mood, licence, attribution and optional gain; if a track's licence is not in `audio_settings.allowed_music_licenses` or its file is missing, the config is refused.
+- **REQ-CNT-208** `planned #952` Where a content kind's narrator identity names the library, the producer takes, within the chosen mood, the track whose last use in the render records is oldest, and a track never used comes first.
+- **REQ-CNT-209** `planned #952` A library track's level is set from its measured loudness, so every bed sits the same distance under the voice; a gain in the manifest overrides the measurement.
+- **REQ-CNT-210** `planned #952` A library track's attribution goes to the audio summary and the description as a provider track's does, and `--music-track` takes one library track for a run.
+- **REQ-CNT-211** `planned #952` Where `music_library.mood_from_script` is on (default off), a model picks the mood from the script out of the moods the manifest lists; an answer outside the list falls back to the kind's default mood.
 
 ## Jamendo
 
@@ -247,6 +261,7 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-145** `shipped` A topic render's description prompts ask for a description that leads with the symptom, and in optimized metadata mode the YouTube prompt asks for the symptom in the first sentence.
 - **REQ-CNT-149** `shipped` Where `description_settings.short_product_titles` is on, a product video's title is built from its hook headline, so the two make the same promise.
 - **REQ-CNT-150** `shipped` A product video's YouTube description carries no destination URL. With `youtube_profile_pointer` on, its call to action points at the profile link; with it off (bundled off), the description ends on no bio-link line (one that was nothing but the pointer becomes the YouTube title, when there is one) and no metadata or caption prompt, nor the default script prompt, asks for or shows a bio link.
+- **REQ-CNT-206** `planned #953` Where a topic carries `sources`, the description ends with a sources line built from each source's name and host, within each platform's length limit.
 
 ## Content pillars
 

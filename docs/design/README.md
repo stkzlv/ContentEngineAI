@@ -104,3 +104,8 @@ The evidence was gathered in September 2026. The tutorial designs draw on [the t
 | [0043](0043-slots-per-content-kind.md) | Slots per content kind | #897 | Implemented |
 | [0044](0044-engagement-through-the-provider-inbox.md) | Engagement through the provider inbox | #926 | Implemented |
 | [0045](0045-gemini-voices-through-vertex-ai.md) | Gemini voices through Vertex AI | #935 | Held |
+| [0046](0046-authored-topics.md) | Authored topics: supplied scripts, beat plans and sources | #960 | Accepted |
+| [0047](0047-chart-beats.md) | Chart beats drawn from a data file | #951 | Accepted |
+| [0048](0048-music-library.md) | A music library with moods and rotation | #952 | Accepted |
+| [0049](0049-render-checks.md) | Checks on the finished render | #954 | Accepted |
+| [0050](0050-render-records-and-reports.md) | Render records, a readout by kind and retention notes | #955 | Accepted |

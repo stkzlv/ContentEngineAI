@@ -105,7 +105,8 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-049** `shipped` When `--no-cleanup` is passed, the publisher skips cleanup for that run.
 - **REQ-PUB-050** `shipped` The `cleanup --all` command refuses to run without `--confirm`, unless `--dry-run` is passed.
 - **REQ-PUB-051** `shipped` The `cleanup --platform` option limits the platforms whose publication cleanup checks.
-- **REQ-PUB-052** `shipped` Where `cleanup.verify_before_delete` is on (default on), cleanup confirms each post's status before deleting, and a post that is published or scheduled counts as successful.
+- **REQ-PUB-052** `partial` Where `cleanup.verify_before_delete` is on (default on), cleanup confirms each post's status before deleting, and a post that is published or scheduled counts as successful.
+  - Gap: a post whose local record says `scheduled` counts as successful without a call to the provider, so a scheduled post the provider no longer holds passes. #959
 - **REQ-PUB-053** `shipped` Where `cleanup.require_all_platforms` is on (default on), cleanup deletes a product only when every target platform succeeded.
 - **REQ-PUB-054** `shipped` While a platform reports that it is still publishing, cleanup re-checks it until every platform is final or `cleanup.settle_timeout_sec` (default 300) runs out.
 - **REQ-PUB-055** `shipped` Where `cleanup.keep_published_days` is above 0, cleanup waits that many days after publication before deleting.
@@ -115,6 +116,9 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-126** `shipped` When `--dry-run` is passed, `cleanup` reports each product it would remove and the disk space each would free, and deletes nothing.
 - **REQ-PUB-127** `shipped` A `cleanup --dry-run` preview checks each platform's status once and does not wait for platforms still publishing.
 - **REQ-PUB-128** `shipped` While cleanup re-checks a platform that is still publishing, the first wait is `cleanup.settle_initial_delay_sec` (default 30) and each later wait doubles, with the total held within `cleanup.settle_timeout_sec`.
+- **REQ-PUB-211** `planned #955` Where `cleanup.keep_record` is on (default off), cleanup copies the files matching `cleanup.record_files` into `<archive_dir>/records/<id>/` before it deletes the directory; the default list is the final video, the metadata, the script, the word timings, the caption timings, the beat plan, the assembly command and the render report.
+- **REQ-PUB-212** `planned #955` `cleanup.record_kinds` limits the kept records to the content kinds it lists, and empty means all; if the copy fails the directory is not deleted, and `cleanup --dry-run` names what would be kept and its size.
+- **REQ-PUB-213** `planned #955` The `records` command lists the kept records, and `records --prune-days N` removes those older than N days.
 
 ## Upload store retention
 
@@ -205,6 +209,12 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-165** `shipped` The `audience` command prints, for a `--since`/`--until` range and without contacting the provider, net follows per 1,000 views per platform and summed, shares plus saves and comments per 1,000 views, the median YouTube average view percentage, and Instagram profile views per 1,000 views, which is unknown unless every day of the range is stored; a rate with a missing input is unknown, except that the summed shares plus saves rate counts only the platforms that report either, over those platforms' views, and names them when it leaves one out.
 - **REQ-PUB-167** `shipped` The `comments` command lists the recent comments on a published record's post on YouTube and Instagram, each with its id, author handle and text, leaving out the account's own comments; a TikTok leg is reported as skipped, since its API exposes no comments, and a record with no post in the publish history is refused.
 
+## Readout by kind
+
+- **REQ-PUB-214** `planned #956` The `readout --since DATE [--until DATE] [--format table|csv|md]` command prints one row per post with its date, title, content kind, length, views per platform, likes, comments, shares and saves per 1,000 views, and the YouTube average percentage viewed, and makes no API call.
+- **REQ-PUB-215** `planned #956` A row's title, kind and length come from the publish history, the registry and the render record, so the row survives cleanup; a figure that was never stored is shown as unknown, and a post with no entry in the history is listed under its post id.
+- **REQ-PUB-216** `planned #956` The readout ends with the median of each rate per content kind and per week, with the number of posts behind each, and `--tags FILE` adds a label per record and groups the summary by it.
+
 ## Inbox
 
 - **REQ-PUB-182** `shipped` The `inbox changes` command prints, per connected platform and without a browser, the comment total and the number of posts with comments from the provider's comment listing, and for Instagram and TikTok the conversation count, the unread messages and the newest message time from its conversation listing.
@@ -280,3 +290,4 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
   - Why: the provider sets custom thumbnails on regular videos only, and a Shorts thumbnail is not shown in the Shorts feed.
 - **REQ-PUB-158** `shipped` Every publish path (`single`, `schedule`, `schedule --immediate` and the batch), in both metadata modes, sets the cover the same way.
 - **REQ-PUB-159** `shipped` If a video has no cover record, or its cover image is missing or fails to upload, the publisher publishes the post without a cover and logs a warning naming the video.
+- **REQ-PUB-210** `planned #957` Where a render chose a title and a cover beat from script options (REQ-CNT-212), the publisher takes them for the post's title and cover frame.

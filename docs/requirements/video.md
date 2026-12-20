@@ -236,6 +236,49 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-164** `held` Where the checklist graphic is on, at the step a topic's step list names a common mistake at, the tutorial shows the mistake and what to do instead as two lines ("Don't" and "Do"), each at most eight words, after that step's card, or in place of it when the step is too short for both, and a mistake without both short lines, or with a line wider than the frame, gets no checklist.
   - On when: `video_settings.graphics.checklist` is set after a look at a sample tutorial render with it on. It draws only where step cards do, so not on a render that draws step screens.
 
+## Supplied scripts, beat plans and sources
+
+- **REQ-VID-172** `planned #948` Where a topic entry carries `script` (inline text) or `script_file` (a path), or the producer runs with `--script-file` beside `--topic`, the script step takes that text word for word and calls no script model, and the delivery plan, captions, hook headline and description follow it.
+- **REQ-VID-173** `planned #948` If a topic sets both `script` and `script_file`, or the file is missing or empty, the run fails before any model or voice call.
+- **REQ-VID-174** `planned #948` The render record says that the script was supplied.
+- **REQ-VID-175** `planned #949` A topic entry can carry `beats`, a list in script order where each beat has `at` (a run of words copied from the script, where the beat starts) and exactly one source: `stock` (a search phrase), `file` (a local video or image), `card` (a line of text) or `chart` (REQ-VID-184).
+- **REQ-VID-176** `planned #949` If a beat's `at` is absent from the script, the beats are out of script order, the first beat does not start at the first word, a beat has no source or more than one, or a `file` is missing, the plan is refused before any media is fetched, with the beat named.
+- **REQ-VID-177** `planned #949` When the voiceover is transcribed, each beat starts at the first word of its `at` in the word timings and holds until the next beat starts; a beat whose words are not found shares its neighbours' time, and the render record names it.
+- **REQ-VID-178** `planned #949` A beat shorter than the minimum segment length is merged into the one before it.
+- **REQ-VID-179** `planned #949` The render stores the beat plan with each beat's resolved start, length and media file; a topic without `beats` renders in the profile's strategy order.
+- **REQ-VID-180** `planned #950` Where `visual_plan.enabled` is on (default off) and a topic carries no `beats`, a model writes the beat plan from the script as JSON; the plan passes the checks of REQ-VID-176, a refused plan is asked for again up to `visual_plan.attempts` times, and after that the render uses the strategy order and records why.
+- **REQ-VID-181** `planned #950` In a model-written plan, a beat that shows a number or a name starts no earlier than the word that says it.
+- **REQ-VID-182** `planned #950` Where `visual_plan.pick_by_frames` is on (default off), a vision model picks each stock beat's clip from up to `visual_plan.candidates` candidates, shown as three frames each (start, middle, end), or picks none; a pick outside the candidates counts as none, a beat with no accepted candidate takes its next query and then a text card of its line, and a clip used in a recent render is not offered.
+- **REQ-VID-183** `planned #950` The render stores each model decision on its visuals: the plan, each beat's candidates, scores and pick, the attempts, and any fallback taken.
+- **REQ-VID-198** `planned #953` A topic entry can carry `sources`, each with `name`, `url` and optional `values` (the exact figures, dates and quotes taken from it), and the render stores them.
+
+## Chart beats
+
+- **REQ-VID-184** `planned #951` A `chart` beat names `data` (a CSV path), `x` and `y` columns, a `form` (`bars`, `line` or `count`), a `title` and optional `highlight` rows, and is drawn in the render's frame size and fonts above the caption block, with direct labels and at most three colours.
+- **REQ-VID-185** `planned #951` Every number a chart shows is read from its data file; if the file or a named column is missing, a `y` value is not a number, or a `highlight` row is absent from the file, the plan is refused before any voice call.
+- **REQ-VID-186** `planned #951` A chart's values are revealed in order, a value the script names is on screen before the word that says it ends, and a count-up finishes before its word.
+- **REQ-VID-187** `planned #951` Each number in the script under a chart beat is compared with the beat's data file, and a number the file lacks is reported before voicing.
+- **REQ-VID-188** `planned #951` Where a chart beat gives `data` and no chart spec and `visual_plan.enabled` is on, a model proposes the form, the columns, the title and the rows to highlight from the beat's line and the file's header and first rows; a proposal the file contradicts falls back to `bars` over the first numeric column.
+- **REQ-VID-189** `planned #951` Where a chart beat sets `cover`, its last frame is the render's cover frame, and the last chart's last frame holds to the end of its beat.
+
+## Render checks
+
+- **REQ-VID-190** `planned #954` Where `render_checks.enabled` is on (default on), a `check_render` step after the captions are burned measures the finished file and writes each check's measured value and result to a report stored with the render.
+- **REQ-VID-191** `planned #954` If the file's integrated loudness is outside the mix target by more than `render_checks.loudness_tolerance_lu` and `render_checks.correct` is on (default on), the audio gain is corrected with the video stream copied and the file is measured again; the report holds both measurements.
+- **REQ-VID-192** `planned #954` Black stretches, and frozen stretches longer than `render_checks.max_freeze_sec` outside planned holds (a still image, a text card, a chart's held frame), are reported with their times.
+- **REQ-VID-193** `planned #954` If the finished file is not laid out for streaming (index first) and `render_checks.correct` is on, the step remuxes it without re-encoding.
+- **REQ-VID-194** `planned #954` Caption groups that overlap in time are reported; where `render_checks.fix_caption_overlap` is on (default off), the boundary is moved before the burn, for every caption engine.
+- **REQ-VID-195** `planned #954` The final mix is transcribed and compared with the script, and a changed or missing word is reported with its time; a length outside the content kind's target is reported.
+- **REQ-VID-196** `planned #954` A check listed in `render_checks.fail_on` (default empty) fails the run when it does not pass; every other finding is reported and the run continues.
+- **REQ-VID-197** `planned #954` Where `render_checks.frame_review` is on (default off), a vision model looks at a contact sheet of evenly spaced frames and returns findings from a fixed list (text cut off, a caption over a title, a clip that contradicts its line, an empty frame); a finding outside the list is dropped, and the findings are reported and never fail the run.
+
+## Render records and retention notes
+
+- **REQ-VID-199** `planned #955` If a published record's directory is gone, `--corrects` and `--reply-record` read its kept record (REQ-PUB-211).
+- **REQ-VID-200** `planned #958` The `retention-notes <record>` command takes drop times in seconds (`--drops`) or a platform export of time and share watched (`--curve`, from which the steepest drops are taken) and names, for each drop, the sentence, the word and the beat with its source, read from the record's directory or its kept record.
+- **REQ-VID-201** `planned #958` For each drop a model picks one cause from a fixed list (the opening, backstory before the point, a list of facts, a slow line, a visual held too long, a visual off its line, the ending) with one sentence of reasoning; a cause outside the list is stored as unknown, and without a model key the command stores no cause.
+- **REQ-VID-202** `planned #958` The notes are stored with the record and printed as a table, and `retention-notes --summary` counts the stored causes by content kind.
+
 ## Media validation
 
 - **REQ-VID-125** `shipped` The scraper checks each product's media against the producer profile's requirements.
