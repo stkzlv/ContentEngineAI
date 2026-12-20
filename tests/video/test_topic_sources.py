@@ -83,6 +83,28 @@ class TestNumbers:
     def test_an_identifier_holds_no_number(self):
         assert _values("Model B0TEST0001 ships") == []
 
+    def test_a_short_scale_letter_scales_the_number(self):
+        assert [v for _, v in _values("$1.2B, 1.5M views, 5k users")] == [
+            Decimal("1.2E9"),
+            Decimal("1.5E6"),
+            Decimal(5000),
+        ]
+
+    def test_a_unit_letter_is_no_scale(self):
+        assert [v for _, v in _values("5m away, a 5MB file")] == [5, 5]
+
+    def test_a_or_an_before_a_scale_word_is_one(self):
+        assert _values("a million users and a thousand and one nights") == [
+            ("a million", Decimal(1000000)),
+            ("a thousand and one", Decimal(1001)),
+        ]
+
+    def test_a_range_is_two_numbers(self):
+        assert [v for _, v in _values("between five and ten percent")] == [5, 10]
+
+    def test_a_year_in_words_is_two_numbers_not_their_sum(self):
+        assert [v for _, v in _values("nineteen eighty-four")] == [19, 84]
+
 
 @pytest.mark.req("REQ-CNT-204")
 class TestUnsourced:
@@ -113,6 +135,14 @@ class TestParse:
             "url": GARDEN["url"],
             "values": ["3", "a b"],
         }
+
+    def test_an_unquoted_yaml_date_is_kept_as_written(self):
+        import yaml
+
+        (entry,) = yaml.safe_load(
+            "- {name: N, url: 'https://e.org', values: [2024-05-03]}"
+        )
+        assert parse_sources([entry])[0]["values"] == ["2024-05-03"]
 
     def test_values_are_optional(self):
         (source,) = parse_sources([{"name": "N", "url": "https://example.org"}])
@@ -180,6 +210,17 @@ class TestTheLine:
             "(weather.example.com)"
         )
 
+    def test_a_name_that_holds_its_host_names_it_once(self):
+        source = {"name": "Survey (example.org)", "url": "https://example.org/a"}
+        assert sources_line([source]) == "Sources: Survey (example.org)"
+
+    def test_the_same_source_twice_is_named_once(self):
+        tables = [
+            {"name": "Labour Office", "url": "https://example.gov/a"},
+            {"name": "Labour Office", "url": "https://www.example.gov/b"},
+        ]
+        assert sources_line(tables) == "Sources: Labour Office (example.gov)"
+
     def test_a_name_that_is_its_host_is_named_once(self):
         source = {"name": "example.org", "url": "https://www.example.org/a"}
         assert sources_line([source]) == "Sources: example.org"
@@ -188,7 +229,9 @@ class TestTheLine:
         assert sources_line([]) == ""
 
 
-def _ctx(tmp_path: Path, sources: list | None, action: str = "report") -> Any:
+def _ctx(
+    tmp_path: Path, sources: list | None, action: str = "report", line: bool = True
+) -> Any:
     root = tmp_path / "topic-garden"
     root.mkdir()
     return SimpleNamespace(
@@ -197,7 +240,10 @@ def _ctx(tmp_path: Path, sources: list | None, action: str = "report") -> Any:
         config=SimpleNamespace(
             topic_sources=SimpleNamespace(unsourced_numbers=action),
             description_settings=SimpleNamespace(
-                enabled=True, music_credit=True, target_platforms=[]
+                enabled=True,
+                music_credit=True,
+                sources_line=line,
+                target_platforms=[],
             ),
         ),
         run_paths={
@@ -271,6 +317,14 @@ class TestTheDescriptionStep:
         self._run(ctx)
         for record in _records(ctx).values():
             assert record["sources_line"] == sources_line([GARDEN, WEATHER])
+
+    def test_the_switch_turns_the_line_off(self, tmp_path):
+        ctx = _ctx(tmp_path, [GARDEN, WEATHER], line=False)
+        ctx.performance = SimpleNamespace(measure_step=_no_measure)
+        self._seed(ctx)
+        self._run(ctx)
+        for record in _records(ctx).values():
+            assert "sources_line" not in record
 
     def test_a_topic_without_sources_clears_the_last_line(self, tmp_path):
         ctx = _ctx(tmp_path, None)

@@ -83,7 +83,7 @@ A topic render works from a subject rather than a listing, with a profile that s
        values: ["3 weeks", "40%"]
    ```
 
-   Every number in the script, spelled-out ones included, is looked up in the `values` before voicing; one no source gives is logged, or ends the run with `topic_sources.unsourced_numbers: stop`. The description ends with a line naming each source and its host.
+   Every number in the script, spelled-out ones included (fractions in words aside), is looked up in the `values` before voicing; one no source gives is logged, or ends the run with `topic_sources.unsourced_numbers: stop`. The description ends with a line naming each source and its host.
 
 7. Optional: answer a viewer's comment with a reply video. List a published record's comments with the publisher's `comments` command, then pass the comment's text with `--reply-to-comment` and the record with `--reply-record`. The reply answers in its first sentence with a reason from the earlier video, in the commentary voice, and opens on a card showing the comment. It lands in `outputs/drafts/<id>/`; watch it, then move the folder into `outputs/` to publish it with the usual commands.
 

@@ -2054,7 +2054,12 @@ async def step_generate_description(ctx: PipelineContext):
             else:
                 _stamp_music_credit(ctx, music if isinstance(music, dict) else None)
         # The topic's sources close the description (REQ-CNT-206).
-        line = sources_line(getattr(ctx.product, "sources", None) or [])
+        sources = getattr(ctx.product, "sources", None) or []
+        line = (
+            sources_line(sources)
+            if sources and ctx.config.description_settings.sources_line
+            else ""
+        )
         _stamp_metadata(ctx, "sources_line", line)
         if line:
             logger.info("Description sources line: %s", line)

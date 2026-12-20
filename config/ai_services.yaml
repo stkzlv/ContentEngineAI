@@ -580,6 +580,9 @@ description_settings:
   # A track whose licence requires attribution (CC BY, CC BY-SA, ...) gets a
   # credit line after the description; a CC0 track and a local file get none.
   music_credit: true
+  # A topic with `sources` ends its description with a line naming each
+  # source and its host (REQ-CNT-206).
+  sources_line: true
 
   # Platform-specific metadata settings
   # If null, uses legacy unified description mode for backward compatibility

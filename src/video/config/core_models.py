@@ -148,6 +148,14 @@ class DescriptionSettings(BaseModel):
         ),
     )
 
+    sources_line: bool = Field(
+        True,
+        description=(
+            "End a topic's description with a line naming each of its "
+            "sources and its host (REQ-CNT-206)."
+        ),
+    )
+
     platform_metadata: PlatformMetadataSettings | None = Field(
         None,
         description=(

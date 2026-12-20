@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from urllib.parse import urlparse
@@ -64,9 +65,12 @@ _STARTERS = {*_UNITS, *_TENS}
 # an id such as "B0TEST1" or the "4" of "2.4" read alone yields nothing.
 _NUMERAL = re.compile(
     r"(?<![\w.,])(?P<num>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dec>\d+))?"
-    r"(?:\s+(?P<scale>thousand|million|billion|trillion)\b)?",
-    re.I,
+    r"(?:\s+(?P<scale>(?i:thousand|million|billion|trillion))\b"
+    r"|(?P<abbr>[kK]|M|B|bn)\b)?"
 )
+# "5k", "1.5M", "$1.2B": the letter scales the number. Case-sensitive, so
+# "5m" (metres) and "5b" stay 5.
+_ABBREVIATIONS = {"k": 10**3, "m": 10**6, "b": 10**9, "bn": 10**9}
 _WORD = re.compile(r"[a-z]+", re.I)
 
 
@@ -115,35 +119,42 @@ def parse_sources(raw: Any) -> list[dict[str, Any]]:
         if values is None:
             values = []
         if not isinstance(values, list) or any(
-            isinstance(v, bool) or not isinstance(v, str | int | float) for v in values
+            isinstance(v, bool) or not isinstance(v, str | int | float | date)
+            for v in values
         ):
             raise SourcesError(
                 f"{where} ({name.strip()!r}): 'values' must be a list of text"
             )
+        # An unquoted YAML date loads as a date: kept as written.
+        texts = [v.isoformat() if isinstance(v, date) else str(v) for v in values]
         sources.append(
             {
                 "name": " ".join(name.split()),
                 "url": url.strip(),
-                "values": [" ".join(str(v).split()) for v in values if str(v).strip()],
+                "values": [" ".join(t.split()) for t in texts if t.strip()],
             }
         )
     return sources
 
 
-def _value(num: str, dec: str | None, scale: str | None) -> Decimal | None:
+def _value(
+    num: str, dec: str | None, scale: str | None, abbr: str | None
+) -> Decimal | None:
     try:
         value = Decimal(num.replace(",", "") + (f".{dec}" if dec else ""))
     except InvalidOperation:
         return None
     if scale:
         value *= _SCALES[scale.lower()]
+    elif abbr:
+        value *= _ABBREVIATIONS[abbr.lower()]
     return value.normalize()
 
 
 def _numerals(text: str) -> list[tuple[int, int, Number]]:
     found = []
     for match in _NUMERAL.finditer(text):
-        value = _value(match["num"], match["dec"], match["scale"])
+        value = _value(match["num"], match["dec"], match["scale"], match["abbr"])
         if value is not None:
             found.append((match.start(), match.end(), Number(match[0], value)))
     return found
@@ -152,42 +163,63 @@ def _numerals(text: str) -> list[tuple[int, int, Number]]:
 def _spelled(text: str) -> list[tuple[int, int, Number]]:
     """Runs of number words read as one value: "two hundred and fifty".
 
-    A run ends at punctuation. A lone "one" is skipped: it is far more often
-    a pronoun or an article ("one port") than a figure.
+    A run ends at punctuation, at an "and" not after "hundred" or a scale
+    word ("five and ten" is two numbers), and at a word that can't extend the
+    value ("nineteen eighty-four" is two). "a" or "an" before "hundred" or a
+    scale word counts as one. A lone "one" is skipped: it is far more often a
+    pronoun or an article ("one port") than a figure.
     """
     found = []
     words = list(_WORD.finditer(text))
+
+    def gap(j: int) -> str:
+        return text[words[j - 1].end() : words[j].start()]
+
     i = 0
     while i < len(words):
-        if words[i][0].lower() not in _STARTERS:
+        first = words[i][0].lower()
+        following = words[i + 1][0].lower() if i + 1 < len(words) else ""
+        led_by_a = first in ("a", "an") and following in ("hundred", *_SCALES)
+        if first not in _STARTERS and not led_by_a:
             i += 1
             continue
-        total, current, last, j = 0, 0, i, i
+        total, current, last = 0, 0, i
+        previous = ""
+        j = i + 1 if led_by_a else i
+        if led_by_a:
+            current = 1
         while j < len(words):
-            if j > i and text[words[j - 1].end() : words[j].start()].strip(" -"):
+            if j > i and gap(j).strip(" -"):
                 break
             word = words[j][0].lower()
+            low = current % 100
             if word == "and":
-                following = words[j + 1][0].lower() if j + 1 < len(words) else ""
-                if following not in _NUMBER_WORDS:
+                after = words[j + 1][0].lower() if j + 1 < len(words) else ""
+                if previous not in ("hundred", *_SCALES) or after not in _STARTERS:
                     break
                 j += 1
                 continue
             if word in _UNITS:
+                if low and not (low % 10 == 0 and low >= 20 and _UNITS[word] < 10):
+                    break
                 current += _UNITS[word]
             elif word in _TENS:
+                if low:
+                    break
                 current += _TENS[word]
             elif word == "hundred":
+                if current >= 100:
+                    break
                 current = max(current, 1) * 100
             elif word in _SCALES:
                 total += max(current, 1) * _SCALES[word]
                 current = 0
             else:
                 break
-            last = j
+            previous, last = word, j
             j += 1
         start, end = words[i].start(), words[last].end()
-        if not (last == i and words[i][0].lower() == "one"):
+        if not (last == i and first == "one"):
             number = Number(text[start:end], Decimal(total + current))
             found.append((start, end, number))
         i = last + 1
@@ -235,8 +267,8 @@ def sources_line(sources: list[dict[str, Any]]) -> str:
         name, host = source.get("name", ""), _host(source.get("url", ""))
         if not name:
             continue
-        same = name.lower().replace("www.", "") == host.lower()
-        part = name if same or not host else f"{name} ({host})"
+        named = not host or host.lower() in name.lower()
+        part = name if named else f"{name} ({host})"
         if part not in parts:
             parts.append(part)
     return SOURCES_PREFIX + ", ".join(parts) if parts else ""
