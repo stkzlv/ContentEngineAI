@@ -1,0 +1,129 @@
+# 0046. Authored topics: supplied scripts, beat plans and sources
+
+- **Status:** Accepted
+- **Issue:** #960
+- **Requirements:** REQ-VID-172 to REQ-VID-183, REQ-VID-198, REQ-CNT-203 to REQ-CNT-206, REQ-CNT-212 to REQ-CNT-214, REQ-PUB-210
+
+## Context
+
+A topic entry gives a title, a description and search terms. The producer writes the script, asks a model for search phrases, and orders the stock visuals by the profile's strategy, splitting the time between them. Three things have no way in:
+
+- **A reviewed script.** The only route is to run the script step, replace `temp/script.txt` by hand and resume. The resumed run skips the script step, so the replaced text is never fact checked, and nothing records that it was supplied.
+- **A picture tied to a sentence.** No visual is pinned to the words it shows, so a number can be on screen seconds before the voice says it, and one chosen clip, a local file or a drawn frame can't be put under one line.
+- **Sources.** A topic's checked facts sit in its description as free text. Nothing ties a number in the script to the source that gives it.
+
+A video that needs any of these is assembled by hand outside the producer. This design covers #948 (supplied scripts), #949 (beat plans), #950 (model-written plans and clip picks), #953 (sources) and #957 (script options); #960 tracks the set with designs 0047 to 0050.
+
+## Goals
+
+- A topic can carry its script, its beat plan and its sources, and the producer renders from them.
+- Every step a rule can decide is code: parsing, validation, timing, fallbacks, storage.
+- Every step that needs judgement goes to a model under one contract (below), behind its own switch.
+- A topic that carries none of the new keys renders exactly as before.
+
+## Non-goals
+
+- A timeline editor, or beats timed in seconds by hand. A beat is tied to words, and the word timings place it.
+- Transitions, zooms or effects per beat.
+- Product videos. The keys are read on topic entries only.
+- Chart drawing (design 0047) and the checks on the finished file (design 0049).
+
+## Design
+
+### The model-decision contract
+
+Every model call this design adds follows the same five rules, so a model's answer can't put anything on screen that code has not checked:
+
+1. The answer is JSON, parsed into a Pydantic model. Free text is refused.
+2. Code checks the answer against something it can read: the script, the data file, the candidate list or a fixed list of labels.
+3. A refused answer is asked for again, with the refusal reason in the prompt, a set number of times.
+4. After the last attempt a stated fallback applies. A fallback never fails the render unless the requirement says so.
+5. The decision, its inputs, the attempts and the fallback taken are stored with the render (`temp/model_decisions.json`), and each decision has its own model key under `llm_settings` and its own switch.
+
+| Decision | Switch | Checked against | Fallback |
+|---|---|---|---|
+| Fact check of a supplied script (report only) | `script_fact_check.enabled` | the claim list and the topic's sources | the claim counts as `unsupported` |
+| Beat plan from the script | `visual_plan.enabled` | the script's words (REQ-VID-176) | the profile's strategy order |
+| Clip pick from frames | `visual_plan.pick_by_frames` | the candidate ids | next query, then a text card |
+| Chart spec from a data file (design 0047) | `charts.propose_spec` | the file's columns and rows | `bars` over the first numeric column |
+| Script options | `script_options.enabled` | script lint, structure estimate | the option is dropped |
+
+### Supplied scripts (#948)
+
+`TopicSpec` gains `script` (inline text) and `script_file` (a path, relative to the topics file). The producer CLI gains `--script-file`, valid only beside `--topic`. Setting both keys, a missing file or an empty text is refused when the topic is parsed, before any model or voice call.
+
+The script step writes the supplied text to `temp/script.txt` and calls no script model. The lint runs and reports; no finding triggers a rewrite. The fact check runs in report mode: it writes its claim list to `temp/script_fact_check.json` and revises nothing. `script_fact_check.supplied_script_action` is `report` (default) or `stop`; `stop` ends the run before the voice call when a claim is unsupported. The pipeline state records `script_source: supplied`, and the delivery plan, captions, hook headline and description read the same file they read today.
+
+### Beat plans (#949)
+
+A topic's `beats` list is the plan:
+
+```yaml
+beats:
+  - at: "Three years ago"
+    stock: "empty office at night"
+  - at: "fell by half"
+    chart: {data: counts.csv, x: year, y: questions, form: bars}
+  - at: "So what happened"
+    card: "What changed?"
+  - at: "the same week"
+    file: media/release-note.png
+```
+
+`at` is a run of words copied from the script. Matching uses the alignment the performed-voice word check uses (REQ-CNT-197): case, punctuation, accents and apostrophes are folded, and a numeral in the transcript matches the number words it stands for, so a beat that starts on "Three years ago" is found where the transcript writes "3 years ago".
+
+**Validation, before any media is fetched.** Every `at` occurs in the script; the beats are in script order; the first beat starts at the first word; each beat has exactly one source; a `file` exists. A plan that fails is refused with the beat's index and the reason. The checks are one pure function, used for supplied and model-written plans alike.
+
+**Timing, after transcription.** Each beat starts at the first word of its `at` in the Whisper word timings and holds until the next beat starts; the last beat holds to the end. A beat whose words are not found in the timings shares the time between its neighbours, and the record names it. A beat shorter than the minimum segment length is merged into the one before it. The result replaces the strategy's timeline: the assembler receives one visual per beat with a start and a length, through the same input list it takes today.
+
+**Storage.** `temp/beat_plan.json` holds the plan as given and as resolved: start, length, source and the media file per beat.
+
+### Model-written plans and clip picks (#950)
+
+With `visual_plan.enabled` on and no `beats` on the topic, a model returns a plan after the script step: one beat per sentence or clause, each with `at`, a source type (`stock` or `card`) and a search phrase that names the meaning of the line, not its nouns. Code runs the validation above, plus one rule for model plans: a beat that shows a number or a name starts no earlier than the word that says it. A refused plan is asked for again up to `visual_plan.attempts` (default 2) times; after that the render uses the strategy order and records why.
+
+With `visual_plan.pick_by_frames` on, each stock beat's candidates (up to `visual_plan.candidates`, default 4) are sampled at three frames each: start, middle and end. A vision model scores each candidate against the beat's line and returns one candidate id or none. An id outside the list counts as none. A beat with no accepted candidate takes its next query, then a text card of its line. A clip the reuse guard has seen in a recent render is dropped before the model sees it.
+
+### Sources (#953)
+
+`TopicSpec` gains `sources`: a list of `name`, `url` and optional `values`, the exact figures, dates and quotes taken from the source.
+
+- **Code.** Every number and date in the script is looked up in the union of `values`, with spelled-out numbers read as numerals. One with no match is reported before voicing; `topics.unsourced_numbers` is `report` (default) or `stop`. The description ends with a sources line built from each source's name and host, trimmed to each platform's length limit.
+- **Model.** The fact check receives the sources as its evidence and marks each claim `supported`, `overstated` or `unsupported`, with the source it used. For an overstated claim it proposes the most cautious wording the source supports. A mark outside the three counts as `unsupported`. On a supplied script the proposal is reported, never applied.
+
+### Script options (#957)
+
+With `script_options.enabled` on, the script step returns, for a commentary topic, the script with three openings, two or three closing questions, a title of at most 50 characters and the beat whose frame is the cover. Each opening states the point in its first sentence and opens on neither a date nor a backstory clause; a closing question is an open question about the subject, never an instruction to comment.
+
+Code runs each option through the script lint and the structure estimate; one that fails is asked for again, then dropped. The options are written to `temp/script_options.json`. A run stopped after the script step (`--step generate_script`, the script-review procedure) leaves the options for the reviewer to mark, and the resumed run voices the options marked. A run that goes straight through uses the first option that passed, and the record names the others. The chosen title and cover beat are written to the metadata, where the publisher reads the post's title and cover frame.
+
+### Tests
+
+- Parsing: both script keys set, a missing file, an unknown beat source, two sources on one beat.
+- Validation: each refusal names its beat; a model plan and a supplied plan go through the same function.
+- Timing: a five-beat plan against fixed word timings starts each beat within one word of its `at`; a missing phrase shares its neighbours' time; a short beat merges.
+- Contract: a refused model answer is retried the configured number of times, then the fallback applies and the decision file records it.
+- A topic with none of the keys produces the same assembler input as before.
+
+## Alternatives considered
+
+- **Beats timed in seconds.** Simple to assemble, but the times change with every voice take. Words don't.
+- **Let the model return the timeline.** The model would place visuals without the word timings and could name words the script lacks. The plan is tied to words, and code times it.
+- **Replace `temp/script.txt` by hand.** It works today and is the route this replaces: the replaced text is never fact checked, and nothing records that the script was supplied.
+- **Free-text sources in the description.** They reach the fact check as context but can't be compared with the script's numbers by code.
+
+## Rollout
+
+`script`, `script_file`, `beats` and `sources` are inputs: a topic without them is untouched, so they need no switch. `visual_plan.enabled`, `visual_plan.pick_by_frames` and `script_options.enabled` ship off. Turn each on after a sample of renders with it on is read against renders with it off, and the sample is recorded here.
+
+Order: #948, then #949, then #953, then #950 and #957, which need #949.
+
+Remove the switch when: the switches stay as lasting options. A model-written plan costs model calls per render, and an installation can prefer the strategy order.
+
+## Open questions
+
+- Whether a `stock` beat can name a provider and an id as well as a phrase, and how a removed clip is handled.
+- How a resumed run applies the marked script options: which step rebuilds the script from the marks, what it voices when nothing is marked, and whether a hand edit of `script.txt` or a mark wins.
+- The default for `visual_plan.candidates`: four candidates at three frames is twelve images per beat.
+
+<!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->

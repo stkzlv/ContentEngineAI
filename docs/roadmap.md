@@ -76,6 +76,72 @@ List a published record's viewer comments and render a reply to one in the comme
 
 **Done when:** the producer renders a reply from a comment into the drafts folder with the card, and the publisher lists a record's comments.
 
+### H.11 Supplied scripts
+
+A topic carries the script it is rendered from, so a reviewed script is voiced as written and the fact check reports without revising. #948, [design 0046](design/0046-authored-topics.md). First of the authored-topics set that #960 tracks.
+
+**Done when:** a topic with `script` renders with that exact text in the voice and the captions, and no script model call is logged.
+
+### H.12 Render records
+
+Cleanup keeps a small record of a render (the final video, the script, the timings) before it deletes the directory, and a reply reads the parent's script and title from it afterwards. #955, [design 0050](design/0050-render-records-and-reports.md). The same cleanup path has a defect to fix first: a locally scheduled post passes verification without a call to the provider (#959).
+
+**Done when:** cleanup with `keep_record` on leaves a record that holds the final video and the word timings, a reply to that record carries the parent's script after the directory is gone, and a scheduled post the provider no longer holds keeps its directory.
+
+### H.13 Music library
+
+A content kind draws its bed from a local library with moods, least recently used first, each track at a measured level; a model can pick the mood from the script. #952, [design 0048](design/0048-music-library.md).
+
+**Done when:** three renders of one kind in one mood use three different library tracks, and the fourth takes the first again.
+
+### H.14 Beat plans (Next)
+
+A topic says what is on screen for each part of its script: beats tied to the script's own words, timed from the word timings. #949, [design 0046](design/0046-authored-topics.md).
+
+**Done when:** a topic with five beats renders with each beat starting within one word of its `at`, and a plan naming words the script lacks is refused.
+
+### H.15 Topic sources (Next)
+
+A topic lists its sources; the script's numbers are checked against them, the fact check grades each claim against them, and the description credits them. #953, [design 0046](design/0046-authored-topics.md).
+
+**Done when:** a script whose number differs from its source's value is reported before voicing, and the description of a topic with two sources names both.
+
+### H.16 Render checks (Next)
+
+A step after the captions are burned measures the finished file: loudness, black and frozen frames, streaming layout, caption overlap, the spoken words and the length, with a vision review of sampled frames as an option. #954, [design 0049](design/0049-render-checks.md).
+
+**Done when:** a render 3 LU under target is corrected and the report shows both measurements, and a file with a two-second black stretch is reported with its time.
+
+### H.17 Chart beats (Next)
+
+A beat can be a chart drawn from a data file, with each value appearing on the word that says it and every number read from the file. #951, [design 0047](design/0047-chart-beats.md).
+
+**Done when:** a topic with a ten-row CSV renders a bar chart whose highlighted value appears within one word of its mention, and a script number that differs from the file is reported.
+
+### H.18 Model-written beat plans and clip picks (Next)
+
+Where a topic has no beat plan, a model writes one from the script and a vision model picks each beat's clip from the candidates' frames; code checks both and falls back to the strategy order. #950, [design 0046](design/0046-authored-topics.md).
+
+**Done when:** a commentary topic renders with a model-written plan that passes the checks, and a plan the checks refuse falls back without failing the render.
+
+### H.19 Script options (Next)
+
+The script step returns openings, closing questions, a title and a cover beat to choose from before voicing. #957, [design 0046](design/0046-authored-topics.md).
+
+**Done when:** a commentary topic with the switch on writes three openings that pass the lint, and a resumed run voices the one marked.
+
+### H.20 Readout by kind (Later)
+
+One command reports each post since a date with its title, kind, length and rates, and the medians per kind, from stored files alone. #956, [design 0050](design/0050-render-records-and-reports.md).
+
+**Done when:** the command prints rows for a range that includes posts whose directories were cleaned, each with a title and a length.
+
+### H.21 Retention notes (Later)
+
+Given the times where viewers left a published video, a command names the words and the beat at each time, and a model names the likely cause from a fixed list. #958, [design 0050](design/0050-render-records-and-reports.md).
+
+**Done when:** the command prints, for three drop times, the words and the beat at each, with a cause from the list.
+
 ## Phase 1: Hook and retention (Now)
 
 Hold the viewer past the opening seconds and keep output varied enough that platforms don't treat it as mass-produced: vary the subject and the script, keep a recurring narrator's identity constant (H.2).
