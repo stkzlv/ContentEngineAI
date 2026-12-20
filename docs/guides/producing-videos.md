@@ -74,6 +74,17 @@ A topic render works from a subject rather than a listing, with a profile that s
 
    The first beat starts at the script's first word, and the beats follow the script's order; a plan that breaks either rule, names words the script lacks or a missing file is refused before anything is fetched. Each beat starts on its words in the voiceover and holds until the next; `temp/beat_plan.json` records each beat's media, start and length. A resume keeps the visuals it gathered, so render an edited plan with `--clean`.
 
+   Any topic can list its `sources`, with the exact figures, dates and quotes taken from each:
+
+   ```yaml
+   sources:
+     - name: "Garden Survey"
+       url: "https://example.org/survey"
+       values: ["3 weeks", "40%"]
+   ```
+
+   Every number in the script, spelled-out ones included, is looked up in the `values` before voicing; one no source gives is logged, or ends the run with `topic_sources.unsourced_numbers: stop`. The description ends with a line naming each source and its host.
+
 7. Optional: answer a viewer's comment with a reply video. List a published record's comments with the publisher's `comments` command, then pass the comment's text with `--reply-to-comment` and the record with `--reply-record`. The reply answers in its first sentence with a reason from the earlier video, in the commentary voice, and opens on a card showing the comment. It lands in `outputs/drafts/<id>/`; watch it, then move the folder into `outputs/` to publish it with the usual commands.
 
 A topic render draws from its own template pool, written to answer a question rather than pitch a product, and uses a narrator profile whose calls to action offer nothing to buy. Length follows the script, so a short description yields a short video. For a long list, `make topics-batch` runs each step in its own process; see [Rendering a batch of topics](batch-processing.md#rendering-a-batch-of-topics).

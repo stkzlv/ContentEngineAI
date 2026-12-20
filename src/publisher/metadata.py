@@ -16,6 +16,7 @@ from src.publisher.models import (
     PublishMetadata,
     disclosure_from_record,
     music_credit_from_record,
+    sources_line_from_record,
 )
 
 logger = logging.getLogger(__name__)
@@ -189,6 +190,7 @@ def _load_from_json(
             disclosure=disclosure_from_record(data),
             carries_affiliate_content=bool(disclose),
             music_credit=music_credit_from_record(data),
+            sources_line=sources_line_from_record(data),
         )
         if not disclose:
             logger.info(

@@ -40,6 +40,7 @@ from src.publisher.models import (
     _trim_on_word_boundary,
     disclosure_from_record,
     music_credit_from_record,
+    sources_line_from_record,
     strip_disclosure_tokens,
 )
 from src.publisher.product_registry import add_to_registry
@@ -166,6 +167,7 @@ def metadata_from_file(
             disclosure=disclosure,
             carries_affiliate_content=discloses,
             music_credit=music_credit_from_record(meta),
+            sources_line=sources_line_from_record(meta),
         )
     except ValueError as e:
         logger.warning(
@@ -187,6 +189,7 @@ def metadata_from_file(
             disclosure=disclosure,
             carries_affiliate_content=discloses,
             music_credit=music_credit_from_record(meta),
+            sources_line=sources_line_from_record(meta),
         )
 
 

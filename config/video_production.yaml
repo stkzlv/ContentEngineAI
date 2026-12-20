@@ -1466,6 +1466,12 @@ memory_guard:
   wait_sec: 900
   poll_sec: 30
 
+# A topic's `sources` (REQ-CNT-204): every number in the script is looked up
+# in the sources' `values` before voicing. A number with no match is
+# reported; `stop` ends the run before the voice call instead.
+topic_sources:
+  unsourced_numbers: report
+
 batch:
   # Profile pool for random profile selection (--random-profile mode)
   # List of profile names to randomly select from when processing products

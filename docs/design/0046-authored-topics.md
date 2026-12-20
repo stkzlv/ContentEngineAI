@@ -88,7 +88,7 @@ With `visual_plan.pick_by_frames` on, each stock beat's candidates (up to `visua
 
 `TopicSpec` gains `sources`: a list of `name`, `url` and optional `values`, the exact figures, dates and quotes taken from the source.
 
-- **Code.** Every number and date in the script is looked up in the union of `values`, with spelled-out numbers read as numerals. One with no match is reported before voicing; `topics.unsourced_numbers` is `report` (default) or `stop`. The description ends with a sources line built from each source's name and host, trimmed to each platform's length limit.
+- **Code.** Every number and date in the script is looked up in the union of `values`, with spelled-out numbers read as numerals. One with no match is reported before voicing; `topic_sources.unsourced_numbers` is `report` (default) or `stop`. The description ends with a sources line built from each source's name and host, trimmed to each platform's length limit.
 - **Model.** The fact check receives the sources as its evidence and marks each claim `supported`, `overstated` or `unsupported`, with the source it used. For an overstated claim it proposes the most cautious wording the source supports. A mark outside the three counts as `unsupported`. On a supplied script the proposal is reported, never applied.
 
 ### Script options (#957)
@@ -141,3 +141,9 @@ Remove the switch when: the switches stay as lasting options. A model-written pl
 - Measured on a five-beat verification render (three stock clips, a card and a 2 s local clip in a 3.3 s beat): every beat started on the first word of its `at` in the transcript, no beat was unheard or merged, and the local clip looped.
 - `temp/beat_plan.json` holds `plan` (the beats as given) and one row per beat: its number, `at`, source, script word index, `media`, `fallback`, and after assembly `start`, `length`, `matched` and `merged_into`. The render's assembly choices carry `beat_plan`: the beat count, whether word timings were found, and the unheard and merged beat numbers. The gathered-visuals record holds only the stock items, and the assembly reads the plan's own record.
 
+### Sources (#953)
+
+- The setting is `topic_sources.unsourced_numbers`, not `topics.`: `topics` in the pipeline config is the topic list itself.
+- Numbers match by value. A numeral may carry thousands separators, a decimal part, a scale word ("1.5 million"), a percent sign or an ordinal suffix; a run of number words is read as one value ("two hundred and fifty thousand") and ends at punctuation. A lone "one" is not a figure, and a number inside a word (an id such as `B0TEST1`) is none. Fractions in words ("a half") are not read.
+- The check runs at the end of the script step on every path, a loaded `script.txt` included, so a run it stopped stops again until the script or the sources change. The fact check's grades against the sources (REQ-CNT-205) are not built.
+- `sources` is stored in the render's `data.json`, which the render record keeps. The description step writes `sources_line` into each metadata file (`Sources: Name (host), ...`, a name that is its host named once) and removes it when the topic has none; the publisher sends it on its own line after the description and before a music credit, outside the length clamp.

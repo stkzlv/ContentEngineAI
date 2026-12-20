@@ -341,6 +341,12 @@ def music_credit_from_record(meta: dict) -> str:
     return credit.strip() if isinstance(credit, str) else ""
 
 
+def sources_line_from_record(meta: dict) -> str:
+    """The topic's sources line a metadata file records, or "" (REQ-CNT-206)."""
+    line = meta.get("sources_line")
+    return " ".join(line.split()) if isinstance(line, str) else ""
+
+
 def strip_disclosure_tokens(
     description: str,
     hashtags: list[str],
@@ -421,6 +427,9 @@ class PublishMetadata:
     # The music track's credit the producer recorded (REQ-CMP-027), sent on
     # its own line after the description; empty when none is due.
     music_credit: str = ""
+    # The topic's sources the producer recorded (REQ-CNT-206), on its own
+    # line after the description.
+    sources_line: str = ""
 
     def __post_init__(self):
         """Post-initialization validation and normalization."""
@@ -682,7 +691,9 @@ class PublishMetadata:
         parts.append(self.description)
 
         # Outside the description, so the length clamp trims the description
-        # and never the credit a licence requires.
+        # and never the sources or the credit a licence requires.
+        if self.sources_line:
+            parts.append(self.sources_line)
         if self.music_credit:
             parts.append(self.music_credit)
 
@@ -721,6 +732,7 @@ class PublishMetadata:
             "disclosure": self.disclosure,
             "affiliate_disclosure": self.affiliate_disclosure,
             "music_credit": self.music_credit,
+            "sources_line": self.sources_line,
         }
 
 

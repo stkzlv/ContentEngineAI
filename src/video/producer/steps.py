@@ -119,6 +119,7 @@ from src.video.series import (
 from src.video.speech_end import speech_end_sec
 from src.video.stock_media import StockMediaFetcher, StockMediaInfo
 from src.video.subtitle_utils import create_unified_subtitles
+from src.video.topic_sources import sources_line, unsourced_numbers
 from src.video.tts import Transcriber, TTSManager, spoken_script
 from src.video.verdict_card import (
     VerdictCard,
@@ -1321,7 +1322,27 @@ async def step_generate_script(ctx: PipelineContext):
             _reapply_opening(ctx)
             await _after_script_written(ctx, structure)
 
+        _check_sourced_numbers(ctx)
         await _ensure_hook_headline(ctx, pillar)
+
+
+def _check_sourced_numbers(ctx: PipelineContext) -> None:
+    """Look up every number in the script in the topic's sources (REQ-CNT-204).
+
+    Runs on every path to a script, a loaded one included, so a run stopped
+    here stops again until the script or its sources change.
+    """
+    sources = getattr(ctx.product, "sources", None)
+    if not sources or not ctx.script:
+        return
+    missing = unsourced_numbers(ctx.script, sources)
+    if not missing:
+        logger.info("Every number in the script is in the topic's sources")
+        return
+    listed = ", ".join(repr(text) for text in missing)
+    if ctx.config.topic_sources.unsourced_numbers == "stop":
+        raise PipelineError(f"Number(s) in the script no source gives: {listed}")
+    logger.warning("Number(s) in the script no source gives: %s", listed)
 
 
 async def _after_script_written(ctx: PipelineContext, structure: Any) -> None:
@@ -2032,6 +2053,11 @@ async def step_generate_description(ctx: PipelineContext):
                 logger.warning("Music record unreadable, credit not set: %s", e)
             else:
                 _stamp_music_credit(ctx, music if isinstance(music, dict) else None)
+        # The topic's sources close the description (REQ-CNT-206).
+        line = sources_line(getattr(ctx.product, "sources", None) or [])
+        _stamp_metadata(ctx, "sources_line", line)
+        if line:
+            logger.info("Description sources line: %s", line)
 
 
 async def step_create_voiceover(ctx: PipelineContext):
@@ -2568,6 +2594,17 @@ def _stamp_music_credit(ctx: PipelineContext, music: dict[str, Any] | None) -> N
     credit = ""
     if music is not None and ctx.config.description_settings.music_credit:
         credit = credit_line(music)
+    _stamp_metadata(ctx, "music_credit", credit)
+    if credit:
+        logger.info("Music credit: %s", credit)
+
+
+def _stamp_metadata(ctx: PipelineContext, key: str, value: str) -> None:
+    """Set `key` in every metadata file the description step left.
+
+    An empty value removes the key, so a re-render never publishes a line
+    the run no longer carries.
+    """
     product_root = Path(ctx.run_paths["run_root"])
     names = ["metadata.json"] + [f"metadata_{p}.json" for p in SUPPORTED_PLATFORMS]
     for path in (product_root / name for name in names):
@@ -2576,19 +2613,17 @@ def _stamp_music_credit(ctx: PipelineContext, music: dict[str, Any] | None) -> N
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
-            logger.warning("Music credit not written to %s: %s", path.name, e)
+            logger.warning("%s not written to %s: %s", key, path.name, e)
             continue
-        if not isinstance(record, dict) or record.get("music_credit", "") == credit:
+        if not isinstance(record, dict) or record.get(key, "") == value:
             continue
-        if credit:
-            record["music_credit"] = credit
+        if value:
+            record[key] = value
         else:
-            record.pop("music_credit", None)
+            record.pop(key, None)
         path.write_text(
             json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8"
         )
-    if credit:
-        logger.info("Music credit: %s", credit)
 
 
 async def _library_music(ctx: PipelineContext) -> dict[str, Any] | None:

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.291.0] - 2026-12-20
+
+### Added
+
+- A topic entry can list `sources`, each with a name, a URL and the values taken from it, and every number in the script is looked up in those values before voicing: one no source gives is reported, or stops the run with `topic_sources.unsourced_numbers: stop`.
+- The description of a topic with sources ends with a line naming each source and its host, sent after the description; the length limit trims the description, never the line.
+
 ## [0.290.0] - 2026-12-20
 
 ### Added

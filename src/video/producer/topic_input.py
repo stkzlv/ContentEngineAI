@@ -36,6 +36,7 @@ from src.video.beat_plan import (
     check_beats,
     parse_beats,
 )
+from src.video.topic_sources import SourcesError, parse_sources
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,8 @@ class TopicSpec:
             the producer writes the script.
         beats: A beat plan tied to the supplied script's words (REQ-VID-175),
             in the stored form of `Beat.to_dict`, file paths resolved.
+        sources: Where the topic's facts come from (REQ-VID-198): `name`,
+            `url` and the `values` taken from each.
 
     """
 
@@ -108,6 +111,7 @@ class TopicSpec:
     credit: str = ""
     script: str = ""
     beats: list[dict[str, str]] = field(default_factory=list)
+    sources: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         """Validate here so `--topic` and a topics file behave identically.
@@ -142,6 +146,11 @@ class TopicSpec:
             try:
                 check_beats(beats_from_records(self.beats), self.script)
             except BeatPlanError as exc:
+                raise TopicInputError(str(exc)) from None
+        if self.sources:
+            try:
+                self.sources = parse_sources(self.sources)
+            except SourcesError as exc:
                 raise TopicInputError(str(exc)) from None
 
 
@@ -249,6 +258,7 @@ def build_topic_product(spec: TopicSpec) -> ProductData:
         credit=spec.credit or None,
         supplied_script=spec.script or None,
         beats=spec.beats or None,
+        sources=spec.sources or None,
     )
 
 
@@ -312,6 +322,7 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
         "script",
         "script_file",
         "beats",
+        "sources",
     }
     unknown = set(entry) - allowed
     if unknown:
@@ -331,6 +342,11 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
         raise TopicInputError(f"{where}: {exc}") from None
 
     try:
+        sources = parse_sources(entry["sources"]) if "sources" in entry else []
+    except SourcesError as exc:
+        raise TopicInputError(f"{where}: {exc}") from None
+
+    try:
         return TopicSpec(
             title=title.strip(),
             description=description,
@@ -340,6 +356,7 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
             corrects=corrects,
             script=_entry_script(entry, source),
             beats=beats,
+            sources=sources,
             **series_fields,
         )
     except TopicInputError as exc:
