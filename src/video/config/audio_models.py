@@ -397,7 +397,7 @@ class GeminiApiTTSSettings(BaseModel):
     # The service account key file's path is read from this variable; its
     # project is the one billed.
     vertex_credentials_env_var: str = Field("GOOGLE_APPLICATION_CREDENTIALS")
-    vertex_location: str = Field("global", min_length=1)
+    vertex_location: str = Field("global", pattern=r"^[a-z0-9-]+$")
     api_timeout_sec: float = Field(120, gt=0)
     api_max_retries: int = Field(1, ge=0)
     api_retry_delay_sec: float = Field(2, ge=0)

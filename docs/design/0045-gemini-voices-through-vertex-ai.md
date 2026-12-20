@@ -28,7 +28,7 @@ The `gemini_api` provider (design 0040) already voices 3.8 models, through the G
 
 A missing credentials variable or an unreadable key file fails the voice like a missing API key does: the provider order applies, or a pinned profile stops the render (REQ-CNT-198). `collect_producer_secrets` asks for the API key only when the backend is `gemini_api`. Each voiced take logs its backend and model, so a check of the render log shows which path spoke.
 
-Tests: `tests/video/test_vertex_voice.py` pins the request body, the URL per location, both reply shapes and the refusals, the target's headers on every segment, and the manager's choice of backend.
+Tests: `tests/video/test_vertex_voice.py` pins the request body, the URL per location, both reply shapes and the refusals, the bearer token and its refresh, the location's form, and the manager's choice of backend.
 
 ## Alternatives considered
 
@@ -41,6 +41,12 @@ Tests: `tests/video/test_vertex_voice.py` pins the request body, the URL per loc
 The backend ships set to `gemini_api`, so nothing changes until an installation sets `backend: vertex` on a profile set that uses `provider: gemini_api`. Turn it on after one real render through Vertex AI matches a render through the API key: the same voice, the same tags honoured, no style read aloud. The bundled profiles then move to `gemini-3.8-flash-tts` on this backend in a separate change (#935).
 
 Remove the switch when: never; the two backends bill and limit differently, and an installation picks the one it has credentials for.
+
+## As built
+
+As designed. The location must be written as Vertex AI names it (lowercase letters, digits and hyphens), so a typo fails at config load rather than at the first request.
+
+A real voiceover step through the `vertex` backend on a 3.8 profile at `global`: the joined take was a 24 kHz mono WAV (a single probe request had replied `audio/wav`), the transcript matched the script word for word with no style read aloud, and the log named the backend. The tag and normalisation probes in `tools/` still call the API-key endpoint only (#945).
 
 ## Open questions
 

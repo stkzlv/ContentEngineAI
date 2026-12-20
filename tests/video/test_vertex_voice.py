@@ -99,6 +99,11 @@ class TestTheReply:
             )
             assert w.getnframes() == 8
 
+    def test_raw_pcm_without_a_rate_is_taken_as_24_khz(self):
+        audio = vertex_audio_of(_reply(b"\x01\x00" * 8, "audio/L16;codec=pcm"))
+        with wave.open(io.BytesIO(audio)) as w:
+            assert w.getframerate() == 24000
+
     @pytest.mark.parametrize(
         "reply",
         [
@@ -129,6 +134,47 @@ class TestTheTarget:
             path.write_text(content)
         with pytest.raises(GeminiApiTTSError, match="service account"):
             vertex_target(str(path), "global", "m", "Orus")
+
+    async def test_the_token_is_refreshed_only_when_it_lapses(self, tmp_path):
+        path = tmp_path / "sa.json"
+        path.write_text(json.dumps({"project_id": "proj-x"}))
+
+        class FakeCredentials:
+            valid = False
+            token = None
+            refreshes = 0
+
+            def refresh(self, request):
+                self.refreshes += 1
+                self.valid, self.token = True, f"tok{self.refreshes}"
+
+        creds = FakeCredentials()
+        with patch.object(
+            gemini_api_tts.service_account.Credentials,
+            "from_service_account_file",
+            return_value=creds,
+        ):
+            target = vertex_target(str(path), "global", "m", "Orus")
+        assert "/projects/proj-x/" in target.url
+        assert await target.headers() == {"Authorization": "Bearer tok1"}
+        assert await target.headers() == {"Authorization": "Bearer tok1"}
+        creds.valid = False
+        assert await target.headers() == {"Authorization": "Bearer tok2"}
+        assert creds.refreshes == 2
+
+    async def test_a_failed_refresh_is_a_voice_error(self, tmp_path):
+        path = tmp_path / "sa.json"
+        path.write_text(json.dumps({"project_id": "p"}))
+        creds = type("C", (), {"valid": False, "token": None})()
+        creds.refresh = lambda request: (_ for _ in ()).throw(OSError("offline"))
+        with patch.object(
+            gemini_api_tts.service_account.Credentials,
+            "from_service_account_file",
+            return_value=creds,
+        ):
+            target = vertex_target(str(path), "global", "m", None)
+        with pytest.raises(GeminiApiTTSError, match="token refresh failed"):
+            await target.headers()
 
     async def test_segments_go_to_the_target_with_its_headers(self, tmp_path):
         sent = []
@@ -247,6 +293,14 @@ class TestTheManager:
     def test_an_unknown_backend_is_refused(self):
         with pytest.raises(ValueError):
             GeminiApiTTSSettings(backend="other")
+
+    @pytest.mark.parametrize("location", ["Global", " us-central1", "", "eu/x"])
+    def test_a_location_not_written_as_vertex_names_it_is_refused(self, location):
+        with pytest.raises(ValueError):
+            GeminiApiTTSSettings(vertex_location=location)
+
+    def test_a_regional_location_is_accepted(self):
+        assert GeminiApiTTSSettings(vertex_location="us-central1").vertex_location
 
 
 def test_the_bundled_config_keeps_the_api_key_backend():
