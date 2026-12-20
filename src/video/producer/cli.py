@@ -211,6 +211,10 @@ def _build_cli_overrides(args: argparse.Namespace) -> dict[str, Any]:
     if hasattr(args, "cta") and args.cta is not None:
         overrides["cta"] = args.cta
 
+    # One music library track for this run (REQ-CNT-210)
+    if getattr(args, "music_track", None):
+        overrides["music_track"] = args.music_track
+
     # Content pillar override (drives template filter and runtime preamble)
     if hasattr(args, "pillar") and args.pillar is not None:
         overrides["pillar"] = args.pillar
@@ -325,6 +329,15 @@ def create_argument_parser() -> argparse.ArgumentParser:
             "step list; 'commentary' renders an opinion take with the commentary "
             "templates and no step visuals; 'correction' corrects the published "
             "record named by --corrects."
+        ),
+    )
+    parser.add_argument(
+        "--music-track",
+        default=None,
+        metavar="NAME",
+        help=(
+            "Use this music library track (its file name or stem) instead of "
+            "the rotation; needs audio_settings.music_library (REQ-CNT-210)."
         ),
     )
     parser.add_argument(

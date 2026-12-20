@@ -697,6 +697,8 @@ video_settings:
 | `sting` | object | Replaces `audio_settings.signature_sting` for the kind; same fields. |
 | `music_files` | list[path] | Local beds drawn from instead of the provider chain. |
 | `music_queries` | list[str] | The music providers' search queries, used when `music_files` is empty. |
+| `music_library` | bool | Draw from `audio_settings.music_library`, least recently used first within the mood; excludes `music_files` and `music_queries`. Without a library the config is refused. Default `false` (REQ-CNT-208). |
+| `music_mood` | str | The kind's mood in the library; must be one the manifest lists. Unset uses its `default_mood`. |
 | `caption_template` | str | The pycaps template for every render of the kind, instead of drawing from `template_pool`. A video profile that sets its own pycaps template still wins. |
 | `virtual` | bool | The narrator is synthetic: the kind's narrator text gains a rule against claiming a physical act, and the script step retries a script with a first-person claim of one about the product (bought, held, tried, tested, unboxed, wore, has been using, took it somewhere), whatever the lint setting, then ships it without the claiming sentence; the fact check's revision may not add one either. First-person research and statistics pass. Default `false`; not a pinned dimension (REQ-CNT-173, [design 0033](../design/0033-virtual-narrator.md)). |
 | `opening` | string | `claim_first` adds a rule to the kind's narrator text: open with the take's claim as the first sentence, with one concrete number or name from the detail where it has one, and no greeting or setup before it. Default unset (REQ-CNT-186, [design 0041](../design/0041-signature-style-and-series.md)). |
@@ -776,6 +778,9 @@ audio_settings:
     duck_threshold: 0.05
     duck_ratio: 6.0
 
+  # Music library, unset by default (design 0048): see "Music library" below.
+  music_library: null
+
   # Final loudness normalization (EBU R128), on by default
   loudness_normalization_enabled: true
   loudness_target_lufs: -14.0
@@ -828,6 +833,17 @@ audio_settings:
     air_shelf_db: 1.5
     limiter: true
 ```
+
+**Music library.** `music_library` names a folder of cleared tracks that a content kind draws from when its narrator identity sets `music_library: true` (REQ-CNT-207 to REQ-CNT-211). The folder's `library.yaml` holds `default_mood` and `tracks`, each `{file, mood, license, attribution, license_url, gain_db}`; `file` is relative to the folder, `license` is read like a provider track's (`by`, `cc0`, a Creative Commons URL), and `license_url` and `gain_db` are optional. A missing file, a path outside the folder, a licence outside `allowed_music_licenses`, a default mood with no track, or an identity whose `music_mood` the manifest lacks refuses the config.
+
+| Key | Type | Effect |
+|---|---|---|
+| `path` | path | The library folder; relative to the project root. |
+| `track_lufs` | float | The loudness each track is brought to before `music_volume_db` (or the lift's gap level) applies. Measured once per file with FFmpeg's `loudnorm` and cached in `.loudness.json` beside the manifest; a track's `gain_db` replaces the measurement. Default -20. |
+| `mood_from_script` | bool | A model picks the mood from the script, out of the manifest's moods; an answer outside them, or a failed call, keeps the kind's mood. Default `false`. |
+| `mood_model` | str | The model for that pick; empty uses the first of `llm_settings.models`. |
+
+Within the mood, the track whose last use in `render_choices.jsonl` (its `music_track` field) is oldest plays, a never-used track first, ties by file name; kinds that share the library share the rotation. `--music-track` names one track for a run. The run's `music_choice.json` records the track, its attribution and licence, the mood, where the mood came from (`kind`, `default`, `script` or `override`) and the gain.
 
 Five keys this block used to list do not exist on `AudioSettings` and never
 did: `voiceover_volume_boost_db`, `music_volume_boost_db`, `music_min_volume_db`,

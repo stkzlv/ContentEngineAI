@@ -776,6 +776,7 @@ class VideoAssembler:
         motif_times: list[float] | None = None,
         verdict_card: VerdictCard | None = None,
         credit_line: CreditLine | None = None,
+        music_gain_db: float = 0.0,
     ) -> Path | None:
         """Assemble final video from visual inputs, audio, and subtitles.
 
@@ -817,6 +818,8 @@ class VideoAssembler:
                 (REQ-VID-167); None draws none.
             credit_line: The commenter credit and its time (REQ-VID-168);
                 None draws none.
+            music_gain_db: A library track's gain to the shared loudness,
+                added to the music level (REQ-CNT-209).
 
         Returns:
         -------
@@ -993,6 +996,7 @@ class VideoAssembler:
                 speech_end_sec=speech_end_sec,
                 sound_effects=self._sound_effects(total_video_duration, spoken_words),
                 motif_times=motif_times,
+                music_gain_db=music_gain_db,
             )
             self.motif_at = list(self.audio_builder.motif_placed)
 

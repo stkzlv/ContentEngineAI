@@ -119,6 +119,7 @@ class AudioFilterBuilder:
         speech_end_sec: float | None = None,
         sound_effects: list[tuple[Path, float]] | None = None,
         motif_times: list[float] | None = None,
+        music_gain_db: float = 0.0,
     ) -> tuple[list[str], str]:
         """Add the audio inputs and build the whole mix, the sting included.
 
@@ -171,6 +172,7 @@ class AudioFilterBuilder:
             music_fade_out_sec=music_fade_out_sec,
             effect_inputs=effect_inputs,
             motif_inputs=motif_inputs,
+            music_gain_db=music_gain_db,
         )
 
     def prepare_audio_inputs(
@@ -218,6 +220,7 @@ class AudioFilterBuilder:
         music_fade_out_sec: float | None = None,
         effect_inputs: list[tuple[int, float]] | None = None,
         motif_inputs: list[tuple[int, float]] | None = None,
+        music_gain_db: float = 0.0,
     ) -> tuple[list[str], str]:
         """Build audio processing filters for FFmpeg.
 
@@ -235,6 +238,8 @@ class AudioFilterBuilder:
                 mixed at the voice level plus `sound_effects.level_db`
             motif_inputs: (input index, start second) of each motif copy,
                 trimmed to `motif.max_sec` and mixed at `motif.volume_db`
+            music_gain_db: Added to the music level; a library track's own
+                gain to the shared loudness
 
         Returns:
         -------
@@ -245,8 +250,12 @@ class AudioFilterBuilder:
         audio_filters = []
         audio_to_mix = []
         lift = audio_settings.music_lift
-        music_db = (
-            lift.gap_volume_db if lift.enabled else audio_settings.music_volume_db
+        # A library track's own gain brings it to the shared level first
+        # (REQ-CNT-209); the mix's music level then applies to every bed.
+        music_db = round(
+            (lift.gap_volume_db if lift.enabled else audio_settings.music_volume_db)
+            + music_gain_db,
+            2,
         )
         duck_on = lift.enabled or audio_settings.music_ducking_enabled
         threshold, ratio = (

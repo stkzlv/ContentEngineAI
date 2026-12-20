@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 
 from src.video.config.constants import (
     DEFAULT_WHISPER_MODEL_DIR,
@@ -127,6 +127,34 @@ class MusicLiftSettings(BaseModel):
     duck_ratio: float = Field(6.0, ge=1.0, le=20.0)
 
 
+class MusicLibrarySettings(BaseModel):
+    """A folder of cleared tracks with a manifest (design 0048, REQ-CNT-207).
+
+    Used only by a content kind whose narrator identity sets
+    `music_library: true`. The manifest is read and checked at config load.
+    """
+
+    model_config = {"extra": "forbid"}
+
+    # Relative paths resolve against the project root.
+    path: Path
+    # Each track is brought to this loudness before the mix's music level
+    # applies, so every bed sits the same distance under the voice.
+    track_lufs: float = Field(-20.0, ge=-50.0, le=-5.0)
+    # A model picks the mood from the script, out of the manifest's moods
+    # (REQ-CNT-211); off, the kind's mood applies.
+    mood_from_script: bool = Field(False)
+    # The model for the mood pick; empty uses the first of `llm_settings.models`.
+    mood_model: str = Field("")
+
+    _manifest: Any = PrivateAttr(default=None)
+
+    @property
+    def manifest(self) -> Any:
+        """The loaded `LibraryManifest`, set when the config loads."""
+        return self._manifest
+
+
 class AudioSettings(BaseModel):
     music_volume_db: float
     voiceover_volume_db: float
@@ -185,6 +213,8 @@ class AudioSettings(BaseModel):
     signature_sting: SignatureSting | None = Field(None)
     # Set from a narrator identity's `motif` on the record's copy (REQ-CNT-192).
     motif: Motif | None = Field(None)
+    # A local library a narrator identity can draw from (design 0048).
+    music_library: MusicLibrarySettings | None = Field(None)
     sound_effects: SoundEffectsSettings = Field(
         default_factory=SoundEffectsSettings  # type: ignore[arg-type]
     )

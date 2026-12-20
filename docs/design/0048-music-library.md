@@ -1,6 +1,6 @@
 # 0048. A music library with moods and rotation
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Issue:** #952
 - **Requirements:** REQ-CNT-207 to REQ-CNT-211
 
@@ -32,7 +32,7 @@ default_mood: calm
 tracks:
   - file: slow-piano.mp3
     mood: calm
-    license: CC-BY-4.0
+    license: by            # a code or a Creative Commons URL
     attribution: "Track title by Author"
     license_url: https://example.org/license
     gain_db: -2.0          # optional; overrides the measured level
@@ -42,7 +42,7 @@ tracks:
 
 - **Loading.** A Pydantic model validates the manifest when the config loads. A track whose `license` is not in `audio_settings.allowed_music_licenses`, or whose file is missing, is refused with its name. The library's own list of licences is the same one provider tracks are held to.
 - **Selection.** A narrator identity sets `music_library: true` in place of `music_files` or `music_queries`. Within the chosen mood the producer takes the track whose last use is oldest; a track never used comes first, and ties go by file name. Last use is read from `render_choices.jsonl`, which already records each render's track, so no new state file is needed and a cleaned directory still counts.
-- **Level.** Each track's integrated loudness is measured once with the `loudnorm` filter and cached beside the manifest, keyed by the file's hash. The bed's gain is the difference between the measured loudness and a target under the voice (`music_library.bed_lufs`). `gain_db` in the manifest replaces the measurement.
+- **Level.** Each track's integrated loudness is measured once with the `loudnorm` filter and cached beside the manifest, keyed by the file's hash. The bed's gain is the difference between the measured loudness and a target under the voice (`music_library.track_lufs`). `gain_db` in the manifest replaces the measurement.
 - **Attribution.** The track's attribution and licence URL go to the audio summary and the description through the path a provider track uses.
 - **Override.** `--music-track NAME` takes one library track for a run and is recorded as a use.
 
@@ -71,6 +71,13 @@ Remove the switch when: the switch stays. An installation with one mood has no u
 
 ## Open questions
 
-- Whether rotation is per kind or across kinds that share a library.
+None open. Rotation is across the kinds that share a library (see "As built").
 
-<!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->
+## As built
+
+- **Rotation is shared.** Every kind that names the library reads the same last-use list, so two kinds in one mood don't play the same track back to back. The list is the `music_track` field of each product's newest row in `render_choices.jsonl`; a row from a provider track has none and doesn't count.
+- **The level is two steps.** Each track is brought to `track_lufs` (default -20 LUFS), then the mix's own music level (`music_volume_db`, or the lift's gap level) applies, so the existing mix settings keep their meaning. Tones at 0.05 and 0.8 amplitude came out within 0.1 LU of the target after their gains.
+- **The licence** is read like a provider track's: a code (`by`, `cc0`) or a Creative Commons URL. A full name like `CC-BY-4.0` is not read, and is refused.
+- **Attribution** reaches the run's `music_choice.json` and the audio summary. The description carries no music credit for any source yet; #966 tracks it.
+- **The mood's source** is recorded in `music_choice.json` (`kind`, `default`, `script` or `override`) rather than the decision file, which no step writes yet.
+- **`--music-track`** is a producer flag; the global batch has none.

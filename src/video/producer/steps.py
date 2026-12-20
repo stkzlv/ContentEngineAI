@@ -8,10 +8,14 @@ import json
 import logging
 import random
 import re
+import shutil
 import subprocess
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
+
+import aiohttp
 
 from src.ai.description_generator import generate_description as generate_ai_description
 from src.ai.llm_settings import TargetLength
@@ -2352,6 +2356,11 @@ async def step_download_music(ctx: PipelineContext):
         vo_duration = ctx.voiceover_duration
         logger.info("Required music duration is at least %.2f seconds.", vo_duration)
 
+        music_info = await _library_music(ctx)
+        if music_info is not None:
+            _write_music_info(ctx, music_info)
+            return
+
         providers = _build_audio_providers(ctx.config, ctx.secrets)
         manager = AudioManager(
             providers=providers,
@@ -2374,18 +2383,128 @@ async def step_download_music(ctx: PipelineContext):
         )
 
         if music_info:
-            if isinstance(music_info.get("path"), Path):
-                music_info["path"] = str(music_info["path"])
-            ensure_dirs_exist(ctx.run_paths["music_info_file"].parent)
-            ctx.run_paths["music_info_file"].write_text(
-                json.dumps(music_info, indent=2), encoding="utf-8"
-            )
-            logger.info(
-                "Music info saved. Selected track: %s",
-                music_info.get("name", "N/A"),
-            )
+            _write_music_info(ctx, music_info)
         else:
             logger.warning("No background music could be found from any source.")
+
+
+def _write_music_info(ctx: PipelineContext, music_info: dict[str, Any]) -> None:
+    if isinstance(music_info.get("path"), Path):
+        music_info["path"] = str(music_info["path"])
+    ensure_dirs_exist(ctx.run_paths["music_info_file"].parent)
+    ctx.run_paths["music_info_file"].write_text(
+        json.dumps(music_info, indent=2), encoding="utf-8"
+    )
+    logger.info("Music info saved. Selected track: %s", music_info.get("name", "N/A"))
+
+
+async def _library_music(ctx: PipelineContext) -> dict[str, Any] | None:
+    """A track from the music library, or None when this run doesn't use it.
+
+    Used when the kind's identity names the library (REQ-CNT-208) or
+    `--music-track` names a track (REQ-CNT-210).
+    """
+    from src.audio.music_library import (
+        pick_track,
+        recent_uses,
+        track_gain_db,
+    )
+
+    requested = ctx.cli_overrides.get("music_track") if ctx.cli_overrides else None
+    identity = ctx.config.narrator_identity.for_kind(content_kind(ctx.product))
+    if not requested and not identity.music_library:
+        return None
+    library = ctx.config.audio_settings.music_library
+    if library is None or library.manifest is None:
+        raise PipelineError(
+            "The music library is named for this run, but "
+            "audio_settings.music_library is not set"
+        )
+    manifest = library.manifest
+    t0 = time.monotonic()
+    if requested:
+        track = manifest.track(str(requested))
+        if track is None:
+            raise PipelineError(
+                f"--music-track {requested!r} is not in the music library"
+            )
+        mood, mood_source = track.mood, "override"
+    else:
+        mood = identity.music_mood or manifest.default_mood
+        mood_source = "kind" if identity.music_mood else "default"
+        if library.mood_from_script:
+            picked = await _mood_from_script(ctx, manifest.moods())
+            if picked is not None:
+                mood, mood_source = picked, "script"
+        outputs_dir = Path(ctx.run_paths["run_root"]).parent
+        track = pick_track(manifest, mood, recent_uses(outputs_dir))
+    ffmpeg = ctx.config.ffmpeg_settings.executable_path or "ffmpeg"
+    gain = await asyncio.to_thread(
+        track_gain_db, library.path, track, library.track_lufs, ffmpeg
+    )
+    source = library.path / track.file
+    dest = Path(ctx.run_paths["assets_dir"]) / Path(track.file).name
+    ensure_dirs_exist(dest.parent)
+    shutil.copy(source, dest)
+    music_info: dict[str, Any] = {
+        "source": "Library",
+        "type": "Music",
+        "path": str(dest),
+        "name": Path(track.file).stem,
+        "author": track.attribution,
+        "license": track.license,
+        "url": track.license_url,
+        "id": track.file,
+        "library_track": track.file,
+        "mood": track.mood,
+        "mood_source": mood_source,
+        "gain_db": gain,
+    }
+    AudioManager._log_summary(
+        music_info, f"library mood {mood} ({mood_source})", [], time.monotonic() - t0
+    )
+    return music_info
+
+
+async def _mood_from_script(ctx: PipelineContext, moods: list[str]) -> str | None:
+    """One of `moods`, picked by a model from the script (REQ-CNT-211).
+
+    None, so the kind's mood applies, when the call fails or the answer is not
+    one of the moods.
+    """
+    from src.ai.llm_client import LLMCallError, call_llm
+
+    script = ctx.script
+    if not script and Path(ctx.run_paths["script_file"]).exists():
+        script = Path(ctx.run_paths["script_file"]).read_text(encoding="utf-8")
+    llm = ctx.config.llm_settings
+    api_key = ctx.secrets.get(llm.api_key_env_var) if ctx.secrets else None
+    if not script or not api_key:
+        logger.warning("Music mood from the script skipped: no script or no API key")
+        return None
+    library = ctx.config.audio_settings.music_library
+    model = (library.mood_model if library else "") or llm.models[0]
+    prompt = (
+        "Pick the background music mood for this short video's narration. "
+        f"Answer with exactly one word from this list: {', '.join(moods)}.\n\n"
+        f"Narration:\n{script}"
+    )
+    try:
+        answer = await call_llm(prompt, model, llm, api_key, ctx.session)
+    except (LLMCallError, aiohttp.ClientError, TimeoutError, ValueError) as e:
+        logger.warning("Music mood from the script failed: %s", e)
+        return None
+    words = (answer or "").strip().lower().split()
+    mood = re.sub(r"[^a-z-]", "", words[0]) if words else ""
+    if mood not in moods:
+        logger.warning(
+            "Music mood answer %r is not one of %s; using the kind's mood",
+            (answer or "").strip()[:40],
+            ", ".join(moods),
+        )
+        return None
+    logger.info("Music mood from the script: %s", mood)
+    return mood
 
 
 def _build_audio_providers(config: Any, secrets: dict[str, str]) -> list:
@@ -2735,9 +2854,14 @@ async def step_assemble_video(ctx: PipelineContext):
         random.shuffle(ctx.visuals)
         logger.info("Final timeline contains %d visual elements.", len(ctx.visuals))
         music_path_str = None
+        music_gain_db = 0.0
         music_info_path = ctx.run_paths["music_info_file"]
         if music_info_path.exists():
-            music_path_str = json.loads(music_info_path.read_text())["path"]
+            music_record = json.loads(music_info_path.read_text())
+            music_path_str = music_record["path"]
+            # A library track's measured level (REQ-CNT-209); 0 for others.
+            gain = music_record.get("gain_db")
+            music_gain_db = float(gain) if isinstance(gain, int | float) else 0.0
         music_path = (
             Path(music_path_str)
             if music_path_str and Path(music_path_str).exists()
@@ -2839,6 +2963,7 @@ async def step_assemble_video(ctx: PipelineContext):
                 visual_inputs=ctx.visuals,
                 voiceover_audio_path=ctx.run_paths["voiceover_file"],
                 music_track_path=music_path,
+                music_gain_db=music_gain_db,
                 output_path=ctx.run_paths["final_video_output"],
                 subtitle_path=subtitle_path,
                 total_video_duration=total_duration,

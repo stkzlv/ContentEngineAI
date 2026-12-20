@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.video.config.audio_models import Motif, SignatureSting
 
@@ -57,6 +57,11 @@ class NarratorIdentity(BaseModel):
     music_files: list[Path] = Field(default_factory=list)
     # Search queries the music providers use instead of their own.
     music_queries: list[str] = Field(default_factory=list)
+    # Draw from `audio_settings.music_library`, least recently used first
+    # within the mood (REQ-CNT-208); excludes `music_files` and `music_queries`.
+    music_library: bool = False
+    # The kind's mood in the library; None uses the manifest's default mood.
+    music_mood: str | None = None
     # A pycaps template name, used instead of drawing from the pool.
     caption_template: str | None = None
     # The narrator is synthetic: its scripts never claim a physical act
@@ -79,6 +84,14 @@ class NarratorIdentity(BaseModel):
     running_bit_cap: RunningBitCap = Field(
         default_factory=RunningBitCap  # type: ignore[arg-type]
     )
+
+    @model_validator(mode="after")
+    def _one_music_source(self) -> NarratorIdentity:
+        if self.music_library and (self.music_files or self.music_queries):
+            raise ValueError("music_library excludes music_files and music_queries")
+        if self.music_mood is not None:
+            self.music_mood = self.music_mood.strip().lower() or None
+        return self
 
     @field_validator("self_intro_patterns")
     @classmethod

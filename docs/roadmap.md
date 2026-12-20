@@ -90,7 +90,7 @@ Cleanup keeps a small record of a render (the final video, the script, the timin
 
 ### H.13 Music library
 
-A content kind draws its bed from a local library with moods, least recently used first, each track at a measured level; a model can pick the mood from the script. #952, [design 0048](design/0048-music-library.md).
+A content kind draws its bed from a local library with moods, least recently used first, each track at a measured level; a model can pick the mood from the script. #952, [design 0048](design/0048-music-library.md). Shipped: `audio_settings.music_library`, used only where an identity names it, with `--music-track`; the mood pick ships off.
 
 **Done when:** three renders of one kind in one mood use three different library tracks, and the fourth takes the first again.
 

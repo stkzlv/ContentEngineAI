@@ -103,6 +103,27 @@ poetry run python -m src.video.producer data.json slideshow_images1 \
 
 To change a profile for good, edit its block under `video_profiles` in `config/video_production.yaml`. Put caption keys in the nested `subtitle_settings` block; the [profile keys](../reference/video-producer.md#profile-keys) table lists the rest.
 
+## Use your own music
+
+A folder of cleared tracks can replace the music providers for a content kind:
+
+1. Put the tracks in a folder, and beside them a `library.yaml`:
+
+   ```yaml
+   default_mood: calm
+   tracks:
+     - file: slow-piano.mp3
+       mood: calm
+       license: by
+       attribution: "Slow Piano by A. Maker"
+       license_url: https://creativecommons.org/licenses/by/4.0/
+   ```
+
+2. Set `audio_settings.music_library.path` to the folder, and `music_library: true` (with an optional `music_mood`) on the kind's `narrator_identity`.
+3. Render as usual. Each render of the kind takes the track in its mood used longest ago, at the library's shared loudness.
+
+The config refuses a missing file or a licence outside `allowed_music_licenses` when it loads. To pick one track for a run, pass `--music-track slow-piano`. The keys are in [the configuration reference](../reference/configuration.md#4-audio-settings).
+
 ## Run one step
 
 Use `--step` to iterate on one part of a render, such as the voice or the music, without re-running what comes before it:
