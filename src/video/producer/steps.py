@@ -1064,6 +1064,15 @@ async def step_generate_script(ctx: PipelineContext):
                 script_file.name,
                 len(ctx.script or ""),
             )
+            supplied = _supplied_script(ctx.product)
+            if supplied and supplied != (ctx.script or "").strip():
+                # A hand edit of script.txt wins, but a changed supplied
+                # script must not be dropped without a word.
+                logger.warning(
+                    "The supplied script differs from the existing %s, which "
+                    "is voiced; delete it to voice the supplied text",
+                    script_file.name,
+                )
         elif _supplied_script(ctx.product):
             await _use_supplied_script(ctx, pillar)
         else:
@@ -1204,8 +1213,6 @@ async def _use_supplied_script(ctx: PipelineContext, pillar: str | None) -> None
     from src.ai.script_lint import lint_script
 
     ctx.script = _supplied_script(ctx.product)
-    ensure_dirs_exist(ctx.run_paths["script_file"].parent)
-    ctx.run_paths["script_file"].write_text(ctx.script, encoding="utf-8")
     ctx.state["script_source"] = "supplied"
     logger.info("Using the supplied script (%s characters)", len(ctx.script))
 
@@ -1230,6 +1237,10 @@ async def _use_supplied_script(ctx: PipelineContext, pillar: str | None) -> None
             flagged,
             record,
         )
+    # Written only once the check let it through: a script.txt left by a
+    # stopped run would be loaded, unchecked, by the next run of the topic.
+    ensure_dirs_exist(ctx.run_paths["script_file"].parent)
+    ctx.run_paths["script_file"].write_text(ctx.script, encoding="utf-8")
     structure = ctx.config.script_structure.for_kind(content_kind(ctx.product))
     await _after_script_written(ctx, structure)
 

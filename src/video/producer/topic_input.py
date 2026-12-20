@@ -138,27 +138,29 @@ def read_script_file(path: Path) -> str:
     return text
 
 
-def _entry_script(entry: dict, where: str, source: str | Path) -> str:
-    """The script a topic entry supplies through `script` or `script_file`."""
-    inline, file_name = entry.get("script"), entry.get("script_file")
-    if inline is not None and file_name is not None:
-        raise TopicInputError(f"{where}: set 'script' or 'script_file', not both")
-    if inline is not None:
+def _entry_script(entry: dict, source: str | Path) -> str:
+    """The script a topic entry supplies through `script` or `script_file`.
+
+    Decided by presence, not value: a bare `script:` (YAML null) is an empty
+    text and refused, never read as "no script" (REQ-VID-173).
+    """
+    if "script" in entry and "script_file" in entry:
+        raise TopicInputError("set 'script' or 'script_file', not both")
+    if "script" in entry:
+        inline = entry["script"]
         if not isinstance(inline, str) or not inline.strip():
-            raise TopicInputError(f"{where}: 'script' must be non-empty text")
+            raise TopicInputError("'script' must be non-empty text")
         return inline.strip()
-    if file_name is not None:
+    if "script_file" in entry:
+        file_name = entry["script_file"]
         if not isinstance(file_name, str) or not file_name.strip():
-            raise TopicInputError(f"{where}: 'script_file' must be a path")
+            raise TopicInputError("'script_file' must be a path")
         path = Path(file_name.strip()).expanduser()
         if not path.is_absolute():
             # Relative to the file that names it, so a topics file and its
             # scripts move together.
             path = Path(source).parent / path
-        try:
-            return read_script_file(path)
-        except TopicInputError as e:
-            raise TopicInputError(f"{where}: {e}") from None
+        return read_script_file(path)
     return ""
 
 
@@ -307,7 +309,7 @@ def _spec_from_mapping(entry: Any, index: int, source: str | Path) -> TopicSpec:
             search=search.strip(),
             kind=kind.strip(),
             corrects=corrects,
-            script=_entry_script(entry, where, source),
+            script=_entry_script(entry, source),
             **series_fields,
         )
     except TopicInputError as exc:

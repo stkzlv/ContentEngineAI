@@ -71,6 +71,17 @@ class TestParsing:
         with pytest.raises(TopicInputError, match=reason):
             load_topics_file(path)
 
+    @pytest.mark.parametrize("key", ["script", "script_file"])
+    def test_a_bare_key_is_refused_not_read_as_absent(self, tmp_path, key):
+        """A `script:` line with nothing pasted in is YAML null; read as
+        absent, the topic would render a written script instead.
+        """
+        path = tmp_path / "topics.yaml"
+        path.write_text(f"- title: Why ports differ\n  {key}:\n", encoding="utf-8")
+        with pytest.raises(TopicInputError) as exc:
+            load_topics_file(path)
+        assert str(exc.value).count("entry 1") == 1
+
     def test_an_empty_script_file_is_refused(self, tmp_path):
         (tmp_path / "empty.txt").write_text("\n", encoding="utf-8")
         path = write_topics(
@@ -227,15 +238,26 @@ class TestTheStep:
         with pytest.raises(PipelineError, match="1 claim"):
             await run_step(ctx, FLAGGED)
 
+    async def test_stop_holds_when_the_topic_is_run_again(self, ctx):
+        """A stopped run leaves no script.txt for the next run to voice."""
+        from src.video.producer.steps import PipelineError
+
+        ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
+        for _ in range(2):
+            with pytest.raises(PipelineError):
+                await run_step(ctx, FLAGGED)
+        assert not ctx.run_paths["script_file"].exists()
+
     async def test_stop_lets_a_clean_script_through(self, ctx):
         ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
         await run_step(ctx, "VERDICT: OK")
         assert ctx.script == SCRIPT
 
-    async def test_an_existing_script_wins_on_resume(self, ctx):
+    async def test_an_existing_script_wins_on_resume(self, ctx, caplog):
         """A hand edit of `temp/script.txt` after the first run is kept."""
         ctx.run_paths["script_file"].parent.mkdir(parents=True, exist_ok=True)
         ctx.run_paths["script_file"].write_text("Edited by hand.", encoding="utf-8")
 
         await run_step(ctx, "VERDICT: OK")
         assert ctx.script == "Edited by hand."
+        assert "supplied script differs" in caplog.text
