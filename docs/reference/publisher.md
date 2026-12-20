@@ -430,7 +430,7 @@ The number of alternatives suggested on a conflict is fixed at 5 and is not read
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool | `true` | Remove a product's directory after it is published. |
-| `verify_before_delete` | bool | `true` | Check each post's status with the provider first. A published or scheduled post counts as successful. |
+| `verify_before_delete` | bool | `true` | Check each post's status with the provider first, whatever the local record says. A published post counts as successful, and so does a scheduled one that still carries its media. |
 | `require_all_platforms` | bool | `true` | Remove a product only when every target platform succeeded. |
 | `settle_timeout_sec` | float | `300` | Seconds to keep re-checking a platform that reports `publishing`. 0 or less checks once. |
 | `settle_initial_delay_sec` | float | `30` | Delay before the second check. Each later delay doubles, and the last is trimmed so the delays sum to `settle_timeout_sec`. 0 or less checks once. |

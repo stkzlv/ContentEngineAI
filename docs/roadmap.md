@@ -84,9 +84,9 @@ A topic carries the script it is rendered from, so a reviewed script is voiced a
 
 ### H.12 Render records
 
-Cleanup keeps a small record of a render (the final video, the script, the timings) before it deletes the directory, and a reply reads the parent's script and title from it afterwards. #955, [design 0050](design/0050-render-records-and-reports.md). The same cleanup path has a defect to fix first: a locally scheduled post passes verification without a call to the provider (#959).
+Cleanup keeps a small record of a render (the final video, the script, the timings) before it deletes the directory, and a reply reads the parent's script and title from it afterwards. #955, [design 0050](design/0050-render-records-and-reports.md).
 
-**Done when:** cleanup with `keep_record` on leaves a record that holds the final video and the word timings, a reply to that record carries the parent's script after the directory is gone, and a scheduled post the provider no longer holds keeps its directory.
+**Done when:** cleanup with `keep_record` on leaves a record that holds the final video and the word timings, and a reply to that record carries the parent's script after the directory is gone.
 
 ### H.13 Music library
 

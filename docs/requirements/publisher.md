@@ -105,8 +105,7 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-049** `shipped` When `--no-cleanup` is passed, the publisher skips cleanup for that run.
 - **REQ-PUB-050** `shipped` The `cleanup --all` command refuses to run without `--confirm`, unless `--dry-run` is passed.
 - **REQ-PUB-051** `shipped` The `cleanup --platform` option limits the platforms whose publication cleanup checks.
-- **REQ-PUB-052** `partial` Where `cleanup.verify_before_delete` is on (default on), cleanup confirms each post's status before deleting, and a post that is published or scheduled counts as successful.
-  - Gap: a post whose local record says `scheduled` counts as successful without a call to the provider, so a scheduled post the provider no longer holds passes. #959
+- **REQ-PUB-052** `shipped` Where `cleanup.verify_before_delete` is on (default on), cleanup confirms each post's status with the provider before deleting, a local `scheduled` record included; a post the provider reports as published, or as scheduled with at least one media item, counts as successful, and one the provider does not return keeps its directory.
 - **REQ-PUB-053** `shipped` Where `cleanup.require_all_platforms` is on (default on), cleanup deletes a product only when every target platform succeeded.
 - **REQ-PUB-054** `shipped` While a platform reports that it is still publishing, cleanup re-checks it until every platform is final or `cleanup.settle_timeout_sec` (default 300) runs out.
 - **REQ-PUB-055** `shipped` Where `cleanup.keep_published_days` is above 0, cleanup waits that many days after publication before deleting.
