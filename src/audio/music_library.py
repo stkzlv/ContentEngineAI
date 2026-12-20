@@ -47,6 +47,9 @@ class LibraryTrack(BaseModel):
     @model_validator(mode="after")
     def _normalise(self) -> LibraryTrack:
         self.mood = self.mood.strip().lower()
+        # One word, so a model's one-word answer can name it (REQ-CNT-211).
+        if not self.mood or any(c.isspace() for c in self.mood):
+            raise ValueError(f"mood {self.mood!r} must be one word")
         return self
 
 

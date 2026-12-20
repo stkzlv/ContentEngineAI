@@ -54,6 +54,7 @@ def _library(folder: Path, tracks: list[dict[str, Any]], default: str = "calm") 
     folder.mkdir(parents=True, exist_ok=True)
     for t in tracks:
         if not (folder / t["file"]).exists() and ".." not in t["file"]:
+            (folder / t["file"]).parent.mkdir(parents=True, exist_ok=True)
             _tone(folder / t["file"])
     manifest = {"default_mood": default, "tracks": tracks}
     (folder / "library.yaml").write_text(yaml.safe_dump(manifest), encoding="utf-8")
@@ -88,6 +89,10 @@ class TestTheManifest:
         folder = _library(tmp_path / "lib", [_track("../outside.wav")])
         with pytest.raises(ValueError, match="must be a file inside"):
             load_manifest(folder, LICENCES)
+
+    def test_a_mood_of_two_words_is_refused(self):
+        with pytest.raises(ValueError, match="must be one word"):
+            _manifest(_track("a.wav", "late night"))
 
     def test_a_default_mood_with_no_track_is_refused(self, tmp_path):
         folder = _library(tmp_path / "lib", [_track("a.wav")], default="dark")
@@ -313,6 +318,14 @@ class TestTheStep:
         assert manifest.track("a/x.mp3") is manifest.tracks[0]
         with pytest.raises(ValueError, match="matches more than one track"):
             manifest.track("x")
+
+    def test_an_ambiguous_name_is_a_pipeline_error(self, tmp_path):
+        raw = _raw_config()
+        folder = _library(tmp_path / "lib", [_track("a/x.wav"), _track("b/x.wav")])
+        raw["audio_settings"]["music_library"] = {"path": str(folder)}
+        ctx = _ctx(_build(raw), tmp_path, {"music_track": "x"})
+        with pytest.raises(PipelineError, match="matches more than one track"):
+            self._run(ctx)
 
     def test_the_gain_reaches_the_assembler(self):
         import inspect

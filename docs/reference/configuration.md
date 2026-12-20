@@ -834,7 +834,7 @@ audio_settings:
     limiter: true
 ```
 
-**Music library.** `music_library` names a folder of cleared tracks that a content kind draws from when its narrator identity sets `music_library: true` (REQ-CNT-207 to REQ-CNT-211). The folder's `library.yaml` holds `default_mood` and `tracks`, each `{file, mood, license, attribution, license_url, gain_db}`; `file` is relative to the folder, `license` is read like a provider track's (`by`, `cc0`, a Creative Commons URL), and `license_url` and `gain_db` are optional. A missing file, a path outside the folder, a licence outside `allowed_music_licenses`, a default mood with no track, or an identity whose `music_mood` the manifest lacks refuses the config.
+**Music library.** `music_library` names a folder of cleared tracks that a content kind draws from when its narrator identity sets `music_library: true` (REQ-CNT-207 to REQ-CNT-211). The folder's `library.yaml` holds `default_mood` and `tracks`, each `{file, mood, license, attribution, license_url, gain_db}`; `file` is relative to the folder, `mood` is one word, `license` is read like a provider track's (`by`, `cc0`, a Creative Commons URL), and `license_url` and `gain_db` are optional. A missing file, a path outside the folder, a licence outside `allowed_music_licenses`, a default mood with no track, or an identity whose `music_mood` the manifest lacks refuses the config.
 
 | Key | Type | Effect |
 |---|---|---|
