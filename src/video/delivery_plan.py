@@ -397,7 +397,7 @@ def changed_words(expected: str, heard: list[str]) -> list[str]:
     """The script words a transcript of the voice replaced or dropped
     (REQ-CNT-197). Words the voice added (a laugh heard as "ha") don't
     count, nor the number in a span that holds one (the transcript writes
-    numerals the script spells out; a word dropped next to it too),
+    numerals the script spells out; a slip outside the numbers counts),
     nor the same letters split differently ("Wi-Fi" heard as "WiFi").
     """
     want = _check_words(expected)
@@ -435,46 +435,13 @@ def _numeric(word: str) -> bool:
 def _peeled_from_number_span(
     want: list[str], a0: int, a1: int, got: list[str]
 ) -> list[int]:
-    """The changed positions in a span that holds a number (REQ-CNT-197).
-
-    Words are compared pairwise from each end, inwards, until one side is
-    numeric, so a slip beside a number, even in the next segment, is found.
-    In the middle, the words between numbers are compared run by run when
-    both sides have as many runs ("ten and twenty" heard as "10 in 20");
-    otherwise the middle is exempt ("a dozen" heard as "12").
-    """
-    changed, a0, a1, b0, b1 = _peel(want, a0, a1, got, 0, len(got))
-    want_runs = _word_runs(want, a0, a1)
-    got_runs = _word_runs(got, b0, b1)
-    if want_runs and len(want_runs) == len(got_runs):
-        for (w0, w1), (g0, g1) in zip(want_runs, got_runs, strict=True):
-            changed += _peel(want, w0, w1, got, g0, g1)[0]
-    return sorted(changed)
-
-
-def _word_runs(words: list[str], start: int, end: int) -> list[tuple[int, int]]:
-    """The runs of non-numeric words in words[start:end], as index ranges."""
-    runs: list[tuple[int, int]] = []
-    run_start = None
-    for i in range(start, end):
-        if _numeric(words[i]):
-            if run_start is not None:
-                runs.append((run_start, i))
-                run_start = None
-        elif run_start is None:
-            run_start = i
-    if run_start is not None:
-        runs.append((run_start, end))
-    return runs
-
-
-def _peel(
-    want: list[str], a0: int, a1: int, got: list[str], b0: int, b1: int
-) -> tuple[list[int], int, int, int, int]:
-    """Compare from both ends inwards until a side is numeric or empty; the
-    changed positions and what is left of each side.
+    """The changed positions at the ends of a span that holds a number
+    (REQ-CNT-197): words are compared pairwise from each end, inwards, until one
+    side is numeric, and the middle, which holds the number, is exempt.
+    A slip beside a number, even in the next segment, is still found.
     """
     changed: list[int] = []
+    b0, b1 = 0, len(got)
     for from_end in (True, False):
         while a0 < a1 and b0 < b1:
             w = want[a1 - 1] if from_end else want[a0]
@@ -489,7 +456,7 @@ def _peel(
                 a1, b1 = a1 - taken[0], b1 - taken[1]
             else:
                 a0, b0 = a0 + taken[0], b0 + taken[1]
-    return changed, a0, a1, b0, b1
+    return sorted(changed)
 
 
 def _joined_match(
