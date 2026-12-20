@@ -37,13 +37,13 @@ Each of these can be measured from the file with FFmpeg filters and the transcri
 | `black` | `blackdetect` | Any black stretch of 0.5 s or more, with its start and length |
 | `freeze` | `freezedetect` | A frozen stretch longer than `max_freeze_sec`, outside planned holds |
 | `faststart` | the position of the `moov` atom | The index is after the media data |
-| `caption_overlap` | the caption timings as burned | Two caption groups on screen at once |
+| `caption_overlap` | the caption segments as burned (open question) | Two caption groups on screen at once |
 | `words` | the final mix transcribed, against the script | A changed or missing word, with its time |
 | `length` | the container duration | Outside the content kind's target length |
 
 - **Planned holds.** A still image, a text card and a chart's held frame freeze on purpose. The step reads their times from the stored timeline (`temp/beat_plan.json` where a plan exists, the assembly's input list otherwise) and ignores freezes inside them.
 - **Corrections.** With `render_checks.correct` on, a loudness finding is corrected by a gain change with the video stream copied, and the file is measured again; the report holds both values. A file without the index first is remuxed. Neither re-encodes video.
-- **Caption overlap.** The check reads the timings as burned: on the pycaps path, the segments after the engine's own separation (REQ-VID-171), not the smoother's output before it. The fix belongs to the caption step, not to this step, which re-renders nothing: with `render_checks.fix_caption_overlap` on, the caption step applies the REQ-VID-171 rule, its minimum on-screen times included, to every caption engine before the burn.
+- **Caption overlap.** The check reports caption groups on screen at once. It fixes nothing, since this step re-renders nothing; which file it reads is an open question.
 - **Words.** The final mix is transcribed with the model the caption step uses and compared with the script by the comparison the performed-voice word check uses, so numerals written for spelled-out numbers and segment edges are not findings.
 - **Failing.** `render_checks.fail_on` lists the checks whose `fail` ends the run with an error (default: none). Every other finding is logged and reported, and the run continues.
 
@@ -68,12 +68,13 @@ With `render_checks.frame_review` on, the step builds a contact sheet of evenly 
 
 ## Rollout
 
-The step ships on with `correct` on: it adds a report and changes a file only when the file misses its own target. `fix_caption_overlap` and `frame_review` ship off. Turn `frame_review` on after its findings on a sample of renders are read against the videos. Add a check to `fail_on` once it has produced no false finding over a sample.
+The step ships on with `correct` on: it adds a report and changes a file only when the file misses its own target. `frame_review` ships off. Turn `frame_review` on after its findings on a sample of renders are read against the videos. Add a check to `fail_on` once it has produced no false finding over a sample.
 
 Remove the switch when: `render_checks.enabled` and `correct` stay as options, since a run on a slow machine may skip the second transcription.
 
 ## Open questions
 
+- Which file the caption-overlap check reads. The pycaps engine separates overlapping segments in memory (REQ-VID-171) and writes no timings; the Whisper file on disk is the input before separation. The burn step likely has to write the segments as burned, for every engine.
 - Whether `words` reuses the caption step's transcription when the final mix differs from the voiceover only by the bed.
 
 <!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->

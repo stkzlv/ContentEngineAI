@@ -123,6 +123,7 @@ Remove the switch when: the switches stay as lasting options. A model-written pl
 ## Open questions
 
 - Whether a `stock` beat can name a provider and an id as well as a phrase, and how a removed clip is handled.
+- How a resumed run applies the marked script options: which step rebuilds the script from the marks, what it voices when nothing is marked, and whether a hand edit of `script.txt` or a mark wins.
 - The default for `visual_plan.candidates`: four candidates at three frames is twelve images per beat.
 
 <!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->

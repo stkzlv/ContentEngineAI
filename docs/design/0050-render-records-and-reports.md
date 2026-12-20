@@ -8,7 +8,7 @@
 
 Cleanup removes a published product's directory, or zips all of it first. The script, the word timings and the visual timeline go with the directory, and a provider's media links stop working after some weeks. Three later jobs then have nothing to read:
 
-- A reply video quotes what the parent video said, read from the parent's script, which goes with the directory. A correction and a reply still find their parent through the publish history and the registry, but the title falls back to the registry's and the reply loses the parent's words.
+- A reply video quotes what the parent video said, read from the parent's script, which goes with the directory. A reply still finds its parent through the publish history and the registry, but its title falls back to the registry's and it loses the parent's words.
 - A comparison of one kind of video with another needs each post's title, kind and length beside its metrics. The `audience` and `analytics` commands report account totals and experiment arms, not rows per post.
 - A platform's retention graph gives times. Naming what was on screen and what was said at a time needs the word timings and the timeline.
 
@@ -41,7 +41,7 @@ With `cleanup.keep_record` on, cleanup copies the files matching `cleanup.record
 
 A `records` command in the publisher CLI lists the kept records with their kind, date and size. `records --prune-days N` removes records older than N days and needs `--confirm` unless `--dry-run` is passed, like `cleanup --all`.
 
-A single lookup, record directory first and kept record second, replaces the direct path reads of the parent's `data.json` and script behind `--corrects` and `--reply-record`, so a reply to a cleaned record still carries the parent's script and title.
+A single lookup, record directory first and kept record second, replaces the direct path reads of the parent's `data.json` and script behind `--reply-record`, so a reply to a cleaned record still carries the parent's script and title.
 
 ### The readout (#956)
 
