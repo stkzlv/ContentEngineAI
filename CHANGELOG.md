@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.285.5] - 2026-12-20
+
+### Fixed
+
+- The voiceover silence trim no longer cuts the start of the first word and the end of the last: `audio_processing.silence_min_duration_sec` defaults to 0, and a negative value is refused.
+
 ## [0.285.4] - 2026-12-20
 
 ### Fixed
