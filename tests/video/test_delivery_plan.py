@@ -492,7 +492,7 @@ class TestChangedWords:
         heard = ["Ha,", "it", "holds", "40,000", "entries."]
         assert changed_words("It holds forty thousand entries.", heard) == []
 
-    def test_words_go_to_the_segment_their_time_falls_in(self):
+    def test_a_changed_word_is_reported_in_its_segment(self):
         from src.video.delivery_plan import segment_changes
 
         segments = [
@@ -725,6 +725,74 @@ class TestWordCheckEdges:
 
         segments = [DeliverySegment(text="Phones track you.")]
         assert segment_changes(segments, [1.0], []) == {}
+
+    def test_accents_and_apostrophes_are_not_changes(self):
+        from src.video.delivery_plan import changed_words
+
+        heard = ["The", "Cafe", "shops", "opened."]
+        assert changed_words("The Café shop's opened.", heard) == []
+
+    def test_a_word_heard_across_a_segment_edge_is_not_a_change(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [
+            DeliverySegment(text="The clocks stop.", gap_after_ms=500),
+            DeliverySegment(text="Here is the twist."),
+        ]
+        # "Here" is spoken early, so its midpoint falls in the first
+        # segment's gap; the take still says every scripted word.
+        words = [
+            {"word": w, "start_time": s, "end_time": s + 0.2}
+            for w, s in [
+                ("The", 0.0),
+                ("clocks", 0.3),
+                ("stop.", 0.6),
+                ("Here", 1.2),
+                ("is", 1.9),
+                ("the", 2.2),
+                ("twist.", 2.5),
+            ]
+        ]
+        assert segment_changes(segments, [1.0, 1.2], words) == {}
+
+    def test_a_changed_word_still_goes_to_its_segment(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [
+            DeliverySegment(text="Sorting files is slow.", gap_after_ms=300),
+            DeliverySegment(text="Then it froze."),
+        ]
+        words = [
+            {"word": w, "start_time": s, "end_time": s + 0.2}
+            for w, s in [
+                ("Shorting", 0.0),
+                ("files", 0.3),
+                ("is", 0.6),
+                ("slow.", 0.9),
+                ("Then", 1.5),
+                ("it", 1.8),
+                ("froze.", 2.1),
+            ]
+        ]
+        assert segment_changes(segments, [1.2, 0.9], words) == {0: ["sorting"]}
+
+    @pytest.mark.xfail(
+        reason="#942: a number span crossing a segment edge hides the slip",
+        strict=True,
+    )
+    def test_a_slip_beside_a_neighbours_number_is_found(self):
+        from src.video.delivery_plan import segment_changes
+
+        segments = [
+            DeliverySegment(text="It holds forty thousand."),
+            DeliverySegment(text="Sorting files is slow."),
+        ]
+        heard = "It holds 40,000. Shorting files is slow.".split()
+        words = [
+            {"word": w, "start_time": i * 0.3, "end_time": i * 0.3 + 0.2}
+            for i, w in enumerate(heard)
+        ]
+        assert segment_changes(segments, [1.0, 1.0], words) == {1: ["sorting"]}
 
     def test_spelling_variants_are_not_changes(self):
         from src.video.delivery_plan import changed_words

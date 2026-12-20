@@ -10,6 +10,7 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import unicodedata
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -399,8 +400,15 @@ def changed_words(expected: str, heard: list[str]) -> list[str]:
     writes numerals the script spells out), nor the same letters split
     differently ("Wi-Fi" heard as "WiFi").
     """
-    want, got = _check_words(expected), _check_words(" ".join(heard))
-    changed: list[str] = []
+    want = _check_words(expected)
+    return [want[i] for i in _changed_at(want, _check_words(" ".join(heard)))]
+
+
+def _changed_at(want: list[str], got: list[str]) -> list[int]:
+    """Positions in `want` that `got` replaced or dropped, by the rules of
+    `changed_words`.
+    """
+    changed: list[int] = []
     matcher = difflib.SequenceMatcher(a=want, b=got, autojunk=False)
     for op, a0, a1, b0, b1 in matcher.get_opcodes():
         if op not in ("replace", "delete"):
@@ -411,19 +419,21 @@ def changed_words(expected: str, heard: list[str]) -> list[str]:
         # The same letters split differently: "wi fi" heard as "wifi".
         if "".join(want[a0:a1]) == "".join(got[b0:b1]):
             continue
-        changed += want[a0:a1]
+        changed += range(a0, a1)
     return changed
 
 
-_CHECK_WORD = re.compile(r"[a-z0-9']+")
+_CHECK_WORD = re.compile(r"[a-z0-9]+")
 
 
 def _check_words(text: str) -> list[str]:
-    """Words for the word check: split at hyphens, letters, digits and
-    apostrophes only ("U.S." is "us"), empty tokens dropped.
+    """Words for the word check: split at hyphens, accents folded to ASCII
+    ("Café" is "cafe"), letters and digits only ("U.S." is "us", "shop's"
+    is "shops", which sound the same), empty tokens dropped.
     """
-    folded = text.translate(_CURLY).lower().replace("-", " ")
-    words = ("".join(_CHECK_WORD.findall(w)).strip("'") for w in folded.split())
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    folded = ascii_text.lower().replace("-", " ")
+    words = ("".join(_CHECK_WORD.findall(w)) for w in folded.split())
     return [w for w in words if w]
 
 
@@ -435,32 +445,33 @@ def segment_changes(
     """Per segment index, the words its voicing changed (REQ-CNT-197).
 
     `words` are transcript words with `word`, `start_time` and `end_time`
-    in the joined audio; each goes to the segment its midpoint falls in,
-    the gap after a segment included.
+    in the joined audio. The whole take is aligned with the whole script
+    once, and each changed script word goes to the segment that holds it:
+    a word spoken early or late falls in a neighbour's time span, so
+    splitting the transcript by segment time counted it lost.
+    `durations_sec` only confirms the take has one length per segment.
     """
     # No words means no transcript (Whisper failed), not a silent take.
     if len(durations_sec) != len(segments) or not words:
         return {}
-    spans, start = [], 0.0
-    for segment, duration in zip(segments, durations_sec, strict=True):
-        end = start + duration + segment.gap_after_ms / 1000
-        spans.append((start, end))
-        start = end
-    heard: list[list[str]] = [[] for _ in segments]
+    timed: list[tuple[float, str]] = []
     for w in words:
         try:
-            mid = (float(w["start_time"]) + float(w["end_time"])) / 2  # type: ignore[arg-type]
+            start = float(w["start_time"])  # type: ignore[arg-type]
         except (KeyError, TypeError, ValueError):
             continue
-        for i, (s, e) in enumerate(spans):
-            if s <= mid < e or i == len(spans) - 1 and mid >= s:
-                heard[i].append(str(w.get("word", "")))
-                break
-    changes = {}
+        timed.append((start, str(w.get("word", ""))))
+    timed.sort(key=lambda t: t[0])
+    want: list[str] = []
+    owner: list[int] = []
     for i, segment in enumerate(segments):
-        lost = changed_words(segment.text, heard[i])
-        if lost:
-            changes[i] = lost
+        seg_words = _check_words(segment.text)
+        want += seg_words
+        owner += [i] * len(seg_words)
+    got = _check_words(" ".join(word for _, word in timed))
+    changes: dict[int, list[str]] = {}
+    for k in _changed_at(want, got):
+        changes.setdefault(owner[k], []).append(want[k])
     return changes
 
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.285.4] - 2026-12-20
+
+### Fixed
+
+- The performed voice's word check no longer re-voices a segment for a word spoken across a segment edge, an accented letter or an apostrophe; each such false flag cost a speech request.
+
 ## [0.285.3] - 2026-12-16
 
 ### Changed
