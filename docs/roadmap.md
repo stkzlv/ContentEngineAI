@@ -108,7 +108,7 @@ Selection spreads renders across the variant dimensions a content kind doesn't p
 
 Conversational naturalism, context-varied pauses and an author signature are on (#540).
 
-Performed delivery, a style per group of sentences and a few vocal events planned from the script, is specified in [design 0040](design/0040-performed-voice-delivery.md), #855.
+Performed delivery, a style per group of sentences and a few vocal events planned from the script, is specified in [design 0040](design/0040-performed-voice-delivery.md), #855. The Cloud TTS Gemini models retire in 2027; the 3.8 models that replace them are reachable through Vertex AI ([design 0045](design/0045-gemini-voices-through-vertex-ai.md)), and the bundled profiles move there next, #935.
 
 **Done when:** each piece is enabled with a measured setting or left off with the reason recorded.
 

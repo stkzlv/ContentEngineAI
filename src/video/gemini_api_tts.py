@@ -1,7 +1,8 @@
 """Voice delivery segments through the Gemini API speech model (REQ-CNT-181).
 
-One request per segment to the Interactions endpoint: the text with its
-events as inline tags and a `speech_metadata` annotation holding its style.
+One request per segment, to the Interactions endpoint with an API key or to
+Vertex AI `generateContent` with a service account (REQ-CNT-202): the text
+with its events as inline tags and its style as `speech_metadata`.
 The WAV replies are joined with each segment's planned gap. An optional word
 check re-voices, once, each segment whose words came out changed
 (REQ-CNT-197).
@@ -13,13 +14,19 @@ import asyncio
 import base64
 import binascii
 import io
+import json
 import logging
+import re
 import wave
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import aiohttp
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport.requests import Request
+from google.oauth2 import service_account
 
 from src.video.delivery_plan import DeliverySegment, text_with_tags
 
@@ -75,6 +82,135 @@ def audio_of(reply: dict[str, Any]) -> bytes:
     raise GeminiApiTTSError(f"no audio in reply (status {status!r})")
 
 
+def vertex_request_body(text: str, style: str, voice: str | None) -> dict[str, Any]:
+    """A Vertex AI `generateContent` request: one part, its style as
+    `speech_metadata.style` (REQ-CNT-202).
+    """
+    part: dict[str, Any] = {"text": text}
+    if style:
+        part["speech_metadata"] = {"style": style}
+    config: dict[str, Any] = {"responseModalities": ["AUDIO"]}
+    if voice:
+        config["speechConfig"] = {
+            "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}
+        }
+    return {"contents": [{"role": "user", "parts": [part]}], "generationConfig": config}
+
+
+_PCM_RATE = re.compile(r"rate=(\d+)")
+
+
+def vertex_audio_of(reply: dict[str, Any]) -> bytes:
+    """The WAV bytes of a `generateContent` reply. A unary reply is a WAV
+    file; raw 16-bit PCM (`audio/L16`) is wrapped in a mono WAV header.
+    """
+    candidates = reply.get("candidates") if isinstance(reply, dict) else None
+    for candidate in candidates if isinstance(candidates, list) else []:
+        content = candidate.get("content") if isinstance(candidate, dict) else None
+        parts = content.get("parts") if isinstance(content, dict) else None
+        for part in parts if isinstance(parts, list) else []:
+            inline = part.get("inlineData") if isinstance(part, dict) else None
+            data = inline.get("data") if isinstance(inline, dict) else None
+            if not isinstance(inline, dict) or not isinstance(data, str) or not data:
+                continue
+            try:
+                audio = base64.b64decode(data, validate=True)
+            except (binascii.Error, ValueError) as e:
+                raise GeminiApiTTSError(f"undecodable audio: {e}") from e
+            mime = str(inline.get("mimeType", "")).lower()
+            if "l16" in mime or "pcm" in mime:
+                rate = _PCM_RATE.search(mime)
+                return _wav_of_pcm(audio, int(rate.group(1)) if rate else 24000)
+            return audio
+    reason = None
+    if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict):
+        reason = candidates[0].get("finishReason")
+    raise GeminiApiTTSError(f"no audio in reply (finish reason {reason!r})")
+
+
+def _wav_of_pcm(pcm: bytes, rate: int) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(pcm)
+    return buffer.getvalue()
+
+
+@dataclass
+class SpeechTarget:
+    """Where a segment is sent and how its request and reply look."""
+
+    url: str
+    headers: Callable[[], Awaitable[dict[str, str]]]
+    body: Callable[[str, str], dict[str, Any]]
+    audio: Callable[[dict[str, Any]], bytes]
+
+
+def api_key_target(
+    endpoint: str, api_key: str, model: str, voice: str | None
+) -> SpeechTarget:
+    """The Gemini API Interactions endpoint, authorised by an API key."""
+
+    async def headers() -> dict[str, str]:
+        return {"x-goog-api-key": api_key}
+
+    return SpeechTarget(
+        url=endpoint,
+        headers=headers,
+        body=lambda text, style: request_body(text, style, voice, model),
+        audio=audio_of,
+    )
+
+
+VERTEX_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
+
+
+def vertex_url(project: str, location: str, model: str) -> str:
+    host = (
+        "aiplatform.googleapis.com"
+        if location == "global"
+        else f"{location}-aiplatform.googleapis.com"
+    )
+    return (
+        f"https://{host}/v1/projects/{project}/locations/{location}"
+        f"/publishers/google/models/{model}:generateContent"
+    )
+
+
+def vertex_target(
+    credentials_path: str, location: str, model: str, voice: str | None
+) -> SpeechTarget:
+    """Vertex AI `generateContent`, authorised by a service account key file
+    whose project is billed (REQ-CNT-202). Raises GeminiApiTTSError when the
+    file can't be read.
+    """
+    try:
+        with open(credentials_path, encoding="utf-8") as f:
+            project = json.load(f)["project_id"]
+        credentials = service_account.Credentials.from_service_account_file(
+            credentials_path, scopes=[VERTEX_SCOPE]
+        )
+    except (OSError, ValueError, KeyError, TypeError, GoogleAuthError) as e:
+        raise GeminiApiTTSError(f"service account unusable: {e}") from e
+
+    async def headers() -> dict[str, str]:
+        if not credentials.valid:
+            try:
+                await asyncio.to_thread(credentials.refresh, Request())
+            except (GoogleAuthError, OSError) as e:
+                raise GeminiApiTTSError(f"token refresh failed: {e}") from e
+        return {"Authorization": f"Bearer {credentials.token}"}
+
+    return SpeechTarget(
+        url=vertex_url(str(project), location, model),
+        headers=headers,
+        body=lambda text, style: vertex_request_body(text, style, voice),
+        audio=vertex_audio_of,
+    )
+
+
 def join_wavs(parts: list[bytes], gaps_ms: list[int], output_path: Path) -> list[float]:
     """Concatenate WAV parts with silence after each, all one format.
 
@@ -113,8 +249,7 @@ def join_wavs(parts: list[bytes], gaps_ms: list[int], output_path: Path) -> list
 
 async def _voice_one(
     session: aiohttp.ClientSession,
-    endpoint: str,
-    api_key: str,
+    target: SpeechTarget,
     body: dict[str, Any],
     retries: int,
     retry_delay_sec: float,
@@ -123,9 +258,9 @@ async def _voice_one(
     for attempt in range(retries + 1):
         try:
             async with session.post(
-                endpoint,
+                target.url,
                 json=body,
-                headers={"x-goog-api-key": api_key},
+                headers=await target.headers(),
             ) as resp:
                 if resp.status != 200:
                     detail = (await resp.text())[:300]
@@ -133,7 +268,7 @@ async def _voice_one(
                     if 400 <= resp.status < 500 and resp.status != 429:
                         raise _NotRetried(error)
                     raise error
-                return audio_of(await resp.json())
+                return target.audio(await resp.json())
         except (aiohttp.ClientError, TimeoutError, ValueError, GeminiApiTTSError) as e:
             last = e
             logger.warning("Gemini API speech attempt %d failed: %s", attempt + 1, e)
@@ -148,10 +283,11 @@ async def synthesize_segments(
     segments: list[DeliverySegment],
     output_path: Path,
     *,
-    api_key: str,
+    api_key: str = "",
     model: str,
     voice: str | None,
-    endpoint: str,
+    endpoint: str = "",
+    target: SpeechTarget | None = None,
     timeout_sec: float = 120,
     retries: int = 1,
     retry_delay_sec: float = 2,
@@ -161,15 +297,19 @@ async def synthesize_segments(
 ) -> Path:
     """Voice each segment and join them; raises GeminiApiTTSError on failure.
 
-    `prepare` rewrites each segment's tagged text for the voice (the
-    normalisation the other providers get) before it is sent. Each segment's
-    length in seconds is appended to `durations_out` when one is given.
+    `target` is where each segment goes; without one, the Interactions
+    `endpoint` with `api_key`. `prepare` rewrites each segment's tagged text
+    for the voice (the normalisation the other providers get) before it is
+    sent. Each segment's length in seconds is appended to `durations_out`
+    when one is given.
     `check` maps the joined take and its segment lengths to the words each
     segment changed; those segments are voiced once more, and what is still
     changed after that is logged and kept.
     """
     if not segments:
         raise GeminiApiTTSError("no segments")
+    if target is None:
+        target = api_key_target(endpoint, api_key, model, voice)
     parts: list[bytes] = []
     gaps = [s.gap_after_ms for s in segments]
     timeout = aiohttp.ClientTimeout(total=timeout_sec)
@@ -179,10 +319,8 @@ async def synthesize_segments(
             text = text_with_tags(segments[i])
             if prepare is not None:
                 text = prepare(text)
-            body = request_body(text, segments[i].style, voice, model)
-            return await _voice_one(
-                session, endpoint, api_key, body, retries, retry_delay_sec
-            )
+            body = target.body(text, segments[i].style)
+            return await _voice_one(session, target, body, retries, retry_delay_sec)
 
         for i in range(len(segments)):
             parts.append(await voice_segment(i))
