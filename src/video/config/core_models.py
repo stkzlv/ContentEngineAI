@@ -139,6 +139,15 @@ class DescriptionSettings(BaseModel):
         ),
     )
 
+    music_credit: bool = Field(
+        True,
+        description=(
+            "Record a credit line for a music track whose licence requires "
+            "attribution, which the publisher adds after the description "
+            "(REQ-CMP-027). A CC0 track and a local stock file get none."
+        ),
+    )
+
     platform_metadata: PlatformMetadataSettings | None = Field(
         None,
         description=(

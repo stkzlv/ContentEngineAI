@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.289.1] - 2026-12-20
+
+### Fixed
+
+- A music track whose licence requires attribution is credited on its own line after the caption's description, for provider and library tracks alike, behind `description_settings.music_credit` (on by default); a CC0 track and a local stock file add nothing.
+
 ## [0.289.0] - 2026-12-20
 
 ### Added
