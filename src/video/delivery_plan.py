@@ -307,9 +307,16 @@ _NUMBER = re.compile(
     r"|thousand|million|billion|trillion|percent)\b",
     re.IGNORECASE,
 )
-# The word check also skips words a transcript may write as digits or that
-# are rarely a count ("no one"); a placement check must not reject them.
-_NUMBER_SPAN = re.compile(_NUMBER.pattern + r"|\b(one|half|double)\b", re.IGNORECASE)
+# The word check also skips words a transcript may write as digits (ordinals
+# such as "hundredths" heard as "100ths") or that are rarely a count ("no one");
+# a placement check must not reject them.
+_NUMBER_SPAN = re.compile(
+    _NUMBER.pattern
+    + r"|\b(one|half|double|first|second|third|fourth|fifth|sixth|seventh"
+    r"|eighth|ninth|tenth|eleventh|twelfth|\w+teenth|\w+tieth|hundredth"
+    r"|thousandth|millionth|billionth)s?\b",
+    re.IGNORECASE,
+)
 _SENTENCE_END = re.compile(r"[.!?][\"')\u201d\u2019]*$")
 
 
@@ -404,10 +411,15 @@ def changed_words(expected: str, heard: list[str]) -> list[str]:
     return [want[i] for i in _changed_at(want, _check_words(" ".join(heard)))]
 
 
-def _changed_at(want: list[str], got: list[str]) -> list[int]:
+def _changed_at(
+    want: list[str], got: list[str], owner: list[int] | None = None
+) -> list[int]:
     """Positions in `want` that `got` replaced or dropped, by the rules of
-    `changed_words`.
+    `changed_words`. `owner` gives each `want` word's segment: a span holding
+    a number is skipped only for the segments whose own words in it hold one,
+    so a slip beside a neighbour's number is still found.
     """
+    owner = owner if owner is not None else [0] * len(want)
     changed: list[int] = []
     matcher = difflib.SequenceMatcher(a=want, b=got, autojunk=False)
     for op, a0, a1, b0, b1 in matcher.get_opcodes():
@@ -415,6 +427,11 @@ def _changed_at(want: list[str], got: list[str]) -> list[int]:
             continue
         span = " ".join(want[a0:a1] + got[b0:b1])
         if _NUMBER_SPAN.search(span):
+            heard = set(got[b0:b1])
+            for seg in dict.fromkeys(owner[a0:a1]):
+                mine = [k for k in range(a0, a1) if owner[k] == seg]
+                if not _NUMBER_SPAN.search(" ".join(want[k] for k in mine)):
+                    changed += [k for k in mine if want[k] not in heard]
             continue
         # The same letters split differently: "wi fi" heard as "wifi".
         if "".join(want[a0:a1]) == "".join(got[b0:b1]):
@@ -470,7 +487,7 @@ def segment_changes(
         owner += [i] * len(seg_words)
     got = _check_words(" ".join(word for _, word in timed))
     changes: dict[int, list[str]] = {}
-    for k in _changed_at(want, got):
+    for k in _changed_at(want, got, owner):
         changes.setdefault(owner[k], []).append(want[k])
     return changes
 

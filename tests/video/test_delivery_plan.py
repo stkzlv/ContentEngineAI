@@ -776,6 +776,51 @@ class TestWordCheckEdges:
         ]
         assert segment_changes(segments, [1.2, 0.9], words) == {0: ["sorting"]}
 
+    @pytest.mark.parametrize(
+        ("texts", "heard", "expected"),
+        [
+            (
+                ["It holds forty thousand.", "Sorting files is slow."],
+                "It holds 40,000. Shorting files is slow.",
+                {1: ["sorting"]},
+            ),
+            (
+                ["It runs fast.", "Forty files a day."],
+                "It runs vast. 40 files a day.",
+                {0: ["fast"]},
+            ),
+            (
+                ["Pick this one.", "Sorting files is slow."],
+                "Pick this 1. Shorting files is slow.",
+                {1: ["sorting"]},
+            ),
+            (
+                ["It holds forty thousand.", "Sorting files is slow."],
+                "It holds 40,000. Sorting files is slow.",
+                {},
+            ),
+            (
+                ["Cut it to hundredths of an inch.", "Then it froze."],
+                "Cut it to 100ths of an inch. Then it froze.",
+                {},
+            ),
+        ],
+    )
+    def test_a_slip_beside_a_neighbours_number_is_still_found(
+        self, texts, heard, expected
+    ):
+        """A number span exempts only the segment whose words hold the number
+        (REQ-CNT-197).
+        """
+        from src.video.delivery_plan import segment_changes
+
+        segments = [DeliverySegment(text=t) for t in texts]
+        words = [
+            {"word": w, "start_time": i * 0.3, "end_time": i * 0.3 + 0.2}
+            for i, w in enumerate(heard.split())
+        ]
+        assert segment_changes(segments, [1.0] * len(texts), words) == expected
+
     def test_spelling_variants_are_not_changes(self):
         from src.video.delivery_plan import changed_words
 
