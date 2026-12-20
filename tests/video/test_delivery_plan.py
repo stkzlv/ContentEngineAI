@@ -815,6 +815,9 @@ class TestWordCheckEdges:
             ("Turn on Wi-Fi six now.", "Turn on WiFi 6 now."),
             ("Six Wi-Fi plugs.", "6 WiFi plugs."),
             ("It holds forty thousand.", "It holds 40,000."),
+            ("From two to three days.", "From 2-3 days."),
+            ("It made two hundred and fifty six.", "It made 256."),
+            ("It made one hundred and five.", "It made 100 and 5."),
         ],
     )
     def test_numerals_for_number_words_are_not_changes(self, script, heard):
@@ -830,6 +833,8 @@ class TestWordCheckEdges:
             ("Ten files, sorting slow.", "10 files, shorting slow.", ["sorting"]),
             ("Sorting ten files.", "Shorting 10 files.", ["sorting"]),
             ("Ten big files.", "10 bag files.", ["big"]),
+            ("Between ten and twenty units.", "Between 10 in 20 units.", ["and"]),
+            ("It is ten times ten.", "It is 10 tames 10.", ["times"]),
         ],
     )
     def test_a_slip_beside_a_number_is_still_found(self, script, heard, changed):
