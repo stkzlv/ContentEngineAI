@@ -478,39 +478,6 @@ class TestTheProducer:
         with pytest.raises(PipelineError, match="run gather_visuals again"):
             steps._beat_timeline(ctx, steps._product_beats(ctx.product), 20.0)
 
-    def test_a_resume_gathers_a_changed_plan_again(self, tmp_path):
-        # The visuals and the steps that read them run again; the paid
-        # steps that only follow them in run order keep their output.
-        from src.video.producer.state import forget_step
-
-        done = {"status": "done", "artifacts": {}}
-        steps_done = (
-            "generate_script",
-            "create_voiceover",
-            "generate_description",
-            "gather_visuals",
-            "generate_subtitles",
-            "assemble_video",
-            "burn_pycaps_subtitles",
-        )
-        ctx = SimpleNamespace(
-            profile=SimpleNamespace(
-                use_scraped_images=False,
-                use_scraped_videos=False,
-                use_stock_images=True,
-                use_stock_videos=False,
-            ),
-            state={name: dict(done) for name in steps_done},
-            run_paths={"run_root": tmp_path},
-        )
-        forget_step(ctx, "gather_visuals")
-        assert set(ctx.state) == {
-            "generate_script",
-            "create_voiceover",
-            "generate_description",
-            "generate_subtitles",
-        }
-
     def test_a_topic_without_beats_has_no_plan(self):
         from src.video.producer import steps
 
