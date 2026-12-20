@@ -1068,6 +1068,7 @@ def load_global_batch_config(
         topics_file=getattr(cli_args, "topics_file", None),
         topic_kind=getattr(cli_args, "topic_kind", None),
         corrects=getattr(cli_args, "corrects", None),
+        script_file=getattr(cli_args, "script_file", None),
     )
     cli_has_inputs = cli_product_ids or cli_keywords or cli_topics
 

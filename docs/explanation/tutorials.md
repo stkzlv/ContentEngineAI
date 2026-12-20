@@ -144,6 +144,7 @@ A promo video that oversells a product costs credibility; a tutorial that gets a
 - It carries one honest limit, the case where the fix does not work, placed among the steps (REQ-CNT-032). A tutorial with no failure condition reads as untested.
 - It never invents a product to recommend (REQ-CNT-029).
 - After generation, `script_fact_check` (on by default) checks the script's falsifiable claims with one grounded web search, revises at most `max_flags_to_revise` sentences (default 3), refuses a revision that drifts more than `max_length_drift` (default 25%) in length, and ships the original if anything fails (REQ-CNT-049 to REQ-CNT-051). A claim the check says to remove is deleted rather than rewritten when nothing after it depends on it, and a rewrite may not restate it (REQ-CNT-151). A fabricated setting name or menu path is immediately checkable and immediately disqualifying.
+- A script supplied with the topic (`script`, `script_file` or `--script-file`) is checked the same way and never revised: the findings are logged and recorded, and `supplied_script_action: stop` ends the run on a flagged claim (REQ-CNT-203).
 
 Every step cites a source before the video renders, and a topic whose steps cannot be sourced is dropped (REQ-VID-122, [design 0017](../design/0017-tutorial-step-lists.md)).
 

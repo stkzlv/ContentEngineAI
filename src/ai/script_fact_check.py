@@ -905,8 +905,12 @@ async def fact_check_and_revise(
     pillar: str | None = None,
     pillar_preambles: dict[str, str] | None = None,
     debug_mode: bool = False,
+    revise: bool = True,
 ) -> FactCheckOutcome:
     """Check the script, repair what is wrong, and return what should ship.
+
+    With `revise` off (a supplied script, REQ-CNT-203) the claims are
+    recorded and the script is returned unchanged.
 
     Never raises, and never returns an empty script. Every path that fails
     returns the original with the reason recorded, because a fabricated
@@ -958,6 +962,9 @@ async def fact_check_and_revise(
         record["revision"]["reason"] = (
             "nothing flagged" if result.ran else "checker unavailable"
         )
+        return FactCheckOutcome(script=script, record=record)
+    if not revise:
+        record["revision"]["reason"] = "report only: supplied script"
         return FactCheckOutcome(script=script, record=record)
 
     # A denial is carried out as a removal, by the code path removals take.

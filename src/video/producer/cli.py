@@ -328,6 +328,16 @@ def create_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--script-file",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help=(
+            "With --topic: voice this script word for word instead of writing "
+            "one; the fact check reports and never revises (REQ-VID-172)."
+        ),
+    )
+    parser.add_argument(
         "--corrects",
         default=None,
         metavar="RECORD_ID",
@@ -484,6 +494,8 @@ async def main():
         parser.error("--topic-kind applies to --topic")
     if getattr(args, "corrects", None) and not args.topic:
         parser.error("--corrects applies to --topic with --topic-kind correction")
+    if getattr(args, "script_file", None) and not args.topic:
+        parser.error("--script-file applies to --topic")
     reply_mode = getattr(args, "reply_to_comment", None) is not None
     if reply_mode and not getattr(args, "reply_record", None):
         parser.error("--reply-to-comment needs --reply-record")
@@ -706,6 +718,7 @@ async def main():
                 topics_file=args.topics_file,
                 topic_kind=getattr(args, "topic_kind", None),
                 corrects=getattr(args, "corrects", None),
+                script_file=getattr(args, "script_file", None),
             )
             # Materialises data.json so the run is inspectable and resumable in
             # the same shape as a scraped product's directory. Shared with the

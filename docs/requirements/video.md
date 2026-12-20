@@ -238,9 +238,9 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 
 ## Supplied scripts, beat plans and sources
 
-- **REQ-VID-172** `planned #948` Where a topic entry carries `script` (inline text) or `script_file` (a path), or the producer runs with `--script-file` beside `--topic`, the script step takes that text word for word and calls no script model, and the delivery plan, captions, hook headline and description follow it.
-- **REQ-VID-173** `planned #948` If a topic sets both `script` and `script_file`, or the file is missing or empty, the run fails before any model or voice call.
-- **REQ-VID-174** `planned #948` The render record says that the script was supplied.
+- **REQ-VID-172** `shipped` Where a topic entry carries `script` (inline text) or `script_file` (a path), or the producer runs with `--script-file` beside `--topic`, the script step takes that text word for word and calls no script model, and the delivery plan, captions, hook headline and description follow it.
+- **REQ-VID-173** `shipped` If a topic sets both `script` and `script_file`, or the file is missing or empty, the run fails before any model or voice call.
+- **REQ-VID-174** `shipped` The render record says that the script was supplied: the pipeline state carries `script_source: supplied`.
 - **REQ-VID-175** `planned #949` A topic entry can carry `beats`, a list in script order where each beat has `at` (a run of words copied from the script, where the beat starts) and exactly one source: `stock` (a search phrase), `file` (a local video or image), `card` (a line of text) or `chart` (REQ-VID-184).
 - **REQ-VID-176** `planned #949` If a beat's `at` is absent from the script, the beats are out of script order, the first beat does not start at the first word, a beat has no source or more than one, or a `file` is missing, the plan is refused before any media is fetched, with the beat named.
 - **REQ-VID-177** `planned #949` When the voiceover is transcribed, each beat starts at the first word of its `at` in the word timings and holds until the next beat starts; a beat whose words are not found shares its neighbours' time, and the render record names it.

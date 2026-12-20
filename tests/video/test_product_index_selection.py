@@ -64,6 +64,7 @@ async def test_main_exits_one_for_an_index_out_of_range(
         "topic_keywords",
         "topic_kind",
         "corrects",
+        "script_file",
         "reply_to_comment",
         "reply_record",
         "reply_author",
