@@ -236,7 +236,7 @@ The other `config/ai_services.yaml` keys the sections below don't cover, and whe
 | `audio_processing.google_tts_audio_encoding` | `LINEAR16` | Output encoding requested from Google TTS. |
 | `audio_processing.silence_removal_enabled` | `true` | Trims leading silence from the voiceover so Whisper's timestamps line up with the speech. |
 | `audio_processing.silence_threshold_db` | `-50` | Level below which audio counts as silence for that trim. |
-| `audio_processing.silence_min_duration_sec` | `0.1` | The trim's confirmation window; audio inside it is discarded, so a longer value cuts more. |
+| `audio_processing.silence_min_duration_sec` | `0` | The trim's confirmation window; audio inside it is discarded at both ends of the voiceover, so any value above 0 cuts that much speech. |
 | `description_settings.metadata_mode` | `unified` | `unified` writes one `metadata.json`; `optimized` writes `metadata_<platform>.json` per platform. |
 | `description_settings.short_product_titles` | `false` (the bundled config sets `true`) | In unified mode, a product video's title is its keyword and hook headline ("Bluetooth tracker: Never lose your keys again"; a product scraped from its id has no keyword here and gets the headline alone), or the headline alone when it names the keyword, or the listing title's first clause when there is no headline, within `platform_metadata.youtube.title_length_max`; off, it is the store listing title. A topic keeps its own title (design 0009). |
 | `description_settings.target_platforms` | all three | Recorded with the description step's timing. `optimized` mode generates the platforms whose `platform_metadata.<platform>.enabled` is true. |

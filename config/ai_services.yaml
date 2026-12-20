@@ -738,9 +738,8 @@ audio_processing:
 
   # ffmpeg silenceremove start_duration: the confirmation window of
   # continuous non-silence the filter must see before it stops trimming.
-  # Audio during this window is DISCARDED, not kept — so larger values
-  # trim MORE aggressively, not less. If this is longer than a short
-  # trailing word (e.g. "tips" at ~0.4s), that word is eaten by the
-  # confirmation window. Keep at 0.1s or below.
-  silence_min_duration_sec: 0.1
+  # Audio during this window is DISCARDED, not kept, at both ends of the
+  # voiceover: any value above 0 cuts that much of the first and last word.
+  # 0 trims silence only.
+  silence_min_duration_sec: 0
 

@@ -395,11 +395,11 @@ for voice in voices.voices[:5]:
    - Check script has proper text formatting
    - Remove special characters that break TTS
 
-**Symptom:** Voiceover is missing the final word of the script (Whisper transcript ends mid-sentence; final MP4 duration is shorter than expected).
+**Symptom:** Voiceover is missing the start of its first word or the end of its last (an opening consonant or a leading "The" missing from the transcript, the final word cut, or the MP4 shorter than expected).
 
-**Cause:** `audio_processing.silence_min_duration_sec` set too high. This YAML field maps to ffmpeg `silenceremove` `start_duration`, which is the non-silence confirmation window — audio during the window is discarded, not kept. At `0.3s`, short trailing words (~0.4s) land entirely inside the window and get stripped. This is independent of which TTS provider generated the audio; synthesizing the script in isolation will produce the complete audio, confirming the pipeline's trim step is the culprit.
+**Cause:** `audio_processing.silence_min_duration_sec` set too high. This YAML field maps to ffmpeg `silenceremove` `start_duration`, which is the non-silence confirmation window — audio during the window is discarded, not kept. The trim runs at both ends, so any value above 0 cuts that much of the first and last word: 0.1 s takes an opening consonant, and at 0.3 s a short trailing word (~0.4 s) is stripped whole. This is independent of which TTS provider generated the audio; synthesizing the script in isolation will produce the complete audio, confirming the pipeline's trim step is the culprit.
 
-**Fix:** Set `silence_min_duration_sec: 0.1` in `config/ai_services.yaml` under `audio_processing` (the code default). Thresholds from -20 to -60 dB all preserve the final word at this value.
+**Fix:** Set `silence_min_duration_sec: 0` in `config/ai_services.yaml` under `audio_processing` (the default), or remove it from any overlay that sets a larger value. At 0 the trim removes silence only.
 
 **Error:** `TTS generation failed: pinned voice profile '<name>' failed: <provider error>`, such as an HTTP 429 from the speech model
 
