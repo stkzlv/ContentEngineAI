@@ -1772,7 +1772,8 @@ A topic's supplied script (`script`, `script_file` or `--script-file`) is
 checked and never revised: the flagged claims are written to the fact-check
 record with the reason `report only: supplied script`, and the text is voiced
 as given. With `supplied_script_action: stop` a flagged claim ends the run
-before the voice call.
+before the voice call. A check that cannot run (switched off, no key, the
+search unavailable) flags nothing, so the script is voiced.
 
 The listing evidence is the record's title and description; price is excluded
 because it moves after scraping, and general category knowledge the listing
