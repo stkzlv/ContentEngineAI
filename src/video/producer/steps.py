@@ -1878,8 +1878,8 @@ async def step_generate_description(ctx: PipelineContext):
                 # Fall back to unified mode
                 await _generate_unified_metadata(ctx)
 
-        # A run that chose its track before this step (a `--step` rerun)
-        # stamps the credit here; a full run stamps it in the music step.
+        # The music step runs in parallel with this one and may finish first,
+        # so both stamp from the run's music record whenever it exists.
         music_file = Path(ctx.run_paths["music_info_file"])
         if music_file.exists():
             try:
@@ -2394,6 +2394,9 @@ async def step_download_music(ctx: PipelineContext):
             _write_music_info(ctx, music_info)
         else:
             logger.warning("No background music could be found from any source.")
+            # The assembler mixes whatever the record names; a record left by
+            # an earlier attempt would mix a track the caption no longer credits.
+            Path(ctx.run_paths["music_info_file"]).unlink(missing_ok=True)
         _stamp_music_credit(ctx, music_info or None)
 
 

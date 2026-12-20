@@ -100,7 +100,8 @@ def credit_line(music: dict) -> str:
 
     A CC0 or public-domain track needs none, and neither does a local stock
     file (`source: Local`), which is the installation's own. A library
-    track's attribution is credited as written. Any other track
+    track's attribution is credited as written, and one without a usable
+    attribution by its file name. Any other track
     is credited, one whose licence can't be read included: crediting a track
     that didn't need it costs a line, and omitting a required credit breaks
     the licence.
@@ -112,11 +113,9 @@ def credit_line(music: dict) -> str:
     if code in _NO_CREDIT:
         return ""
     author = _field(music, "author")
-    if music.get("source") == "Library":
+    if music.get("source") == "Library" and author:
         # A manifest's attribution is the whole credit ("Slow Piano by A.
         # Maker"); its name is only the file's stem.
-        if not author:
-            return ""
         line = f"Music: {author}"
     else:
         name = _field(music, "name") or _field(music, "id")

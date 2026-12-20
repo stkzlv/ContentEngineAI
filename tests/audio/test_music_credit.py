@@ -82,6 +82,10 @@ class TestTheLine:
             'Music: "Quiet Hours" (https://www.jamendo.com/track/1)'
         )
 
+    def test_a_library_track_with_no_usable_attribution_is_still_credited(self):
+        track = {**LIBRARY_BY_SA, "author": "Unknown"}
+        assert credit_line(track).startswith('Music: "calm-01", CC BY-SA (')
+
     def test_the_free_art_licence_is_named(self):
         track = {**JAMENDO_BY, "license": "http://artlibre.org/licence/lal/en/"}
         assert ", Free Art License (" in credit_line(track)
@@ -253,6 +257,16 @@ class TestTheProducerStampsIt:
         self._music_step(ctx, dict(LIBRARY_BY_SA))
         self._music_step(ctx, None, found=None)
         assert "music_credit" not in _records(ctx)["metadata.json"]
+
+    def test_no_track_removes_the_last_run_s_music_record(self, tmp_path):
+        # The assembler mixes whatever the record names, so a record left
+        # behind would mix an uncredited track.
+        ctx = _ctx(tmp_path)
+        self._seed(ctx)
+        self._music_step(ctx, dict(LIBRARY_BY_SA))
+        assert ctx.run_paths["music_info_file"].exists()
+        self._music_step(ctx, None, found=None)
+        assert not ctx.run_paths["music_info_file"].exists()
 
     def test_the_switch_turns_it_off(self, tmp_path):
         ctx = _ctx(tmp_path, enabled=False)
