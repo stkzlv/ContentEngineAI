@@ -60,6 +60,20 @@ A topic render works from a subject rather than a listing, with a profile that s
 
 6. Optional: voice a script you wrote or reviewed, word for word, with `--script-file script.txt` beside `--topic`, or `script:` (inline) or `script_file:` (a path relative to the topics file) on an entry. No script model is called and no sign-off or opening is added. The lint and the fact check still run and report what they find in the log and `temp/script_fact_check.json`; set `llm_settings.script_fact_check.supplied_script_action: stop` to end the run on a flagged claim instead. A run whose `temp/script.txt` already exists voices that file and logs a warning when it differs from the supplied text.
 
+   With a supplied script, an entry can also say what is on screen for each part of it with `beats`. Each beat starts at `at`, words copied from the script, and shows one `stock` search, `file` (a video or image, relative to the topics file) or `card` (a line of text):
+
+   ```yaml
+   beats:
+     - at: "Three weeks ago"
+       stock: "dry garden at noon"
+     - at: "So what happened"
+       card: "What changed?"
+     - at: "the same week"
+       file: media/rain-chart.png
+   ```
+
+   The first beat starts at the script's first word, and the beats follow the script's order; a plan that breaks either rule, names words the script lacks or a missing file is refused before anything is fetched. Each beat starts on its words in the voiceover and holds until the next; `temp/beat_plan.json` records each beat's media, start and length. A resume keeps the visuals it gathered, so render an edited plan with `--clean`.
+
 7. Optional: answer a viewer's comment with a reply video. List a published record's comments with the publisher's `comments` command, then pass the comment's text with `--reply-to-comment` and the record with `--reply-record`. The reply answers in its first sentence with a reason from the earlier video, in the commentary voice, and opens on a card showing the comment. It lands in `outputs/drafts/<id>/`; watch it, then move the folder into `outputs/` to publish it with the usual commands.
 
 A topic render draws from its own template pool, written to answer a question rather than pitch a product, and uses a narrator profile whose calls to action offer nothing to buy. Length follows the script, so a short description yields a short video. For a long list, `make topics-batch` runs each step in its own process; see [Rendering a batch of topics](batch-processing.md#rendering-a-batch-of-topics).

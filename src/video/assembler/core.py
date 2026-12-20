@@ -773,6 +773,7 @@ class VideoAssembler:
         step_cards: list[StepCard] | None = None,
         step_visuals: list[tuple[Path, float, float]] | None = None,
         lead_video: Path | None = None,
+        timeline: list[tuple[Path, float]] | None = None,
         motif_times: list[float] | None = None,
         verdict_card: VerdictCard | None = None,
         credit_line: CreditLine | None = None,
@@ -813,6 +814,8 @@ class VideoAssembler:
                 not drawn over them.
             lead_video: The listing's own clip, which opens the timeline when
                 `lead_with_listing_video` is on (REQ-VID-016).
+            timeline: A beat plan's visuals and net lengths in order
+                (REQ-VID-177); replaces the assembly strategy's timeline.
             motif_times: Seconds at which the motif plays (REQ-CNT-192).
             verdict_card: A series episode's verdict stamp and its time
                 (REQ-VID-167); None draws none.
@@ -857,6 +860,7 @@ class VideoAssembler:
 
             self.visual_builder.beat_times = await self._beat_times(music_track_path)
             self.visual_builder.lead_video = lead_video
+            self.visual_builder.timeline = timeline
             visual_chain_result = await self.visual_builder.build_visual_chain(
                 visual_inputs,
                 total_video_duration,

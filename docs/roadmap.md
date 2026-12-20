@@ -94,9 +94,9 @@ A content kind draws its bed from a local library with moods, least recently use
 
 **Done when:** three renders of one kind in one mood use three different library tracks, and the fourth takes the first again.
 
-### H.14 Beat plans (Next)
+### H.14 Beat plans
 
-A topic says what is on screen for each part of its script: beats tied to the script's own words, timed from the word timings. #949, [design 0046](design/0046-authored-topics.md).
+A topic says what is on screen for each part of its script: beats tied to the script's own words, timed from the word timings. #949, [design 0046](design/0046-authored-topics.md). Shipped: `beats` on a topic entry with `stock`, `file` and `card` sources; `chart` waits for H.17.
 
 **Done when:** a topic with five beats renders with each beat starting within one word of its `at`, and a plan naming words the script lacks is refused.
 

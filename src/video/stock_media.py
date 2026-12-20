@@ -34,6 +34,21 @@ from src.video.config import ApiSettings, MediaSettings, StockMediaSettings
 logger = logging.getLogger(__name__)
 
 
+def _within_duration(
+    videos: list[dict[str, Any]], low: float, high: float
+) -> list[dict[str, Any]]:
+    """The search results whose length is within the configured bounds."""
+    kept = []
+    for video in videos:
+        try:
+            length = float(video.get("duration"))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            continue
+        if low <= length <= high:
+            kept.append(video)
+    return kept
+
+
 @dataclass
 class StockMediaInfo:
     """Container for stock media metadata and attribution information.
@@ -208,11 +223,12 @@ class StockMediaFetcher:
                     query=search_query,
                     per_page=per_page,
                     orientation=orientation,
-                    min_duration=self.media_settings.stock_video_min_duration_sec,
-                    max_duration=self.media_settings.stock_video_max_duration_sec,
                 )
-                fetched_items_raw = (
-                    result.get("videos", []) if isinstance(result, dict) else []
+                # The client takes no duration bounds, so they apply here.
+                fetched_items_raw = _within_duration(
+                    result.get("videos", []) if isinstance(result, dict) else [],
+                    self.media_settings.stock_video_min_duration_sec,
+                    self.media_settings.stock_video_max_duration_sec,
                 )
 
             logger.debug(

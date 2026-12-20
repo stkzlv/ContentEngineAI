@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.290.0] - 2026-12-20
+
+### Added
+
+- A topic with a supplied script can carry `beats`, each starting at words copied from the script and showing one `stock` search, local `file` or text `card`, and a plan whose words the script lacks, out of order, not opening on the first word or naming a missing file is refused before any media is fetched.
+- Each beat starts on its words in the voiceover's word timings and holds until the next, an unheard beat shares its neighbours' time, a beat too short to outlast its fade merges into the one before, and `temp/beat_plan.json` records each beat's media, start and length.
+
+### Fixed
+
+- A stock clip search returns clips again: the Pexels client takes no duration bounds, so the configured shortest and longest lengths now filter the results instead of failing the search.
+
 ## [0.289.1] - 2026-12-20
 
 ### Fixed

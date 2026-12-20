@@ -222,6 +222,11 @@ def _font(size: int, bold: bool) -> ImageFont.FreeTypeFont | ImageFont.ImageFont
     return ImageFont.load_default(size=size)
 
 
+# Public for the beat plan's text cards, drawn in the same face and colour.
+font = _font
+BACKGROUND = _BACKGROUND
+
+
 def _fit(
     draw: ImageDraw.ImageDraw, text: str, width: int, size: int, bold: bool
 ) -> tuple[ImageFont.FreeTypeFont | ImageFont.ImageFont, str]:
