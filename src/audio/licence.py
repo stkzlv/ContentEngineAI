@@ -83,3 +83,57 @@ def is_allowed(licence: str | None, allowed: list[str] | None) -> bool:
         return True
     code = licence_code(licence)
     return code is not None and code in {a.lower() for a in allowed}
+
+
+# Licences under which a track may be used without credit.
+_NO_CREDIT = frozenset({"cc0", "mark"})
+_LABELS = {
+    "fal": "Free Art License",
+    "sampling": "CC Sampling+",
+    "nc-sampling": "CC NC-Sampling+",
+}
+_UNNAMED = {"", "unknown"}
+
+
+def credit_line(music: dict) -> str:
+    """The caption's credit for a run's music record, or "" when none is due.
+
+    A CC0 or public-domain track needs none, and neither does a local stock
+    file (`source: Local`), which is the installation's own. A library
+    track's attribution is credited as written, and one without a usable
+    attribution by its file name. Any other track
+    is credited, one whose licence can't be read included: crediting a track
+    that didn't need it costs a line, and omitting a required credit breaks
+    the licence.
+    """
+    if not isinstance(music, dict) or music.get("source") == "Local":
+        return ""
+    raw = music.get("license")
+    code = licence_code(raw if isinstance(raw, str) else None)
+    if code in _NO_CREDIT:
+        return ""
+    author = _field(music, "author")
+    if music.get("source") == "Library" and author:
+        # A manifest's attribution is the whole credit ("Slow Piano by A.
+        # Maker"); its name is only the file's stem.
+        line = f"Music: {author}"
+    else:
+        name = _field(music, "name") or _field(music, "id")
+        if not name:
+            return ""
+        line = f'Music: "{name}"'
+        if author:
+            line += f" by {author}"
+    if code:
+        line += f", {_LABELS.get(code) or 'CC ' + code.upper()}"
+    url = _field(music, "url")
+    if url:
+        line += f" ({url})"
+    return line
+
+
+def _field(music: dict, key: str) -> str:
+    value = music.get(key)
+    if not isinstance(value, str) or value.strip().lower() in _UNNAMED:
+        return ""
+    return " ".join(value.split())

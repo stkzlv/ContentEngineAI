@@ -335,6 +335,12 @@ def disclosure_from_record(meta: dict) -> str:
     return DEFAULT_DISCLOSURE
 
 
+def music_credit_from_record(meta: dict) -> str:
+    """The music credit a metadata file records, or "" (REQ-CMP-027)."""
+    credit = meta.get("music_credit")
+    return credit.strip() if isinstance(credit, str) else ""
+
+
 def strip_disclosure_tokens(
     description: str,
     hashtags: list[str],
@@ -412,6 +418,9 @@ class PublishMetadata:
     # program phrase asserts membership and must key off the same decision the
     # `#ad` gate uses, not off a side effect of it.
     carries_affiliate_content: bool = True
+    # The music track's credit the producer recorded (REQ-CMP-027), sent on
+    # its own line after the description; empty when none is due.
+    music_credit: str = ""
 
     def __post_init__(self):
         """Post-initialization validation and normalization."""
@@ -672,6 +681,11 @@ class PublishMetadata:
         # Description only - title is handled separately by platform APIs
         parts.append(self.description)
 
+        # Outside the description, so the length clamp trims the description
+        # and never the credit a licence requires.
+        if self.music_credit:
+            parts.append(self.music_credit)
+
         # Collect all hashtags, and a product's id (REQ-PUB-107); a topic's
         # slug id is no valid hashtag.
         all_hashtags = list(self.hashtags) if self.hashtags else []
@@ -706,6 +720,7 @@ class PublishMetadata:
             "product_id": self.product_id,
             "disclosure": self.disclosure,
             "affiliate_disclosure": self.affiliate_disclosure,
+            "music_credit": self.music_credit,
         }
 
 

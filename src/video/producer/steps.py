@@ -1871,16 +1871,23 @@ async def step_generate_description(ctx: PipelineContext):
         logger.info("Executing step: GENERATE_DESCRIPTION")
 
         # Check for existing metadata from previous run
-        if _check_existing_metadata(ctx):
-            return
+        if not _check_existing_metadata(ctx):
+            # Try optimized (platform-specific) mode first
+            use_optimized = ctx.config.description_settings.metadata_mode == "optimized"
+            if not (use_optimized and await _generate_optimized_metadata(ctx)):
+                # Fall back to unified mode
+                await _generate_unified_metadata(ctx)
 
-        # Try optimized (platform-specific) mode first
-        use_optimized = ctx.config.description_settings.metadata_mode == "optimized"
-        if use_optimized and await _generate_optimized_metadata(ctx):
-            return
-
-        # Fall back to unified mode
-        await _generate_unified_metadata(ctx)
+        # The music step runs in parallel with this one and may finish first,
+        # so both stamp from the run's music record whenever it exists.
+        music_file = Path(ctx.run_paths["music_info_file"])
+        if music_file.exists():
+            try:
+                music = json.loads(music_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                logger.warning("Music record unreadable, credit not set: %s", e)
+            else:
+                _stamp_music_credit(ctx, music if isinstance(music, dict) else None)
 
 
 async def step_create_voiceover(ctx: PipelineContext):
@@ -2359,6 +2366,7 @@ async def step_download_music(ctx: PipelineContext):
         music_info = await _library_music(ctx)
         if music_info is not None:
             _write_music_info(ctx, music_info)
+            _stamp_music_credit(ctx, music_info)
             return
 
         providers = _build_audio_providers(ctx.config, ctx.secrets)
@@ -2386,6 +2394,10 @@ async def step_download_music(ctx: PipelineContext):
             _write_music_info(ctx, music_info)
         else:
             logger.warning("No background music could be found from any source.")
+            # The assembler mixes whatever the record names; a record left by
+            # an earlier attempt would mix a track the caption no longer credits.
+            Path(ctx.run_paths["music_info_file"]).unlink(missing_ok=True)
+        _stamp_music_credit(ctx, music_info or None)
 
 
 def _write_music_info(ctx: PipelineContext, music_info: dict[str, Any]) -> None:
@@ -2396,6 +2408,43 @@ def _write_music_info(ctx: PipelineContext, music_info: dict[str, Any]) -> None:
         json.dumps(music_info, indent=2), encoding="utf-8"
     )
     logger.info("Music info saved. Selected track: %s", music_info.get("name", "N/A"))
+
+
+def _stamp_music_credit(ctx: PipelineContext, music: dict[str, Any] | None) -> None:
+    """Record the run's music credit in the product's metadata files.
+
+    The publisher adds `music_credit` after the description (REQ-CMP-027).
+    Written into every metadata file the description step left, and cleared
+    when the run has no track, the track needs no credit, or
+    `description_settings.music_credit` is off, so a re-render never
+    publishes the last track's credit.
+    """
+    from src.audio.licence import credit_line
+
+    credit = ""
+    if music is not None and ctx.config.description_settings.music_credit:
+        credit = credit_line(music)
+    product_root = Path(ctx.run_paths["run_root"])
+    names = ["metadata.json"] + [f"metadata_{p}.json" for p in SUPPORTED_PLATFORMS]
+    for path in (product_root / name for name in names):
+        if not path.exists():
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            logger.warning("Music credit not written to %s: %s", path.name, e)
+            continue
+        if not isinstance(record, dict) or record.get("music_credit", "") == credit:
+            continue
+        if credit:
+            record["music_credit"] = credit
+        else:
+            record.pop("music_credit", None)
+        path.write_text(
+            json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+    if credit:
+        logger.info("Music credit: %s", credit)
 
 
 async def _library_music(ctx: PipelineContext) -> dict[str, Any] | None:

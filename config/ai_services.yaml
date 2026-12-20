@@ -577,6 +577,9 @@ description_settings:
   # headline, within platform_metadata.youtube.title_length_max, instead of
   # the store listing title (design 0009).
   short_product_titles: true
+  # A track whose licence requires attribution (CC BY, CC BY-SA, ...) gets a
+  # credit line after the description; a CC0 track and a local file get none.
+  music_credit: true
 
   # Platform-specific metadata settings
   # If null, uses legacy unified description mode for backward compatibility

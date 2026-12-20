@@ -266,7 +266,7 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-101** `shipped` The publisher checks each caption against the platform's character limits.
 - **REQ-PUB-102** `shipped` If a title or description exceeds a platform's hard cap, the publisher trims it on a word boundary and adds an ellipsis.
 - **REQ-PUB-103** `shipped` The cap applied to a caption is the smallest cap among the platforms the caption reaches.
-- **REQ-PUB-104** `shipped` The cap applies to the composed caption: the disclosure line, the affiliate phrase, the description, the hashtag block and the blank lines between them.
+- **REQ-PUB-104** `shipped` The cap applies to the composed caption: the disclosure line, the affiliate phrase, the description, the music credit, the hashtag block and the blank lines between them.
 - **REQ-PUB-105** `shipped` Every publish path (`single`, `schedule`, `schedule --immediate` and the batch) applies the caption cap rules.
 - **REQ-PUB-106** `shipped` If a caption's hashtag count is outside the platform's range, the publisher logs a warning; it drops tags only past a platform's hard cap (REQ-PUB-108).
 - **REQ-PUB-107** `shipped` The publisher appends the product id as the last hashtag of each product caption, and no id to a topic caption, whose slug is no valid hashtag.
