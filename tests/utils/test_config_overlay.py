@@ -147,10 +147,12 @@ class TestEveryLoaderReadsTheOverlay:
     def test_no_config_reader_bypasses_the_overlay(self) -> None:
         """Only the helper parses config files, so no reader can miss one.
 
-        The other parsers read a dumped mapping or a topics file named on the
-        command line, never a file under `config/`.
+        The other parsers read a dumped mapping, a topics file named on the
+        command line, or a music library's manifest, never a file under
+        `config/`.
         """
         allowed = {
+            "src/audio/music_library.py": 1,
             "src/utils/config_overlay.py": 2,
             "src/video/config_adapter.py": 1,
             "src/video/producer/topic_input.py": 1,

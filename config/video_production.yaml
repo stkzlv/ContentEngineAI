@@ -465,6 +465,17 @@ audio_settings:
     duck_threshold: 0.05
     duck_ratio: 6.0
 
+  # A local music library (design 0048), used only by a narrator identity
+  # that sets music_library: true. The folder's library.yaml lists each
+  # track's file, mood, license, attribution and optional gain_db; a missing
+  # file or a licence outside allowed_music_licenses refuses the config. Each
+  # track is brought to track_lufs, then music_volume_db applies.
+  # music_library:
+  #   path: assets/music_library
+  #   track_lufs: -20.0
+  #   mood_from_script: false   # a model picks the mood (REQ-CNT-211)
+  #   mood_model: ""            # empty uses the first llm_settings model
+
   # Final loudness normalization (EBU R128), applied to the finished mix.
   # Each platform normalizes on playback, so mastering near the target keeps
   # the video level with the feed around it. Measured before this existed,
@@ -700,6 +711,10 @@ stock_media_settings:
 #   sting:            {path, position, offset_sec, volume_db}, as signature_sting
 #   music_files:      local beds used instead of the provider chain
 #   music_queries:    provider search queries, when music_files is empty
+#   music_library:    true draws from audio_settings.music_library, least
+#                     recently used first; excludes music_files and
+#                     music_queries (REQ-CNT-208)
+#   music_mood:       the kind's mood in the library; unset uses its default
 #   caption_template: a pycaps template, instead of the pool
 #   virtual:          the narrator never claims a physical act (REQ-CNT-173)
 #   opening:          claim_first opens on the take's claim (REQ-CNT-186)

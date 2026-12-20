@@ -111,6 +111,18 @@ def _music_name(music_info_file: Path | None) -> str | None:
     return str(name) if name else None
 
 
+def _music_track(music_info_file: Path | None) -> str | None:
+    """The library track's file, which the library's rotation reads back."""
+    if music_info_file is None or not music_info_file.exists():
+        return None
+    try:
+        info = json.loads(music_info_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    track = info.get("library_track") if isinstance(info, dict) else None
+    return str(track) if track else None
+
+
 def _search_phrase_placement(ctx: Any) -> dict[str, Any] | None:
     """Where the render's search phrase appears (design 0007)."""
     from src.video.producer.steps import _series_prefix
@@ -237,6 +249,8 @@ def choices_from_context(ctx: Any) -> dict[str, Any]:
         "caption_engine": state.get("subtitle_engine_resolved"),
         "caption_template": pycaps.get("template"),
         "music": _music_name(ctx.run_paths.get("music_info_file")),
+        # A library track by file, for its rotation (REQ-CNT-208).
+        "music_track": _music_track(ctx.run_paths.get("music_info_file")),
         "cold_open_variant": state.get("cold_open_variant"),
         "assembly_mode": ctx.profile.video_assembly_mode,
         "pre_motion": _setting(ctx.profile, settings, "first_frame_pre_motion"),

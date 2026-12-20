@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.289.0] - 2026-12-20
+
+### Added
+
+- `audio_settings.music_library` names a folder of tracks with a `library.yaml` manifest of moods, licences and attributions, checked when the config loads, and a narrator identity with `music_library: true` draws from it, least recently used track first within its `music_mood`.
+- Each library track is brought to `music_library.track_lufs` from a cached loudness measurement before the mix's music level applies, and a manifest `gain_db` replaces the measurement.
+- `music_library.mood_from_script` (off by default) lets a model pick the mood from the script, and `--music-track` picks one library track for a producer run.
+- The render-choices row records a library track as `music_track`, and the run's music record carries its attribution, licence, mood and gain.
+
 ## [0.288.0] - 2026-12-20
 
 ### Added

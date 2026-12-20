@@ -761,6 +761,9 @@ class VideoConfig(BaseModel):
                 self.project_root / p_obj if not p_obj.is_absolute() else p_obj
             )
         self.audio_settings.background_music_paths = resolved_music_paths
+        library = self.audio_settings.music_library
+        if library is not None and not library.path.is_absolute():
+            library.path = self.project_root / library.path
 
         llm_template_path_obj = Path(self.llm_settings.prompt_template_path)
         self.llm_settings.prompt_template_path = str(
@@ -775,6 +778,40 @@ class VideoConfig(BaseModel):
             if not font_dir_obj.is_absolute()
             else font_dir_obj
         )
+        return self
+
+    @model_validator(mode="after")
+    def music_library_loads(self) -> "VideoConfig":
+        """Read the library's manifest at load (REQ-CNT-207).
+
+        A missing file or a licence outside `allowed_music_licenses` refuses
+        the config, and so does an identity that names a library or a mood
+        the config doesn't have.
+        """
+        from src.audio.music_library import load_manifest
+
+        library = self.audio_settings.music_library
+        if library is not None:
+            library._manifest = load_manifest(
+                library.path, self.audio_settings.allowed_music_licenses
+            )
+        for kind in type(self.narrator_identity).model_fields:
+            identity = self.narrator_identity.for_kind(kind)
+            if not identity.music_library:
+                continue
+            if library is None:
+                raise ValueError(
+                    f"narrator_identity.{kind} names the music library, but "
+                    "audio_settings.music_library is not set"
+                )
+            if identity.music_mood and identity.music_mood not in (
+                library.manifest.moods()
+            ):
+                raise ValueError(
+                    f"narrator_identity.{kind}.music_mood "
+                    f"{identity.music_mood!r} is not a mood in the library "
+                    f"({', '.join(library.manifest.moods())})"
+                )
         return self
 
     @model_validator(mode="after")

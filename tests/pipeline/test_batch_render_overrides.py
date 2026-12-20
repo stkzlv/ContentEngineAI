@@ -34,6 +34,8 @@ PRODUCER_RUN_FLAGS = {
     "--topic-kind",
     "--corrects",
     "--script-file",
+    # One track for every record would defeat the library's rotation.
+    "--music-track",
     # A reply is reviewed one at a time and never batched (REQ-CNT-176).
     "--reply-to-comment",
     "--reply-record",
