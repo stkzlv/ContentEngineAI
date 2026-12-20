@@ -59,10 +59,12 @@ from src.video.producer.state import (
     _load_pipeline_state,
     _save_pipeline_state,
     _update_state_after_step,
+    forget_step,
     get_video_run_paths,
     resolved_step_order,
 )
 from src.video.producer.steps import (
+    beat_plan_is_stale,
     refresh_stale_hook_headline,
     step_assemble_video,
     step_burn_pycaps_subtitles,
@@ -269,6 +271,16 @@ async def execute_pipeline_parallel(
     # `create_video_for_product`, which reports the product SKIPPED.
     pipeline = PipelineGraph(propagate=(InsufficientMediaError,))
     dependencies = step_dependencies(ctx.profile)
+    if STEP_GATHER_VISUALS in completed_steps and beat_plan_is_stale(ctx):
+        # An edited beat plan gathers again, with the steps that read its
+        # media, or the render shows the old plan's media at the new words.
+        logger.info("The beat plan changed since its visuals were gathered")
+        forget_step(ctx, STEP_GATHER_VISUALS)
+        completed_steps = {
+            name
+            for name in completed_steps
+            if ctx.state.get(name, {}).get("status") == "done"
+        }
     runners = step_runners()
     for step_name in resolved_step_order(ctx.profile):
         pipeline.add_step(step_name, runners[step_name], dependencies[step_name])

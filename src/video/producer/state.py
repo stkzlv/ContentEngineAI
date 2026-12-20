@@ -494,6 +494,16 @@ def _drop_dependents(ctx: PipelineContext, step_name: str) -> None:
     )
 
 
+def forget_step(ctx: PipelineContext, step_name: str) -> None:
+    """Forget a recorded step and every recorded step that reads its output.
+
+    The next run redoes them. Steps that only follow it in run order, such as
+    the voiceover after `gather_visuals` on the script-first order, are kept.
+    """
+    _drop_dependents(ctx, step_name)
+    ctx.state.pop(step_name, None)
+
+
 async def _update_state_after_step(ctx: PipelineContext, step_name: str):
     """Updates the state dictionary with the artifacts of a completed step."""
     _drop_dependents(ctx, step_name)

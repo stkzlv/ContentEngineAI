@@ -472,6 +472,10 @@ async def _gather_beat_visuals(ctx: PipelineContext, beats: list[Beat]) -> None:
                     found[0].query = beat.value
                     stock.append(found[0])
                     media = found[0].path
+                    # Taken in this render: the reuse guard keeps it out of
+                    # a later beat's pick while another clip fits.
+                    if found[0].stock_id:
+                        fetcher.recent_stock_ids[found[0].stock_id] = 0
                     break
             if media is None:
                 logger.warning(
@@ -2982,6 +2986,15 @@ def _listing_video(ctx: PipelineContext) -> Path | None:
     return scraped_videos[0] if scraped_videos else None
 
 
+def beat_plan_is_stale(ctx: Any) -> bool:
+    """Whether the topic's beats differ from the plan its visuals came from."""
+    beats = _product_beats(ctx.product)
+    if not beats:
+        return False
+    record = _beat_plan_record(ctx.run_paths["beat_plan_file"])
+    return record is None or record.get("plan") != [b.to_dict() for b in beats]
+
+
 def _beat_media(ctx: PipelineContext) -> list[Path]:
     """The beat plan's visuals in plan order, from `temp/beat_plan.json`."""
     record = _beat_plan_record(ctx.run_paths["beat_plan_file"])
@@ -3004,8 +3017,11 @@ def _beat_timeline(
     plan_file = ctx.run_paths["beat_plan_file"]
     record = _beat_plan_record(plan_file) or {}
     rows = record.get("beats", [])
-    if len(rows) != len(beats):
-        raise PipelineError("The beat plan record does not match the topic's beats")
+    if beat_plan_is_stale(ctx) or len(rows) != len(beats):
+        raise PipelineError(
+            "The beat plan changed since its visuals were gathered: "
+            "run gather_visuals again"
+        )
     script = _beat_script(ctx)
     settings = ctx.config.get_profile_merged_settings(
         ctx.profile_name, ctx.cli_overrides
