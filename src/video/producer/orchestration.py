@@ -26,6 +26,7 @@ from src.utils.performance import (
     PerformanceHistoryManager,
     PerformanceMonitor,
 )
+from src.utils.render_record import keep_render_files
 from src.utils.script_signoff import keep_script_record
 from src.video.config import (
     DebugSettings,
@@ -844,8 +845,19 @@ async def create_video_for_product(
                 keep_script_record(
                     run_paths["run_root"], run_paths["intermediate_base"]
                 )
+                # The timings a kept record needs live in temp/ (REQ-VID-203).
+                # A --step run holds one step's files; the record stays as is.
+                if not debug_step_target:
+                    keep_render_files(
+                        run_paths["run_root"], run_paths["intermediate_base"]
+                    )
                 cleanup_temp_dirs(run_paths["intermediate_base"])
             elif debug_mode:
+                if successful_run and run_paths and not debug_step_target:
+                    # temp/ stays, but an earlier render's record/ must not.
+                    keep_render_files(
+                        run_paths["run_root"], run_paths["intermediate_base"]
+                    )
                 logger.info(
                     "Debug mode: Intermediate files preserved in %s",
                     run_paths.get("run_root"),

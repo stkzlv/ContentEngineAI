@@ -429,15 +429,31 @@ def _reply_title(comment: str) -> str:
     return f"{title}..." if len(words) > REPLY_TITLE_WORDS else title
 
 
+def _record_dirs(record_id: str, outputs_dir: Path) -> list[Path]:
+    """Where a published record's files are: its directory, then its kept record.
+
+    Cleanup removes the directory; a kept record holds the same files
+    (REQ-VID-199).
+    """
+    from src.utils.render_record import find_kept_record
+
+    dirs = [outputs_dir / record_id]
+    kept = find_kept_record(outputs_dir, record_id)
+    if kept is not None:
+        dirs.append(kept)
+    return dirs
+
+
 def _parent_title(record_id: str, outputs_dir: Path) -> str:
     """The published record's title: its data.json, else the product registry."""
-    try:
-        raw = json.loads((outputs_dir / record_id / "data.json").read_text("utf-8"))
+    for directory in _record_dirs(record_id, outputs_dir):
+        try:
+            raw = json.loads((directory / "data.json").read_text("utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
         record = raw[0] if isinstance(raw, list) and raw else raw
         if isinstance(record, dict) and record.get("title"):
             return str(record["title"])
-    except (OSError, json.JSONDecodeError):
-        pass
     from src.publisher.product_registry import load_registry
 
     return next(
@@ -456,8 +472,8 @@ def build_reply_product(
     """The record a reply video renders from (REQ-CNT-176).
 
     Its detail carries the comment and what the parent video said, so the
-    script can answer with a reason from it; the parent's script is read
-    from its kept record when its folder still exists.
+    script can answer with a reason from it; the parent's title and script
+    are read from its folder, else from the record cleanup kept of it.
     """
     from src.utils.script_signoff import read_script
 
@@ -467,7 +483,14 @@ def build_reply_product(
     _require_published(record_id, outputs_dir, kind="reply")
     parent = _parent_title(record_id, outputs_dir)
     detail = [f"Viewer comment: {comment}", f"The video it was left on: {parent}"]
-    kept = read_script(outputs_dir / record_id)
+    kept = next(
+        (
+            script
+            for directory in _record_dirs(record_id, outputs_dir)
+            if (script := read_script(directory))
+        ),
+        None,
+    )
     if kept:
         detail.append(f"What that video said: {kept[0]}")
     return ProductData(

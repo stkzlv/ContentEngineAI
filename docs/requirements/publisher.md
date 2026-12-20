@@ -25,7 +25,7 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-012** `shipped` If `config/publisher.yaml` exists and cannot be read or parsed, the publisher stops instead of applying defaults.
   - Why: the defaults publish immediately, so falling back on a parse error turns a scheduled run into a live one.
 - **REQ-PUB-013** `shipped` If one recurring slot in the config is invalid, the publisher skips that slot with a warning and keeps the others.
-- **REQ-PUB-014** `shipped` If the `cleanup` section is invalid, the publisher keeps that section's `enabled` and `archive_before_delete` values.
+- **REQ-PUB-014** `shipped` If the `cleanup` section is invalid, the publisher keeps that section's `enabled`, `archive_before_delete` and `keep_record` values.
 - **REQ-PUB-160** `shipped` If any on/off setting in the publisher config, top level or in a section, holds anything but `true` or `false` (a quoted `"false"`, a number), the publisher stops and names the key instead of reading the value as on; so it does for a section holding such settings that is written as anything but a mapping (`cleanup: "false"`), and for an empty `recurring_schedule` or `cleanup`, whose defaults would publish on the spot or turn cleanup on, or an empty `schedule_validation`, which shares the schedule's parser; any other empty section loads its defaults.
 - **REQ-PUB-116** `shipped` The repeatable `--platform` option on `single` and `schedule` selects the target platforms for that run.
 - **REQ-PUB-117** `shipped` When no `--platform` is given, every publish path targets the platforms in `default_platforms`, which default to YouTube, TikTok and Instagram.
@@ -115,9 +115,9 @@ Ids use the prefix `REQ-PUB`. The format and the statuses are described in [the 
 - **REQ-PUB-126** `shipped` When `--dry-run` is passed, `cleanup` reports each product it would remove and the disk space each would free, and deletes nothing.
 - **REQ-PUB-127** `shipped` A `cleanup --dry-run` preview checks each platform's status once and does not wait for platforms still publishing.
 - **REQ-PUB-128** `shipped` While cleanup re-checks a platform that is still publishing, the first wait is `cleanup.settle_initial_delay_sec` (default 30) and each later wait doubles, with the total held within `cleanup.settle_timeout_sec`.
-- **REQ-PUB-211** `planned #955` Where `cleanup.keep_record` is on (default off), cleanup copies the files matching `cleanup.record_files` into `<archive_dir>/records/<id>/` before it deletes the directory; the default list is the final video, the metadata, the script, the cover record, the word timings, the caption timings, the assembly command, and the beat plan, the model decisions and the render report where the render has them.
-- **REQ-PUB-212** `planned #955` `cleanup.record_kinds` limits the kept records to the content kinds it lists, and empty means all; if the copy fails or the record lacks the final video, the directory is not deleted, and `cleanup --dry-run` names what would be kept and its size.
-- **REQ-PUB-213** `planned #955` The `records` command lists the kept records, and `records --prune-days N` removes those older than N days, refusing to run without `--confirm` unless `--dry-run` is passed.
+- **REQ-PUB-211** `shipped` Where `cleanup.keep_record` is on (default off), cleanup copies the files matching `cleanup.record_files` into `<archive_dir>/records/<id>/` before it deletes the directory; the default list is the final video, the record data, the metadata, the script, the cover record, the word timings, the caption timings, the assembly command, and the beat plan, the model decisions and the render report where the render has them.
+- **REQ-PUB-212** `shipped` `cleanup.record_kinds` limits the kept records to the content kinds it lists, and empty means all, a record whose kind cannot be read keeping one; if the copy fails or the record lacks the final video, the directory is not deleted, and `cleanup --dry-run` names what would be kept and its size.
+- **REQ-PUB-213** `shipped` The `records` command lists the kept records, and `records --prune-days N` removes those older than N days, refusing to run without `--confirm` unless `--dry-run` is passed.
 
 ## Upload store retention
 

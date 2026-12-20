@@ -84,6 +84,7 @@ Rendered product directories are large, so the publisher removes a product's dir
 - **All platforms.** With `require_all_platforms` on, a product is removed only when every target platform succeeded (`REQ-PUB-053`). A product that failed on one platform keeps its files for a retry.
 - **Grace period.** `keep_published_days` keeps a product for that many days after publication (`REQ-PUB-055`).
 - **Archive.** `archive_before_delete` writes a ZIP to `archive_dir` first (`REQ-PUB-056`).
+- **Record.** `keep_record` copies a small record (the final video, the script, the timings) into `<archive_dir>/records/` first, so a reply or a later look at the render still has it; a failed copy keeps the directory (`REQ-PUB-211`, `REQ-PUB-212`).
 - **Audit.** Every removal is logged with the product id, platforms and post URLs, and appended to `outputs/cleanup_audit.json`.
 
 A post scheduled for next week counts as successful, so cleanup can remove a product before its video is live. Its video survives on the provider's own CDN, independent of the local files and of the Blob store.

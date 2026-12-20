@@ -18,6 +18,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import shutil
 import sys
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -117,6 +118,7 @@ from src.utils.outputs_paths import (
     get_project_root,
     resolve_outputs_dir,
 )
+from src.utils.render_record import list_records, records_older_than, records_root
 
 logger = logging.getLogger(__name__)
 
@@ -2292,6 +2294,51 @@ def cmd_registry(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def cmd_records(args: argparse.Namespace, config) -> None:
+    """List the records cleanup kept, or prune old ones (REQ-PUB-213)."""
+    root = records_root(config.cleanup_config.archive_dir)
+    if args.prune_days is None:
+        records = list_records(root)
+        for r in records:
+            logger.info(
+                "  %-40s %-10s %-10s %8.2f MB",
+                r.record_id,
+                r.kind or "unknown",
+                r.kept_at.date().isoformat() if r.kept_at else "unknown",
+                r.size_bytes / 1024 / 1024,
+            )
+        logger.info(
+            "Records: %d in %s (%.2f MB)",
+            len(records),
+            root,
+            sum(r.size_bytes for r in records) / 1024 / 1024,
+        )
+        return
+    if args.prune_days < 0:
+        logger.error("--prune-days must be 0 or more")
+        sys.exit(1)
+    if not args.confirm and not args.dry_run:
+        logger.error("--prune-days needs --confirm, or --dry-run to preview")
+        sys.exit(1)
+    old = records_older_than(root, args.prune_days)
+    for r in old:
+        if args.dry_run:
+            logger.info("[DRY RUN] Would remove record %s", r.record_id)
+            continue
+        try:
+            shutil.rmtree(r.path)
+        except OSError as e:
+            logger.error("Could not remove record %s: %s", r.record_id, e)
+            continue
+        logger.info("Removed record %s", r.record_id)
+    logger.info(
+        "%s %d record(s) older than %d days",
+        "Would remove" if args.dry_run else "Removed",
+        len(old),
+        args.prune_days,
+    )
+
+
 def build_argument_parser() -> argparse.ArgumentParser:
     """The publisher's command line, built apart from `main` so tests can parse."""
     parser = argparse.ArgumentParser(
@@ -2595,6 +2642,33 @@ Examples:
         help="Required for --all mode to prevent accidents",
     )
     cleanup_parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Enable debug logging",
+    )
+
+    records_parser = subparsers.add_parser(
+        "records",
+        help="List the render records cleanup kept, or prune old ones",
+    )
+    records_parser.add_argument(
+        "--prune-days",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Remove records kept more than N days ago",
+    )
+    records_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="With --prune-days, list what would be removed",
+    )
+    records_parser.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Required for --prune-days unless --dry-run",
+    )
+    records_parser.add_argument(
         "--debug",
         action="store_true",
         help="Enable debug logging",
@@ -3153,6 +3227,8 @@ async def main():
             await cmd_delete(args, config, session)
         elif args.command == "registry":
             cmd_registry(args)
+        elif args.command == "records":
+            cmd_records(args, config)
         elif args.command == "analytics":
             await cmd_analytics(args, config, session)
         elif args.command == "audience":

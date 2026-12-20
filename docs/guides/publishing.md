@@ -499,6 +499,24 @@ If a cleanup removed something by mistake:
 2. Find the removed products in `outputs/cleanup_audit.json`.
 3. Without an archive, scrape and render the products again.
 
+### Keep a record of each render
+
+A ZIP keeps every working file. To keep only what a later read needs (the final video, the script, the word and caption timings, the assembly command), turn on `keep_record`:
+
+```yaml
+cleanup:
+  keep_record: true
+  record_kinds: [commentary, tutorial]   # empty keeps one for every kind
+```
+
+Cleanup copies the record into `outputs/archive/records/<product_id>/` before it removes the directory, and keeps the directory when the copy fails or the record would have no final video. A reply to a cleaned record reads the parent's title and script from it. List and prune the records:
+
+```bash
+poetry run python -m src.publisher.late records
+poetry run python -m src.publisher.late records --prune-days 180 --dry-run
+poetry run python -m src.publisher.late records --prune-days 180 --confirm
+```
+
 ## Capture post analytics on a schedule
 
 Day-2 and day-7 figures can be captured only while a post is inside the provider's five-week retention window, so run the sweep daily rather than once at the end of a comparison. [The publishing explanation](../explanation/publishing.md#post-analytics) says why.

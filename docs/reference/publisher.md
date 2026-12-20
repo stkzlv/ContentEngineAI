@@ -108,10 +108,24 @@ python -m src.publisher.late cleanup (--product-id ID | --all) [options]
 | `--all` | Clean up every published product. Requires `--confirm` unless `--dry-run` is passed. |
 | `--platform NAME` | Platform whose publication cleanup checks. Repeat for several. Defaults to `default_platforms`. |
 | `--outputs-dir PATH` | Directory to scan. Defaults to the outputs root. |
-| `--dry-run` | Show what would be removed and remove nothing. |
+| `--dry-run` | Show what would be removed and remove nothing. With `keep_record` on, it also names the files a record would keep and their size. |
 | `--confirm` | Confirm an `--all` run. |
 
 The summary line reads `Products: <n> cleaned, <n> skipped, <size> freed`.
+
+### `records`
+
+Lists the render records cleanup kept under `<archive_dir>/records/`, with each one's kind, date and size, or removes old ones.
+
+```bash
+python -m src.publisher.late records [--prune-days N (--dry-run | --confirm)]
+```
+
+| Option | Description |
+|---|---|
+| `--prune-days N` | Remove records kept more than N days ago. A record with no date in its `record.json` is never removed. |
+| `--dry-run` | With `--prune-days`, list what would be removed. |
+| `--confirm` | Required for `--prune-days` unless `--dry-run` is passed. |
 
 ### `delete`
 
@@ -436,9 +450,12 @@ The number of alternatives suggested on a conflict is fixed at 5 and is not read
 | `settle_initial_delay_sec` | float | `30` | Delay before the second check. Each later delay doubles, and the last is trimmed so the delays sum to `settle_timeout_sec`. 0 or less checks once. |
 | `keep_published_days` | int | `0` | Days after publication before a product is removed. 0 removes it at once. |
 | `archive_before_delete` | bool | `false` | Write a ZIP of the product directory before removing it. |
-| `archive_dir` | path | `outputs/archive` | Where archives go, as `<product_id>_<timestamp>.zip`. |
+| `archive_dir` | path | `outputs/archive` | Where archives go, as `<product_id>_<timestamp>.zip`, and kept records, under `records/`. |
+| `keep_record` | bool | `false` | Copy a record of the render into `<archive_dir>/records/<product_id>/` before removing the directory. A directory whose copy fails, or whose record would lack the final video, is kept. |
+| `record_files` | list | the final video, `*.cover.json`, `data.json`, `metadata.json`, `script.json`, and the script, word timings, caption timings, assembly command, beat plan, model decisions and render report from `record/` or `temp/` | Patterns, relative to the product directory, of the files a record keeps. An absolute pattern or one with `..` is refused. |
+| `record_kinds` | list | `[]` | Content kinds that keep a record. Empty keeps one for every kind; a record whose kind can't be read keeps one too. A kind the pipeline does not write is warned about at load. |
 
-If the section is invalid, the loader falls back to the defaults but keeps `enabled` and `archive_before_delete` (`REQ-PUB-014`).
+If the section is invalid, the loader falls back to the defaults but keeps `enabled`, `archive_before_delete` and `keep_record` (`REQ-PUB-014`).
 
 ### `link_in_bio`
 
@@ -630,7 +647,7 @@ The publisher keeps its state in `outputs/state/`. A legacy copy at the outputs 
 
 The producer adds `render_choices.jsonl` there, one row per finished render ([Render choices](video-producer.md#render-choices)).
 
-Cleanup appends a record per removed product to `outputs/cleanup_audit.json`, with the archive path when one was written.
+Cleanup appends a record per removed product to `outputs/cleanup_audit.json`, with the archive path and the kept record's path when one was written. A kept record holds its files at their paths in the product directory, plus a `record.json` naming the record id, kind, the time it was kept, its files and their size.
 
 The retry queue sits under `retry_queue` in `publish_history.json`:
 

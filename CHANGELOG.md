@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.288.0] - 2026-12-20
+
+### Added
+
+- With `cleanup.keep_record` on (off by default), cleanup copies a small record of each render (the final video, record data, metadata, script, cover record and timings) into `<archive_dir>/records/<id>/` before deleting the directory, keeps the directory when the copy fails or the record would lack the final video, and names the record's files and size in a dry run.
+- `cleanup.record_kinds` limits the kept records to some content kinds, and the `records` command lists the kept records and prunes old ones with `--prune-days`.
+- A successful render keeps its script, word timings, caption timings and assembly command in the product's `record/` directory after `temp/` is removed.
+- A reply to a cleaned record reads the parent's title and script from its kept record.
+
 ## [0.287.1] - 2026-12-20
 
 ### Fixed

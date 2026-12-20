@@ -477,6 +477,9 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
         "keep_published_days",
         "settle_timeout_sec",
         "settle_initial_delay_sec",
+        "keep_record",
+        "record_files",
+        "record_kinds",
     ]:
         if key in cleanup_section:
             cleanup_config_dict[key] = cleanup_section[key]
@@ -491,15 +494,15 @@ def _parse_schedule_and_cleanup_config(config: dict[str, Any]) -> dict[str, Any]
             result["cleanup_config"] = CleanupConfig(**cleanup_config_dict)
             logger.debug("Parsed cleanup config: %s", cleanup_config_dict)
         except (ValueError, TypeError) as e:
-            # Rebuilt from the two keys that decide whether files are
-            # destroyed, not from a bare default. A bare default turns
+            # Rebuilt from the keys that decide whether files are destroyed
+            # or kept, not from a bare default. A bare default turns
             # cleanup ON, so refusing an unrelated sibling value used to
             # delete the product directories of an install that had set
             # `enabled: false` -- and unarchived, since the archive flag went
-            # with it.
+            # with it. `keep_record` survives for the same reason.
             safe = {
                 key: cleanup_config_dict[key]
-                for key in ("enabled", "archive_before_delete")
+                for key in ("enabled", "archive_before_delete", "keep_record")
                 if isinstance(cleanup_config_dict.get(key), bool)
             }
             logger.warning(

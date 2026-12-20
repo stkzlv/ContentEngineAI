@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Issue:** #955
-- **Requirements:** REQ-PUB-211 to REQ-PUB-216, REQ-VID-199 to REQ-VID-202
+- **Requirements:** REQ-PUB-211 to REQ-PUB-216, REQ-VID-199 to REQ-VID-203
 
 ## Context
 
@@ -81,6 +81,15 @@ Remove the switch when: the switch stays. An installation that never reads old r
 
 ## Open questions
 
-- Whether the final video is kept in every record or only for the kinds in a second list, since it is most of a record's size.
+None open. The final video is kept in every record: a record is for reading a render back, and the video is the one file the provider's links stop serving. An installation that wants smaller records narrows `record_kinds`.
 
-<!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->
+## As built
+
+### Render records (#955)
+
+- **The timings had already gone.** A successful render outside debug mode removes `temp/` at its end, so cleanup found no word timings, caption timings or assembly command to copy. The producer now copies them, with the script and the later steps' files, into `<product>/record/` first (REQ-VID-203), on a debug run too so an older render's files never sit beside a newer `temp/`, and the default `record_files` reads them from `record/` or `temp/`. A `record_files` pattern that is absolute or climbs out with `..` is refused, and a `record_kinds` entry the pipeline does not write is warned about, since it would silently keep no record. The list lives in `src/utils/render_record.py`, which both sides import.
+- **The record data is kept too.** `data.json` joins the default list, since a reply reads the parent's title from it.
+- **An unreadable kind keeps a record.** With `record_kinds` set, a record whose `data.json` can't be read is kept rather than skipped, the rule slots already follow for a kind they can't read.
+- **The copy is staged.** It goes into `.<id>.partial` beside the record and is renamed into place, so a failed copy leaves no half record and keeps the directory. Each record carries `record.json` with its kind, the time it was kept, its files and their size; `records` reads that, and a record without a date is never pruned.
+- **`keep_record` survives a bad cleanup section**, like `enabled` and `archive_before_delete`, so a typo in a sibling key doesn't delete directories unrecorded.
+- **The reply lookup** reads the outputs root's `archive/records/` first, then the publisher's configured `archive_dir`, read from its YAML without loading the rest of the publisher config.

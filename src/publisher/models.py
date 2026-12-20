@@ -16,6 +16,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from src.publisher.constants import LATE_API_KEY_MIN_LENGTH
+from src.publisher.content_kind import KNOWN_KINDS
+from src.utils.render_record import DEFAULT_RECORD_FILES
 
 logger = logging.getLogger(__name__)
 
@@ -1565,6 +1567,11 @@ class CleanupConfig:
             later delay doubles, and the last one is trimmed so the delays sum
             to settle_timeout_sec. 0 or less disables waiting, like a zero
             timeout.
+        keep_record: Copy a small record of the render into
+            `<archive_dir>/records/<id>/` before deleting (REQ-PUB-211).
+        record_files: Patterns, relative to the product directory, of the
+            files a record keeps.
+        record_kinds: Content kinds that keep a record; empty means all.
 
     """
 
@@ -1576,6 +1583,9 @@ class CleanupConfig:
     keep_published_days: int = 0
     settle_timeout_sec: float = 300.0
     settle_initial_delay_sec: float = 30.0
+    keep_record: bool = False
+    record_files: list[str] = field(default_factory=lambda: list(DEFAULT_RECORD_FILES))
+    record_kinds: list[str] = field(default_factory=list)
 
     def __post_init__(self):
         """Post-initialization validation."""
@@ -1593,6 +1603,28 @@ class CleanupConfig:
         # A non-positive value in either field means "do not wait", which is
         # the reading `settle_timeout_sec: 0` already has, and
         # `_settle_delays` enforces it.
+
+        for name in ("record_files", "record_kinds"):
+            value = getattr(self, name)
+            if not isinstance(value, list) or not all(
+                isinstance(v, str) and v.strip() for v in value
+            ):
+                raise ValueError(f"{name} must be a list of non-empty strings")
+        for pattern in self.record_files:
+            # A `..` or absolute pattern copies outside the record, or raises.
+            if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
+                raise ValueError(
+                    f"record_files must stay inside the product directory: {pattern}"
+                )
+        self.record_kinds = [k.strip().lower() for k in self.record_kinds]
+        unknown = sorted(set(self.record_kinds) - KNOWN_KINDS)
+        if unknown:
+            logger.warning(
+                "cleanup.record_kinds names a kind the pipeline does not write "
+                "(%s), so those records are never kept; known kinds: %s",
+                ", ".join(unknown),
+                ", ".join(sorted(KNOWN_KINDS)),
+            )
 
         # Validate archive_dir if archiving enabled
         if self.archive_before_delete and not self.archive_dir:
@@ -1615,6 +1647,9 @@ class CleanupConfig:
             "keep_published_days": self.keep_published_days,
             "settle_timeout_sec": self.settle_timeout_sec,
             "settle_initial_delay_sec": self.settle_initial_delay_sec,
+            "keep_record": self.keep_record,
+            "record_files": list(self.record_files),
+            "record_kinds": list(self.record_kinds),
         }
 
 
