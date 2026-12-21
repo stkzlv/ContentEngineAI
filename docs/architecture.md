@@ -141,7 +141,7 @@ Every module also uses `utils` and the config layer; the dotted lines stand for 
 
 ### AI
 
-`src/ai/llm_client.py` dispatches to Gemini or OpenRouter as `llm_settings.py` configures; `model_pool.py` discovers and filters free OpenRouter models for the fallback provider. `script_generator.py` writes the script from the templates in `src/ai/prompts/`, `script_fact_check.py` checks it against the product data, and `description_generator.py` with `platform_metadata/` writes the per-platform captions and titles. Called by the `generate_script` and `generate_description` steps. Notes: [video.md](notes/video.md).
+`src/ai/llm_client.py` dispatches to Gemini or OpenRouter as `llm_settings.py` configures; `model_pool.py` discovers and filters free OpenRouter models for the fallback provider. `script_generator.py` writes the script from the templates in `src/ai/prompts/`, `script_fact_check.py` checks its claims against a search, the product listing or the topic's sources, and `description_generator.py` with `platform_metadata/` writes the per-platform captions and titles. Called by the `generate_script` and `generate_description` steps. Notes: [video.md](notes/video.md).
 
 ### Audio
 

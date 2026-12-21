@@ -35,7 +35,7 @@ With `cleanup.keep_record` on, cleanup copies the files matching `cleanup.record
 
 - the final video, `metadata.json`, the script, the cover record;
 - the word timings, the caption timings, the assembly command;
-- the beat plan, the model decisions and the render report, where the render has them.
+- the beat plan, the fact-check record, the model decisions and the render report, where the render has them.
 
 `cleanup.record_kinds` limits the copy to some content kinds; empty means all. A directory whose copy fails, or whose record lacks the final video, is not deleted. The dry run names the files it would keep and their size. `records/` is under `archive_dir`, which the per-product scans and the cleanup already skip.
 

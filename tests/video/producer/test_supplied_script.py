@@ -182,6 +182,20 @@ def ctx(tmp_path):
     )
 
 
+BOLT = "Look along the edge for a small lightning bolt printed beside a port."
+
+
+def with_sources(ctx) -> None:
+    ctx.product.sources = [
+        {"name": "Port Guide", "url": "https://example.org/ports", "values": []}
+    ]
+
+
+def graded(grade: str, source: str, fix: str) -> str:
+    entry = {"claim": BOLT, "grade": grade, "source": source, "reason": "r"}
+    return json.dumps({"claims": [{**entry, "fix": fix}]})
+
+
 async def run_step(ctx, checker_answer: str) -> AsyncMock:
     from src.video.producer import steps
 
@@ -235,7 +249,7 @@ class TestTheStep:
         from src.video.producer.steps import PipelineError
 
         ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
-        with pytest.raises(PipelineError, match="1 claim"):
+        with pytest.raises(PipelineError, match="1 unsupported or wrong claim"):
             await run_step(ctx, FLAGGED)
 
     async def test_stop_holds_when_the_topic_is_run_again(self, ctx):
@@ -252,6 +266,31 @@ class TestTheStep:
         ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
         await run_step(ctx, "VERDICT: OK")
         assert ctx.script == SCRIPT
+
+    async def test_stop_lets_an_overstated_claim_through(self, ctx, caplog):
+        """REQ-CNT-203, REQ-CNT-205: only an unsupported claim stops; an
+        overstated one is voiced and its cautious wording reported.
+        """
+        with_sources(ctx)
+        ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
+        await run_step(ctx, graded("overstated", "Port Guide", "A bolt may mark it."))
+
+        assert ctx.run_paths["script_file"].read_text(encoding="utf-8") == SCRIPT
+        assert "the source supports: 'A bolt may mark it.'" in caplog.text
+        record = json.loads(
+            ctx.run_paths["script_fact_check"].read_text(encoding="utf-8")
+        )
+        assert record["arm"] == "sources"
+        assert record["flagged"][0]["grade"] == "overstated"
+
+    async def test_stop_ends_the_run_on_an_unsupported_claim(self, ctx):
+        from src.video.producer.steps import PipelineError
+
+        with_sources(ctx)
+        ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
+        with pytest.raises(PipelineError, match="1 unsupported or wrong claim"):
+            await run_step(ctx, graded("unsupported", "", ""))
+        assert not ctx.run_paths["script_file"].exists()
 
     async def test_an_existing_script_wins_on_resume(self, ctx, caplog):
         """A hand edit of `temp/script.txt` after the first run is kept."""

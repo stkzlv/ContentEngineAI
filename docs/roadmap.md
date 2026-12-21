@@ -102,7 +102,7 @@ A topic says what is on screen for each part of its script: beats tied to the sc
 
 ### H.15 Topic sources (Next)
 
-A topic lists its sources; the script's numbers are checked against them, the fact check grades each claim against them, and the description credits them. #953, [design 0046](design/0046-authored-topics.md). Shipped: `sources` on a topic entry, the number check and the description line; the fact check's grades remain.
+A topic lists its sources; the script's numbers are checked against them, the fact check grades each claim against them, and the description credits them. #953, [design 0046](design/0046-authored-topics.md). Shipped: `sources` on a topic entry, the number check, the description line and the fact check's grades.
 
 **Done when:** a script whose number differs from its source's value is reported before voicing, and the description of a topic with two sources names both.
 
