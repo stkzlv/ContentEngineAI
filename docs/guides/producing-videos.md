@@ -83,6 +83,8 @@ A topic render works from a subject rather than a listing, with a profile that s
 
    A chart draws every row of its file, up to `charts.max_points`, with each value written on its bar or point; a `count` counts one row up from zero, its `highlight` or the last row. Values come in left to right, and one the script names under the beat is on screen before the word that says it ends; the rest are in by two thirds of the beat. Numbers are matched by value, so "90" names a row of 90, while "90 thousand" is 90000 and names none. A missing file or column, a `y` value that isn't a number, an unknown `highlight` row or too many rows refuses the plan before anything is fetched, and a number under the beat the file lacks is reported, or stops the run, by `topic_sources.unsourced_numbers`.
 
+   Without `beats`, a topic can have its plan written by a model: turn on `llm_settings.visual_plan.enabled`. The plan is checked like one you wrote, and one that fails twice leaves the render on its usual stock search; `temp/model_decisions.json` records each attempt.
+
    The first beat starts at the script's first word, and the beats follow the script's order; a plan that breaks either rule, names words the script lacks or a missing file is refused before anything is fetched. Each beat starts on its words in the voiceover and holds until the next; `temp/beat_plan.json` records each beat's media, start and length. A resume keeps the visuals it gathered, so render an edited plan with `--clean`.
 
    Any topic can list its `sources`, with the exact figures, dates and quotes taken from each:

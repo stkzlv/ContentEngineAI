@@ -141,6 +141,15 @@ Remove the switch when: the switches stay as lasting options. A model-written pl
 - Measured on a five-beat verification render (three stock clips, a card and a 2 s local clip in a 3.3 s beat): every beat started on the first word of its `at` in the transcript, no beat was unheard or merged, and the local clip looped.
 - `temp/beat_plan.json` holds `plan` (the beats as given) and one row per beat: its number, `at`, source, script word index, `media`, `fallback`, and after assembly `start`, `length`, `matched` and `merged_into`. The render's assembly choices carry `beat_plan`: the beat count, whether word timings were found, and the unheard and merged beat numbers. The gathered-visuals record holds only the stock items, and the assembly reads the plan's own record.
 
+### Model-written plans (#950)
+
+- Built: the plan, its checks, the fallback and the record (REQ-VID-180, 181, the plan half of 183). The clip pick from frames (REQ-VID-182) is still to build.
+- The plan is asked for in the visuals step, which on a profile that draws visuals from the script runs after the script step. A profile that gathers before the script has no script to plan from yet, and the record says so before the render takes its strategy order.
+- The decision record is `temp/model_decisions.json`, one key per decision (`visual_plan`): the script's digest, the model, each attempt's answer and refusal, the plan and the fallback. The accepted plan is the render's plan only for the script it was written from, so a rewritten script asks again; assembly and the render checks read it as they read a topic's `beats`.
+- A model plan may use `stock` and `card` only; `file` and `chart` are the author's.
+- **A shown number or name may be in the beat's own `at`.** The first build required the beat to start strictly after the word, and the live model's first answer, a card of "1,200 kilos" on the beat "to 1,200 kilos", was refused for coming in one word early. The rule now holds the term to the beat's `at` or earlier words; a term the script never says is still refused, which caught the next answer's "Tomatoes down 50%" for "fell by half".
+- Measured on a stock render of a five-sentence commentary topic: with the rule as first built, both attempts were refused and the render fell back to the strategy order and finished; with the rule as built and the prompt naming it, the first answer passed with 11 beats (8 stock, 3 cards), and the render finished. Its eight stock clips, mostly 4K, ran four normalization transcodes at once and passed the 6 GB render cap until transcodes were limited to two (`async_transcode_max_concurrent`); the render then peaked at 4.48 GB.
+
 ### Sources (#953)
 
 - The setting is `topic_sources.unsourced_numbers`, not `topics.`: `topics` in the pipeline config is the topic list itself.

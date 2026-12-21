@@ -153,6 +153,15 @@ from src.video.verdict_card import (
     parse_verdict,
     verdict_prompt,
 )
+from src.video.visual_plan import (
+    DECISION,
+    DECISIONS_FILE,
+    VisualPlanError,
+    check_model_plan,
+    stored_plan,
+    visual_plan_prompt,
+    write_decision,
+)
 from src.video.vocal_events import (
     leading_trim_sec,
     read_windows,
@@ -417,6 +426,105 @@ def _product_beats(product: Any) -> list[Beat]:
     return beats_from_records(raw) if raw else []
 
 
+def _visual_plan_on(ctx: Any) -> bool:
+    """Whether a model writes this render's plan: a topic, with the switch on."""
+    llm = getattr(getattr(ctx, "config", None), "llm_settings", None)
+    settings = getattr(llm, "visual_plan", None)
+    return (
+        getattr(settings, "enabled", False) is True
+        and bool(getattr(ctx.product, "topic", None))
+        and not getattr(ctx.product, "beats", None)
+    )
+
+
+def _decisions_file(ctx: Any) -> Path:
+    return Path(ctx.run_paths["intermediate_base"]) / DECISIONS_FILE
+
+
+def _render_beats(ctx: Any) -> list[Beat]:
+    """The plan this render shows: the topic's own, else the model's accepted one.
+
+    A model plan is kept only for the script it was written from, so a new
+    script asks for a new plan.
+    """
+    beats = _product_beats(ctx.product)
+    if beats or not _visual_plan_on(ctx):
+        return beats
+    script = _beat_script(ctx)
+    return stored_plan(_decisions_file(ctx), script_digest(script)) or []
+
+
+async def _model_beat_plan(ctx: PipelineContext) -> list[Beat]:
+    """Ask a model for the plan, check it, and record every attempt (REQ-VID-180).
+
+    An empty list is the fallback: the profile's strategy order runs, and the
+    record says why. Nothing here fails the render.
+    """
+    from src.ai.llm_client import LLMCallError, call_llm
+
+    settings = ctx.config.llm_settings.visual_plan
+    llm = ctx.config.llm_settings
+    script = _beat_script(ctx)
+    decision: dict[str, Any] = {
+        "script": script_digest(script),
+        "model": settings.model or (llm.models[0] if llm.models else ""),
+        "attempts": [],
+        "plan": None,
+        "fallback": None,
+    }
+    api_key = ctx.secrets.get(llm.api_key_env_var) if ctx.secrets else None
+    refusal: str | None = None
+    if not script:
+        decision["fallback"] = "no script yet: this profile gathers before writing"
+    elif not api_key:
+        decision["fallback"] = "no API key"
+    else:
+        for _ in range(settings.attempts):
+            try:
+                answer = await call_llm(
+                    visual_plan_prompt(script, refusal),
+                    decision["model"],
+                    llm,
+                    api_key,
+                    ctx.session,
+                )
+            except (
+                LLMCallError,
+                aiohttp.ClientError,
+                TimeoutError,
+                ValueError,
+                IndexError,
+                KeyError,
+                TypeError,
+            ) as e:
+                decision["attempts"].append({"error": str(e)[:300]})
+                refusal = None
+                continue
+            try:
+                beats = check_model_plan(answer or "", script)
+            except VisualPlanError as e:
+                refusal = str(e)
+                decision["attempts"].append(
+                    {"answer": (answer or "")[:2000], "refused": refusal}
+                )
+                logger.warning("Model beat plan refused: %s", refusal)
+                continue
+            decision["attempts"].append({"answer": (answer or "")[:2000]})
+            decision["plan"] = [b.to_dict() for b in beats]
+            write_decision(_decisions_file(ctx), DECISION, decision)
+            logger.info("Model beat plan accepted: %d beats", len(beats))
+            return beats
+        decision["fallback"] = (
+            f"no plan passed the checks in {settings.attempts} attempt(s)"
+        )
+    write_decision(_decisions_file(ctx), DECISION, decision)
+    logger.warning(
+        "Model beat plan not used (%s); the profile's strategy order applies",
+        decision["fallback"],
+    )
+    return []
+
+
 def _beat_script(ctx: PipelineContext) -> str:
     """The script the beats are placed on: the one voiced.
 
@@ -466,7 +574,7 @@ def chart_cover_at(ctx: PipelineContext) -> float | None:
     Only for a topic with beats: a `temp/` kept from an earlier render of
     the same topic can still hold a plan this one no longer has.
     """
-    if not _product_beats(ctx.product):
+    if not _render_beats(ctx):
         return None
     return chart_cover_time(ctx.run_paths["beat_plan_file"])
 
@@ -625,8 +733,11 @@ async def step_gather_visuals(ctx: PipelineContext):
     ):
         logger.info("Executing step: GATHER_VISUALS")
 
-        # A beat plan names each visual itself (REQ-VID-175).
-        beats = _product_beats(ctx.product)
+        # A beat plan names each visual itself (REQ-VID-175), the topic's or
+        # one a model writes (REQ-VID-180).
+        beats = _render_beats(ctx)
+        if not beats and _visual_plan_on(ctx):
+            beats = await _model_beat_plan(ctx)
         if beats:
             await _gather_beat_visuals(ctx, beats)
             return
@@ -3136,7 +3247,7 @@ def _listing_video(ctx: PipelineContext) -> Path | None:
 
 def beat_plan_is_stale(ctx: Any) -> bool:
     """Whether the topic's beats differ from the plan its visuals came from."""
-    beats = _product_beats(ctx.product)
+    beats = _render_beats(ctx)
     if not beats:
         return False
     record = _beat_plan_record(ctx.run_paths["beat_plan_file"])
@@ -3366,7 +3477,7 @@ async def step_assemble_video(ctx: PipelineContext):
                 raise FileNotFoundError(f"Missing required file: {path.name}.")
             ctx.voiceover_duration = float(path.read_text())
 
-        beats = _product_beats(ctx.product)
+        beats = _render_beats(ctx)
         if beats:
             # In plan order, from the plan's own record: the gathered-visuals
             # record holds only the stock items.
@@ -4151,11 +4262,7 @@ def _planned_holds(ctx: PipelineContext) -> list[Stretch]:
     except (OSError, ValueError) as e:
         logger.warning("Unreadable visual timeline %s: %s", path.name, e)
     plan_file = ctx.run_paths.get("beat_plan_file")
-    if (
-        plan_file is not None
-        and Path(plan_file).exists()
-        and _product_beats(ctx.product)
-    ):
+    if plan_file is not None and Path(plan_file).exists() and _render_beats(ctx):
         holds += [Stretch(a, b) for a, b in chart_holds(Path(plan_file))]
     return holds
 

@@ -1725,6 +1725,23 @@ library answers a long query with one page of loosely relevant results skewed
 toward whichever phrase dominates. Some phrases go unrepresented entirely, so
 the render is short of the shots the script asked for.
 
+A topic with no `beats` can have its whole plan written instead, beat by beat,
+under `llm_settings.visual_plan` (design 0046):
+
+```yaml
+llm_settings:
+  visual_plan:
+    enabled: false   # a model writes a topic's beat plan when it has none
+    model: ""        # empty: the first of llm_settings.models
+    attempts: 2      # tries, each after the first told why the last was refused
+```
+
+The plan is one beat per sentence or clause, each a stock search phrase or a
+drawn card, checked like a supplied plan; a beat showing a number or a name
+must start on the words that say it. After the last refused attempt the render
+uses the search phrases below. Every attempt, the plan and any fallback are in
+`temp/model_decisions.json`.
+
 Set `enabled: false` to search the topic title and the profile's own keywords
 instead. Deriving the phrases never blocks a render either way: no API key, a
 provider failure, or an unusable answer leaves the existing search terms in
