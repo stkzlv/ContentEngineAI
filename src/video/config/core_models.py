@@ -532,6 +532,9 @@ class OptimizationSettings(BaseModel):
 
     # Async I/O Configuration
     async_ffmpeg_max_concurrent: int = Field(4, ge=1)
+    # Of those, how many may be stock-clip transcodes: each holds decoded
+    # frames at source size, 1.5 GB for a 4K 60 fps clip.
+    async_transcode_max_concurrent: int = Field(2, ge=1)
     async_default_timeout_sec: int = Field(300)
     async_ffprobe_timeout_sec: int = Field(30)
 

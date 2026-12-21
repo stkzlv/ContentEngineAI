@@ -25,6 +25,7 @@ from src.utils import ensure_dirs_exist
 from src.utils.async_io import (
     async_run_ffmpeg,
     ffmpeg_semaphore,
+    transcode_semaphore,
 )
 from src.utils.pipeline_deadline import remaining_pipeline_seconds
 from src.video.assembler.audio_builder import AudioFilterBuilder
@@ -589,11 +590,12 @@ class VideoAssembler:
                 str(partial_path),
             ]
 
-            # The visual builder normalizes every clip at once; the shared
-            # FFmpeg limit keeps that to `async_ffmpeg_max_concurrent`
-            # encodes, each holding decoded frames at source resolution.
-            returncode, transcode_stderr = await ffmpeg_semaphore.run_with_limit(
-                _run_transcode(transcode_cmd)
+            # The visual builder normalizes every clip at once; the transcode
+            # limit inside the shared FFmpeg one keeps that to
+            # `async_transcode_max_concurrent`, each holding decoded frames at
+            # source resolution.
+            returncode, transcode_stderr = await transcode_semaphore.run_with_limit(
+                ffmpeg_semaphore.run_with_limit(_run_transcode(transcode_cmd))
             )
 
             if returncode != 0:

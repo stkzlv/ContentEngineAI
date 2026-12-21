@@ -2579,6 +2579,7 @@ optimization_settings:
   download_manager_max_concurrent: 5
   download_chunk_size_bytes: 8192
   async_ffmpeg_max_concurrent: 4             # concurrent FFmpeg encodes: final assembly, caption burn, stock-clip transcodes
+  async_transcode_max_concurrent: 2          # of those, stock-clip transcodes (a 4K 60 fps one holds 1.5 GB)
 ```
 
 ## CLI Override Arguments
