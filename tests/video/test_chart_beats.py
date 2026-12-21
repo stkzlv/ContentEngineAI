@@ -559,3 +559,22 @@ def test_the_render_takes_its_cover_and_holds_from_a_chart(tmp_path: Path) -> No
     # The cover call reads it, which no test renders far enough to reach.
     source = inspect.getsource(orchestration.create_video_for_product)
     assert "chart_cover_at(ctx)" in source
+
+
+@pytest.mark.req("REQ-VID-185")
+def test_the_topic_loader_leaves_the_row_cap_to_the_config(tmp_path: Path) -> None:
+    from src.video.producer.topic_input import load_topics_file
+
+    _csv(tmp_path, [(str(2000 + i), str(i)) for i in range(15)])
+    topics = tmp_path / "topics.yaml"
+    topics.write_text(
+        "- title: Harvests\n"
+        "  kind: commentary\n"
+        f'  script: "{SCRIPT}"\n'
+        "  beats:\n"
+        "    - at: Harvests stayed high\n"
+        "      chart: {data: counts.csv, x: year, y: kilos}\n",
+        encoding="utf-8",
+    )
+    [spec] = load_topics_file(topics)
+    assert spec.beats[0]["chart"]["y"] == "kilos"
