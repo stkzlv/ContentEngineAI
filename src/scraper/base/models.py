@@ -132,7 +132,7 @@ class BaseProductData:
     supplied_script: str | None = None
     # The topic's beat plan (REQ-VID-175): each beat's `at` and its one
     # source, in `Beat.to_dict` form.
-    beats: list[dict[str, str]] | None = None
+    beats: list[dict[str, Any]] | None = None
     # The topic's sources (REQ-VID-198): `name`, `url` and the `values`
     # taken from each.
     sources: list[dict[str, Any]] | None = None

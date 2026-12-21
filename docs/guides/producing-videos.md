@@ -60,7 +60,7 @@ A topic render works from a subject rather than a listing, with a profile that s
 
 6. Optional: voice a script you wrote or reviewed, word for word, with `--script-file script.txt` beside `--topic`, or `script:` (inline) or `script_file:` (a path relative to the topics file) on an entry. No script model is called and no sign-off or opening is added. The lint and the fact check still run and report what they find in the log and `temp/script_fact_check.json`; set `llm_settings.script_fact_check.supplied_script_action: stop` to end the run on an unsupported claim instead. A topic with `sources` has each claim graded against them as supported, overstated or unsupported; an overstated claim is voiced, and the log gives the wording its source supports. A run whose `temp/script.txt` already exists voices that file and logs a warning when it differs from the supplied text.
 
-   With a supplied script, an entry can also say what is on screen for each part of it with `beats`. Each beat starts at `at`, words copied from the script, and shows one `stock` search, `file` (a video or image, relative to the topics file) or `card` (a line of text):
+   With a supplied script, an entry can also say what is on screen for each part of it with `beats`. Each beat starts at `at`, words copied from the script, and shows one `stock` search, `file` (a video or image, relative to the topics file), `card` (a line of text) or `chart` (drawn from a CSV file):
 
    ```yaml
    beats:
@@ -70,7 +70,18 @@ A topic render works from a subject rather than a listing, with a profile that s
        card: "What changed?"
      - at: "the same week"
        file: media/rain-chart.png
+     - at: "fell to 300"
+       chart:
+         data: harvest.csv     # relative to the topics file
+         x: year
+         y: kilos
+         form: bars            # bars, line or count
+         title: "Harvest per year"
+         highlight: ["2021"]
+         cover: true           # this chart's last frame is the cover
    ```
+
+   A chart draws every row of its file, up to `charts.max_points`, with each value written on its bar or point; a `count` counts one row up from zero, its `highlight` or the last row. Values come in left to right, and one the script names under the beat is on screen before the word that says it ends; the rest are in by two thirds of the beat. Numbers are matched by value, so "90" names a row of 90, while "90 thousand" is 90000 and names none. A missing file or column, a `y` value that isn't a number, an unknown `highlight` row or too many rows refuses the plan before anything is fetched, and a number under the beat the file lacks is reported, or stops the run, by `topic_sources.unsourced_numbers`.
 
    The first beat starts at the script's first word, and the beats follow the script's order; a plan that breaks either rule, names words the script lacks or a missing file is refused before anything is fetched. Each beat starts on its words in the voiceover and holds until the next; `temp/beat_plan.json` records each beat's media, start and length. A resume keeps the visuals it gathered, so render an edited plan with `--clean`.
 

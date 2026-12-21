@@ -44,8 +44,19 @@ from src.video.beat_plan import (
     beats_from_records,
     check_beats,
     draw_card,
+    script_word_times,
     shown,
     time_beats,
+)
+from src.video.chart_beats import (
+    ChartError,
+    final_frame,
+    load_chart,
+    named_times,
+    plan_reveal,
+    render_chart,
+    unmatched_numbers,
+    word_spans,
 )
 from src.video.config.identity_models import RunningBit, content_kind
 from src.video.config.structure_models import ScriptStructure
@@ -53,6 +64,7 @@ from src.video.credit_line import CreditLine, claim_window
 from src.video.delivery_plan import (
     PLAN_FILE,
     DeliveryPlan,
+    check_words,
     parse_plan,
     plan_prompt,
     trim_edge_events,
@@ -419,11 +431,42 @@ def _beat_script(ctx: PipelineContext) -> str:
     return _supplied_script(ctx.product)
 
 
-def _checked_beats(beats: list[Beat], script: str) -> list[int]:
+def _checked_beats(
+    beats: list[Beat], script: str, max_points: int | None = None
+) -> list[int]:
     try:
-        return check_beats(beats, script)
+        if max_points is None:
+            return check_beats(beats, script)
+        return check_beats(beats, script, max_points)
     except BeatPlanError as exc:
         raise PipelineError(f"Beat plan refused: {exc}") from exc
+
+
+def _check_chart_numbers(
+    ctx: PipelineContext, beats: list[Beat], starts: list[int], script: str
+) -> None:
+    """Compare the numbers under each chart beat with its file (REQ-VID-187).
+
+    The words under a beat run from its `at` to the next beat's. A number the
+    file lacks is reported, or stops the run before voicing, by the same
+    `topic_sources.unsourced_numbers` setting as a topic's sources.
+    """
+    spans = word_spans(script)
+    missing: list[str] = []
+    for i, (beat, start) in enumerate(zip(beats, starts, strict=True)):
+        if beat.chart is None or start >= len(spans):
+            continue
+        after = starts[i + 1] if i + 1 < len(starts) else len(spans)
+        end = spans[after][0] if after < len(spans) else len(script)
+        text = script[spans[start][0] : end]
+        data = load_chart(beat.chart, ctx.config.charts.max_points)
+        missing += [f"{n!r} (beat {i + 1})" for n in unmatched_numbers(text, data)]
+    if not missing:
+        return
+    listed = ", ".join(missing)
+    if ctx.config.topic_sources.unsourced_numbers == "stop":
+        raise PipelineError(f"Number(s) under a chart its data doesn't give: {listed}")
+    logger.warning("Number(s) under a chart its data doesn't give: %s", listed)
 
 
 def _beat_plan_record(path: Path) -> dict[str, Any] | None:
@@ -443,7 +486,9 @@ async def _gather_beat_visuals(ctx: PipelineContext, beats: list[Beat]) -> None:
     stored plan matches the topic's and whose media are all on disk keeps
     them, as a gathered-visuals record is kept on resume.
     """
-    starts = _checked_beats(beats, _beat_script(ctx))
+    script = _beat_script(ctx)
+    starts = _checked_beats(beats, script, ctx.config.charts.max_points)
+    _check_chart_numbers(ctx, beats, starts, script)
     plan = [b.to_dict() for b in beats]
     plan_file = ctx.run_paths["beat_plan_file"]
     stored = _beat_plan_record(plan_file) if plan_file.exists() else None
@@ -462,7 +507,18 @@ async def _gather_beat_visuals(ctx: PipelineContext, beats: list[Beat]) -> None:
     for i, (beat, start) in enumerate(zip(beats, starts, strict=True)):
         record: dict[str, Any] = {"beat": i + 1, **beat.to_dict(), "word": start}
         media: Path | None = None
-        if beat.kind == "file":
+        if beat.chart is not None:
+            # The fully drawn chart: the plan's still, and its clip's last
+            # frame. The clip is drawn once the beat is timed.
+            data = load_chart(beat.chart, ctx.config.charts.max_points)
+            record["data_sha256"] = data.digest
+            media = final_frame(
+                data,
+                beat.chart,
+                tuple(ctx.config.video_settings.resolution),  # type: ignore[arg-type]
+                ctx.run_paths["intermediate_base"] / f"beat_chart_{i + 1}.png",
+            )
+        elif beat.kind == "file":
             media = Path(beat.value)
         elif beat.kind == "stock":
             if fetcher is None:
@@ -3093,15 +3149,26 @@ def _beat_timeline(
         settings.min_visual_segment_duration_sec, settings.transition_duration_sec
     )
     spoken = _word_timings(ctx)
-    timed = time_beats(
-        beats, _checked_beats(beats, script), script, spoken, total, min_length
-    )
+    starts = _checked_beats(beats, script, ctx.config.charts.max_points)
+    timed = time_beats(beats, starts, script, spoken, total, min_length)
     for row, beat in zip(rows, timed, strict=True):
         row.update(
             start=round(beat.start, 3),
             length=round(beat.length, 3),
             matched=beat.matched,
             merged_into=None if beat.merged_into is None else beat.merged_into + 1,
+        )
+    heard = script_word_times(check_words(script), spoken or [])
+    for beat in shown(timed):
+        spec = beats[beat.index].chart
+        if spec is None:
+            continue
+        nxt = beat.index + 1
+        words = (starts[beat.index], starts[nxt] if nxt < len(starts) else 10**9)
+        rows[beat.index]["media"] = str(
+            _chart_clip(
+                ctx, spec, beat, rows[beat.index], (script, words, heard), settings
+            )
         )
     plan_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
     summary = {
@@ -3117,6 +3184,88 @@ def _beat_timeline(
         summary["merged"] or "none",
     )
     return [(Path(rows[b.index]["media"]), b.length) for b in shown(timed)], summary
+
+
+def _chart_clip(
+    ctx: PipelineContext,
+    spec: Any,
+    beat: Any,
+    row: dict[str, Any],
+    said: tuple[str, tuple[int, int], dict[int, float]],
+    settings: Any,
+) -> Path:
+    """Draw a chart beat's reveal over its time on screen (REQ-VID-186).
+
+    The clip runs one fade past the beat, so the crossfade into the next
+    visual never runs out of frames. Each value's reveal time and the points
+    drawn go into the plan's record.
+    """
+    charts = ctx.config.charts
+    data = load_chart(spec, charts.max_points)
+    if row.get("data_sha256") not in (None, data.digest):
+        raise PipelineError(
+            f"Beat {beat.index + 1}: {Path(spec.data).name} changed since the "
+            "plan was gathered: run gather_visuals again"
+        )
+    script, words, heard = said
+    named = named_times(data, spec, script, words, heard, beat.start)
+    rows_drawn, times = plan_reveal(data, spec, named, beat.length, charts.reveal_sec)
+    path: Path = ctx.run_paths["intermediate_base"] / f"beat_chart_{beat.index + 1}.mp4"
+    try:
+        render_chart(
+            data,
+            spec,
+            tuple(ctx.config.video_settings.resolution),  # type: ignore[arg-type]
+            beat.length + settings.transition_duration_sec,
+            times,
+            charts.reveal_sec,
+            path,
+            ctx.config.ffmpeg_settings.executable_path or "ffmpeg",
+        )
+    except ChartError as exc:
+        raise PipelineError(f"Beat {beat.index + 1}: {exc}") from exc
+    row["points"] = [
+        {"x": data.labels[r], "y": data.texts[r], "shown_at": round(t, 3)}
+        for r, t in zip(rows_drawn, times, strict=True)
+    ]
+    row["named"] = [data.labels[r] for r in sorted(named)]
+    return path
+
+
+# The cover frame sits this far inside a chart beat's end, on its last frame.
+_CHART_COVER_LEAD_SEC = 0.1
+
+
+def chart_cover_time(beat_plan_file: Path) -> float | None:
+    """When the last shown chart with `cover: true` ends, or None (REQ-VID-189).
+
+    A frame just before the beat ends: the chart fully drawn, before the
+    crossfade into the next visual starts.
+    """
+    record = _beat_plan_record(beat_plan_file) or {}
+    times = [
+        float(row["start"]) + max(0.0, float(row["length"]) - _CHART_COVER_LEAD_SEC)
+        for row in record.get("beats", [])
+        if isinstance(row.get("chart"), dict)
+        and row["chart"].get("cover")
+        and row.get("merged_into") is None
+        and "start" in row
+        and "length" in row
+    ]
+    return times[-1] if times else None
+
+
+def chart_holds(beat_plan_file: Path) -> list[tuple[float, float]]:
+    """Each shown chart beat's span: its values hold still between reveals."""
+    record = _beat_plan_record(beat_plan_file) or {}
+    return [
+        (float(row["start"]), float(row["start"]) + float(row["length"]))
+        for row in record.get("beats", [])
+        if isinstance(row.get("chart"), dict)
+        and row.get("merged_into") is None
+        and "start" in row
+        and "length" in row
+    ]
 
 
 def _word_timings(ctx: PipelineContext) -> list[dict[str, Any]] | None:
@@ -3971,7 +4120,11 @@ def _planned_holds(ctx: PipelineContext) -> list[Stretch]:
     except (OSError, ValueError) as e:
         logger.warning("Unreadable visual timeline %s: %s", path.name, e)
         return []
-    return holds_from_timeline(record)
+    holds = holds_from_timeline(record)
+    plan_file = ctx.run_paths.get("beat_plan_file")
+    if plan_file is not None and Path(plan_file).exists():
+        holds += [Stretch(a, b) for a, b in chart_holds(Path(plan_file))]
+    return holds
 
 
 def _summarise_checks(report: dict[str, Any]) -> str:

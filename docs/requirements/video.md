@@ -241,7 +241,7 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-172** `shipped` Where a topic entry carries `script` (inline text) or `script_file` (a path), or the producer runs with `--script-file` beside `--topic`, the script step takes that text word for word and calls no script model, and the delivery plan, captions, hook headline and description follow it.
 - **REQ-VID-173** `shipped` If a topic sets both `script` and `script_file`, or the file is missing or empty, the run fails before any model or voice call.
 - **REQ-VID-174** `shipped` The render record says that the script was supplied: the pipeline state carries `script_source: supplied`.
-- **REQ-VID-175** `shipped` A topic entry with a supplied script can carry `beats`, a list in script order where each beat has `at` (a run of words copied from the script, where the beat starts) and exactly one source: `stock` (a search phrase), `file` (a local video or image, relative to the topics file), `card` (a line of text) or `chart` (REQ-VID-184, refused until it ships). A stock beat with no result is drawn as a card of its words, and the plan's record says so.
+- **REQ-VID-175** `shipped` A topic entry with a supplied script can carry `beats`, a list in script order where each beat has `at` (a run of words copied from the script, where the beat starts) and exactly one source: `stock` (a search phrase), `file` (a local video or image, relative to the topics file), `card` (a line of text) or `chart` (REQ-VID-184). A stock beat with no result is drawn as a card of its words, and the plan's record says so.
 - **REQ-VID-176** `shipped` If a beat's `at` is absent from the script, the beats are out of script order, the first beat does not start at the first word, a beat has no source or more than one, or a `file` is missing, the plan is refused before any media is fetched, with the beat named.
 - **REQ-VID-177** `shipped` When the voiceover is transcribed, each beat starts at the first word of its `at` in the word timings and holds until the next beat starts; a beat whose words are not found, or are heard no later than the beat before, shares its neighbours' time, and the render record names it. Without word timings every beat after the first shares the render evenly.
 - **REQ-VID-178** `shipped` A beat shorter than the minimum segment length (the larger of `min_visual_segment_duration_sec` and the transition) is merged into the one before it; a short first beat merges into the next.
@@ -254,12 +254,12 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 
 ## Chart beats
 
-- **REQ-VID-184** `planned #951` A `chart` beat names `data` (a CSV path), `x` and `y` columns, a `form` (`bars`, `line` or `count`), a `title` and optional `highlight` rows, and is drawn in the render's frame size and fonts above the caption block, with direct labels and at most three colours.
-- **REQ-VID-185** `planned #951` Every number a chart shows is read from its data file; if the file or a named column is missing, a `y` value is not a number, or a `highlight` row is absent from the file, the plan is refused before any voice call.
-- **REQ-VID-186** `planned #951` A chart's values are revealed in order, a value the script names is on screen before the word that says it ends, and a count-up finishes before its word.
-- **REQ-VID-187** `planned #951` Each number in the script under a chart beat is compared with the beat's data file, and a number the file lacks is reported before voicing.
+- **REQ-VID-184** `shipped` A `chart` beat names `data` (a CSV path), `x` and `y` columns, a `form` (`bars`, `line` or `count`), a `title` and optional `highlight` rows, and is drawn in the render's frame size and fonts above the caption block, with direct labels and at most three colours.
+- **REQ-VID-185** `shipped` Every number a chart shows is read from its data file; if the file or a named column is missing, a `y` value is not a number, or a `highlight` row is absent from the file, the plan is refused before any voice call.
+- **REQ-VID-186** `shipped` A chart's values are revealed in order, a value the script names is on screen before the word that says it ends, and a count-up finishes before its word.
+- **REQ-VID-187** `shipped` Each number in the script under a chart beat is compared with the beat's data file, and a number the file lacks is reported before voicing.
 - **REQ-VID-188** `planned #951` Where a chart beat gives `data` and no chart spec and `charts.propose_spec` is on (default off), a model proposes the form, the columns, the title and the rows to highlight from the beat's line and the file's header and first rows; a proposal the file contradicts falls back to `bars` over the first numeric column.
-- **REQ-VID-189** `planned #951` Where a chart beat sets `cover`, its last frame is the render's cover frame, over a cover beat chosen from script options, and the last chart's last frame holds to the end of its beat.
+- **REQ-VID-189** `shipped` Where a chart beat sets `cover`, its last frame is the render's cover frame, over a cover beat chosen from script options, and the last chart's last frame holds to the end of its beat.
 
 ## Render checks
 

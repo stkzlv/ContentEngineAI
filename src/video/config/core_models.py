@@ -642,6 +642,17 @@ class TopicSourcesSettings(BaseModel):
     )
 
 
+class ChartSettings(BaseModel):
+    """Chart beats drawn from a data file (design 0047)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The most rows a chart draws; a longer file is refused before voicing.
+    max_points: int = Field(default=12, ge=1, le=60)
+    # How long one value takes to come in; a named value is in before its word.
+    reveal_sec: float = Field(default=0.5, gt=0, le=5)
+
+
 class RenderChecksSettings(BaseModel):
     """Checks on the finished render (design 0049, REQ-VID-190 to 196)."""
 
@@ -678,6 +689,7 @@ class VideoConfig(BaseModel):
     memory_guard: MemoryGuardSettings = Field(default_factory=MemoryGuardSettings)
     topic_sources: TopicSourcesSettings = Field(default_factory=TopicSourcesSettings)
     render_checks: RenderChecksSettings = Field(default_factory=RenderChecksSettings)
+    charts: ChartSettings = Field(default_factory=ChartSettings)
     pipeline_timeout_sec: int = Field(
         2700,
         description="Total pipeline timeout in seconds. Sized against "

@@ -2,9 +2,9 @@
 
 A topic's `beats` list ties each visual to the words it shows. Each beat names
 `at`, a run of words copied from the script where the beat starts, and one
-source: `stock` (a search phrase), `file` (a local video or image) or `card`
-(a line of text drawn as a frame). `chart` is reserved for chart beats and
-refused until they exist.
+source: `stock` (a search phrase), `file` (a local video or image), `card`
+(a line of text drawn as a frame) or `chart` (a chart drawn from a CSV file,
+design 0047).
 
 The plan is checked against the script before any media is fetched
 (REQ-VID-176) and timed from the voiceover's word timings after
@@ -21,6 +21,13 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
+from src.video.chart_beats import (
+    DEFAULT_MAX_POINTS,
+    ChartError,
+    ChartSpec,
+    load_chart,
+    parse_chart,
+)
 from src.video.delivery_plan import check_words
 from src.video.step_visuals import BACKGROUND, font
 
@@ -44,14 +51,18 @@ class Beat:
     """One beat: where it starts and what it shows.
 
     `kind` is one of `SOURCES`; `value` is the search phrase, the resolved
-    file path or the card's text.
+    file path, the card's text or a chart's data path. A chart's whole spec
+    is `chart`.
     """
 
     at: str
     kind: str
     value: str
+    chart: ChartSpec | None = None
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, Any]:
+        if self.chart is not None:
+            return {"at": self.at, "chart": self.chart.to_dict()}
         return {"at": self.at, self.kind: self.value}
 
 
@@ -89,7 +100,13 @@ def parse_beats(raw: Any, base_dir: Path) -> list[Beat]:
             )
         kind = kinds[0]
         if kind == "chart":
-            raise BeatPlanError(f"{name}: chart beats are not supported yet")
+            try:
+                spec = parse_chart(entry[kind], base_dir)
+            except ChartError as exc:
+                raise BeatPlanError(f"{name}: {exc}") from None
+            at_words = " ".join(at.split())
+            beats.append(Beat(at=at_words, kind=kind, value=spec.data, chart=spec))
+            continue
         value = entry[kind]
         if not isinstance(value, str) or not value.strip():
             raise BeatPlanError(f"{name}: '{kind}' must be non-empty text")
@@ -103,7 +120,7 @@ def parse_beats(raw: Any, base_dir: Path) -> list[Beat]:
     return beats
 
 
-def beats_from_records(raw: list[dict[str, str]]) -> list[Beat]:
+def beats_from_records(raw: list[dict[str, Any]]) -> list[Beat]:
     """Beats from their stored form (`Beat.to_dict`), paths already resolved."""
     return parse_beats(raw, Path("/"))
 
@@ -115,14 +132,16 @@ def _find(words: list[str], key: list[str], start: int) -> int | None:
     return None
 
 
-def check_beats(beats: list[Beat], script: str) -> list[int]:
+def check_beats(
+    beats: list[Beat], script: str, max_points: int = DEFAULT_MAX_POINTS
+) -> list[int]:
     """Where each beat starts, as an index into the script's words.
 
     Refuses the plan, naming the beat, when an `at` is not in the script,
     the beats are out of script order, the first beat does not start at the
-    first word, or a `file` is missing (REQ-VID-176). Words are compared the
-    way the voice word check compares them: case, punctuation, accents and
-    apostrophes folded.
+    first word, a `file` is missing (REQ-VID-176), or a chart's data can't be
+    drawn (REQ-VID-185). Words are compared the way the voice word check
+    compares them: case, punctuation, accents and apostrophes folded.
     """
     words = check_words(script)
     if not words:
@@ -144,6 +163,11 @@ def check_beats(beats: list[Beat], script: str) -> list[int]:
             raise BeatPlanError(f"{name}: the first beat must start at the first word")
         if beat.kind == "file" and not Path(beat.value).is_file():
             raise BeatPlanError(f"{name}: file not found: {beat.value}")
+        if beat.chart is not None:
+            try:
+                load_chart(beat.chart, max_points)
+            except ChartError as exc:
+                raise BeatPlanError(f"{name}: {exc}") from None
         starts.append(found)
     return starts
 
@@ -187,6 +211,10 @@ def _script_to_transcript(
         elif op == "replace":
             found[a0] = times[b0]
     return found
+
+
+# Public for chart beats, which place their values by the same alignment.
+script_word_times = _script_to_transcript
 
 
 def time_beats(

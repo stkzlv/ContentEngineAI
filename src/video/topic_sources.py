@@ -221,8 +221,8 @@ def _spelled(text: str) -> list[tuple[int, int, Number]]:
     return found
 
 
-def numbers_in(text: str) -> list[Number]:
-    """Every number in `text`, numerals and spelled-out ones, in text order.
+def number_spans(text: str) -> list[tuple[int, int, Number]]:
+    """Every number in `text` with its character span, in text order.
 
     A scale word after a numeral counts ("1.5 million" is 1500000), and a
     percent sign or an ordinal suffix doesn't change the value.
@@ -232,7 +232,12 @@ def numbers_in(text: str) -> list[Number]:
     for s, e, number in _spelled(text):
         if not any(s < te and ts < e for ts, te in taken):
             spans.append((s, e, number))
-    return [n for _, _, n in sorted(spans, key=lambda span: span[0])]
+    return sorted(spans, key=lambda span: span[0])
+
+
+def numbers_in(text: str) -> list[Number]:
+    """Every number in `text`, numerals and spelled-out ones, in text order."""
+    return [n for _, _, n in number_spans(text)]
 
 
 def unsourced_numbers(script: str, sources: list[dict[str, Any]]) -> list[str]:

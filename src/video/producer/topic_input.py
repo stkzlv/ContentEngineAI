@@ -110,7 +110,7 @@ class TopicSpec:
     verdict: str = ""
     credit: str = ""
     script: str = ""
-    beats: list[dict[str, str]] = field(default_factory=list)
+    beats: list[dict[str, Any]] = field(default_factory=list)
     sources: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
