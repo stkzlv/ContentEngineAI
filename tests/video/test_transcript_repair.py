@@ -141,6 +141,55 @@ class TestTheQuestionMarkOnALabel:
         assert _words(repair_result(_result(" Result?"))) == ["Result?"]
 
 
+@pytest.mark.req("REQ-VID-204")
+class TestMergedNumbers:
+    SCRIPT = "Then the count fell to 300 in 2021, and to just 90 by 2024."
+
+    def test_a_merged_numeral_takes_the_script_s_words(self):
+        heard = _result(" fell", " to", " 321", " and", " to", " 90")
+        out = repair_result(heard, self.SCRIPT)
+        assert _words(out) == ["fell", "to", "300", "in", "2021,", "and", "to", "90"]
+        words = out["segments"][0]["words"]
+        # The three words share the heard word's time, 2.0 s to 2.5 s.
+        assert [(w["start"], w["end"]) for w in words[2:5]] == [
+            (2.0, 2.167),
+            (2.167, 2.333),
+            (2.333, 2.5),
+        ]
+        assert words[5]["start"] == 3.0
+
+    def test_a_number_written_another_way_stays_as_heard(self):
+        heard = _result(" fell", " to", " three", " hundred", " in", " 2021,")
+        assert _words(repair_result(heard, self.SCRIPT))[2:4] == ["three", "hundred"]
+
+    def test_words_heard_differently_without_numbers_stay(self):
+        heard = _result(" fell", " to", " 300", " in", " 2021,", " and", " so", " 90")
+        assert _words(repair_result(heard, self.SCRIPT))[5:7] == ["and", "so"]
+
+    def test_a_long_span_is_not_rewritten(self):
+        script = "We sold 5 units on Monday and 7 units on Tuesday."
+        heard = _result(" We", " sold", " 12", " things", " across", " the", " week.")
+        assert _words(repair_result(heard, script)) == [
+            "We",
+            "sold",
+            "12",
+            "things",
+            "across",
+            "the",
+            "week.",
+        ]
+
+    def test_the_segment_text_follows_the_words(self):
+        heard = _result(" fell", " to", " 321", " and")
+        heard["segments"][0]["text"] = " fell to 321 and"
+        out = repair_result(heard, self.SCRIPT)
+        assert out["segments"][0]["text"] == " fell to 300 in 2021, and"
+
+    def test_no_script_restores_nothing(self):
+        heard = _result(" fell", " to", " 321")
+        assert _words(repair_result(heard)) == ["fell", "to", "321"]
+
+
 def test_the_input_is_not_mutated():
     result = _result(" 20", " %")
     before = json.dumps(result)

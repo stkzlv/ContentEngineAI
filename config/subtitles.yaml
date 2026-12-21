@@ -199,8 +199,9 @@ subtitle_settings:
   # ---- TRANSCRIPT REPAIR ----
   # Text repairs on the Whisper transcript before either engine reads it: a
   # lone percent sign joins its number, a spoken currency unit after an amount
-  # that carries its sign is dropped, and a question mark Whisper put where
-  # the script has other punctuation takes the script's.
+  # that carries its sign is dropped, a question mark Whisper put where the
+  # script has other punctuation takes the script's, and a number Whisper
+  # changed (two spoken numbers merged into one) takes the script's words.
   repair_transcript: true
 
   # ---- TIMING SMOOTHER ----
