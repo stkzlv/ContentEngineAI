@@ -48,6 +48,7 @@ from src.video.assembler.visual_builder import VisualFilterBuilder
 from src.video.config import VideoConfig
 from src.video.config.visual_models import DisclosureSettings, MergedProfileSettings
 from src.video.credit_line import CreditLine
+from src.video.render_checks import VISUAL_TIMELINE, timeline_record
 from src.video.step_cards import StepCard
 from src.video.verdict_card import VerdictCard
 
@@ -272,6 +273,26 @@ class VideoAssembler:
             self.product_id or "",
             self.debug_mode,
         )
+
+    def _write_visual_timeline(
+        self,
+        temp_dir: Path,
+        timed_visuals: list[tuple[Path, float, bool]],
+        screens: list[tuple[Path, float, float]],
+    ) -> None:
+        """Store the segment times the render check reads planned holds from."""
+        profile = self.visual_builder.profile_settings if self.visual_builder else None
+        settings = profile.video_settings if profile else self.config.video_settings
+        record = timeline_record(
+            timed_visuals, settings.transition_duration_sec, screens
+        )
+        try:
+            (temp_dir / VISUAL_TIMELINE).write_text(
+                json.dumps(record, indent=2), encoding="utf-8"
+            )
+        except OSError as e:
+            # The render doesn't need it; the freeze check then has no holds.
+            logger.warning("Could not write the visual timeline: %s", e)
 
     def _get_effective_video_settings(self) -> dict[str, Any]:
         """Get effective video settings with profile overrides applied."""
@@ -870,6 +891,9 @@ class VideoAssembler:
             )
             visual_chain_result = apply_step_visuals(
                 visual_chain_result, step_visuals or []
+            )
+            self._write_visual_timeline(
+                temp_dir, visual_chain_result[2], step_visuals or []
             )
             self.step_visual_count = len(step_visuals) if step_visuals else None
             if step_visuals:

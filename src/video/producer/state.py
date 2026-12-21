@@ -25,6 +25,7 @@ STEP_GENERATE_SUBTITLES = "generate_subtitles"
 STEP_DOWNLOAD_MUSIC = "download_music"
 STEP_ASSEMBLE_VIDEO = "assemble_video"
 STEP_BURN_PYCAPS_SUBTITLES = "burn_pycaps_subtitles"
+STEP_CHECK_RENDER = "check_render"
 
 VALID_STEPS = [
     STEP_GATHER_VISUALS,
@@ -35,6 +36,7 @@ VALID_STEPS = [
     STEP_DOWNLOAD_MUSIC,
     STEP_ASSEMBLE_VIDEO,
     STEP_BURN_PYCAPS_SUBTITLES,
+    STEP_CHECK_RENDER,
 ]
 
 

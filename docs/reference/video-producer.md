@@ -366,6 +366,7 @@ The default order. `--step` takes these names.
 6. `download_music`: fetch background music (Jamendo, then Freesound, then `background_music_paths`).
 7. `assemble_video`: combine everything into the final video.
 8. `burn_pycaps_subtitles`: burn animated captions onto the assembled video when the resolved engine is `pycaps`.
+9. `check_render`: measure the finished file's loudness, black and frozen stretches, streaming layout and length; correct the loudness and the layout; write `temp/render_report.json` (`render_checks`, [Configuration](configuration.md)).
 
 On a profile that draws no scraped media, such as `slideshow_stock`, steps 1 and 2 swap: `generate_script` runs first. `--step` follows the profile's real order. Each step's prerequisites are declared in `step_dependencies` in `src/video/producer/orchestration.py`; [The video pipeline](../explanation/video-pipeline.md#how-the-steps-fit) explains them.
 
@@ -378,6 +379,8 @@ Files a render leaves for inspection:
 | `temp/vocal_events.json` | Written by a `gemini_api` take of a delivery plan: each vocal event's tag and the span of its segment, gap included, in the trimmed voiceover. The subtitle step drops words heard from those events (REQ-CNT-183). A new take deletes it first. |
 | `temp/gathered_visuals.json` | Each stock item's search phrase and `relevance_score`. |
 | `temp/script_fact_check.json` | The script fact-check outcome. |
+| `temp/render_report.json` | Each render check's measured value, its limit and its result (`pass`, `fail`, `corrected`, `unmeasured` or `skipped`), with the start and length of each black or frozen stretch; a corrected loudness carries both measurements. Kept in `record/`. |
+| `temp/visual_timeline.json` | Each visual segment's start, length and whether it is a still, and each step screen's times, as assembled. The freeze check treats stills and step screens as planned holds. |
 | `temp/step_list.json` | A topic's sourced step list, with refused steps, when step lists are on. |
 
 A successful run without `--debug` deletes `temp/`.

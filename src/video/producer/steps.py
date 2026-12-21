@@ -97,6 +97,16 @@ from src.video.producer.utils import (
     profile_needs_stock_media,
     validate_media_requirements,
 )
+from src.video.render_checks import (
+    REPORT,
+    VISUAL_TIMELINE,
+    CheckLimits,
+    LoudnessTarget,
+    Stretch,
+    failing,
+    holds_from_timeline,
+    run_checks,
+)
 from src.video.render_choices import warn_if_similar
 from src.video.running_bits import select_running_bit, used_bit
 from src.video.script_structure import (
@@ -3939,3 +3949,110 @@ async def step_burn_pycaps_subtitles(ctx: PipelineContext):
             }
             metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
             ctx.state["pycaps_metadata"] = metadata
+
+
+def _length_target_seconds(ctx: PipelineContext) -> tuple[int, int]:
+    """The spoken length the script was written to, as low-high seconds."""
+    target = _target_length(ctx)
+    if target is None:
+        lengths = ctx.config.llm_settings.script_templates.target_length
+        is_topic = bool(getattr(ctx.product, "topic", None))
+        target = lengths.topic if is_topic else lengths.product
+    return target.seconds
+
+
+def _planned_holds(ctx: PipelineContext) -> list[Stretch]:
+    path = ctx.run_paths["intermediate_base"] / VISUAL_TIMELINE
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        logger.warning("No visual timeline at %s; no planned holds", path.name)
+        return []
+    except (OSError, ValueError) as e:
+        logger.warning("Unreadable visual timeline %s: %s", path.name, e)
+        return []
+    return holds_from_timeline(record)
+
+
+def _summarise_checks(report: dict[str, Any]) -> str:
+    parts = []
+    for name, entry in report["checks"].items():
+        text = f"{name} {entry['result']}"
+        if name == "loudness" and entry.get("corrected_lufs") is not None:
+            text += f" ({entry['measured_lufs']} -> {entry['corrected_lufs']} LUFS)"
+        elif entry.get("findings"):
+            text += f" ({len(entry['findings'])} found)"
+        parts.append(text)
+    return ", ".join(parts)
+
+
+async def step_check_render(ctx: PipelineContext):
+    """Measure the finished file and correct what can be (design 0049).
+
+    Runs after the captions are burned. Writes `temp/render_report.json`; a
+    check listed in `render_checks.fail_on` that does not pass fails the run.
+    A correction rewrites the final file, so the burn marker is moved onto it,
+    or a later `--step burn_pycaps_subtitles` would burn the captions twice.
+    """
+    settings = ctx.config.render_checks
+    if not settings.enabled:
+        logger.debug("Skipping check_render (render_checks.enabled is off)")
+        return
+
+    async with ctx.performance.measure_step("check_render"):
+        logger.info("Executing step: CHECK_RENDER")
+        final_video_path = ctx.run_paths["final_video_output"]
+        if not final_video_path.exists():
+            raise PipelineError(f"No finished video to check at {final_video_path}")
+
+        ffmpeg_path = ctx.config.ffmpeg_settings.executable_path or "ffmpeg"
+        audio = ctx.config.audio_settings
+        loudness_target = (
+            LoudnessTarget(
+                lufs=audio.loudness_target_lufs,
+                true_peak_db=audio.loudness_true_peak_db,
+                range_lu=audio.loudness_range_lu,
+                sample_rate=audio.output_audio_sample_rate,
+                codec=audio.output_audio_codec,
+                bitrate=audio.output_audio_bitrate,
+            )
+            if audio.loudness_normalization_enabled
+            else None
+        )
+        limits = CheckLimits(
+            correct=settings.correct,
+            loudness_tolerance_lu=settings.loudness_tolerance_lu,
+            min_black_sec=settings.min_black_sec,
+            max_freeze_sec=settings.max_freeze_sec,
+            length_tolerance_sec=settings.length_tolerance_sec,
+            timeout_sec=settings.timeout_sec,
+        )
+        burn_marker = ctx.run_paths.get("pycaps_burn_marker_file")
+        burned = _already_burned(burn_marker, final_video_path)
+        work_dir = ctx.run_paths["intermediate_base"]
+        ensure_dirs_exist(work_dir)
+
+        report = await asyncio.to_thread(
+            run_checks,
+            final_video_path,
+            ffmpeg_path,
+            limits,
+            work_dir,
+            loudness_target=loudness_target,
+            holds=_planned_holds(ctx),
+            duration=await _get_video_duration(final_video_path, ffmpeg_path),
+            length_seconds=_length_target_seconds(ctx),
+        )
+        if burned and not _already_burned(burn_marker, final_video_path):
+            _record_burn(
+                burn_marker, final_video_path, _recorded_burn_engine(burn_marker)
+            )
+
+        report_path = work_dir / REPORT
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        logger.info("Render checks: %s", _summarise_checks(report))
+        failed = failing(report, settings.fail_on)
+        if failed:
+            raise PipelineError(
+                f"Render checks failed: {', '.join(failed)}; see {report_path}"
+            )

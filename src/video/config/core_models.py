@@ -642,6 +642,27 @@ class TopicSourcesSettings(BaseModel):
     )
 
 
+class RenderChecksSettings(BaseModel):
+    """Checks on the finished render (design 0049, REQ-VID-190 to 196)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = Field(default=True)
+    # Corrects a loudness miss with the video stream copied, and remuxes a
+    # file whose index is not first. Off: both are reported only.
+    correct: bool = Field(default=True)
+    loudness_tolerance_lu: float = Field(default=1.0, gt=0)
+    min_black_sec: float = Field(default=0.5, gt=0)
+    # Freezes inside a still image or a step screen are planned holds.
+    max_freeze_sec: float = Field(default=2.0, gt=0)
+    # The spoken target is widened by this much each side for the outro.
+    length_tolerance_sec: float = Field(default=3.0, ge=0)
+    timeout_sec: float = Field(default=300.0, gt=0)
+    fail_on: list[Literal["loudness", "black", "freeze", "faststart", "length"]] = (
+        Field(default_factory=list)
+    )
+
+
 class VideoConfig(BaseModel):
     global_output_directory: str = Field("outputs")
     output_structure: OutputStructure = Field(
@@ -656,6 +677,7 @@ class VideoConfig(BaseModel):
     batch: BatchSettings = Field(default_factory=BatchSettings)
     memory_guard: MemoryGuardSettings = Field(default_factory=MemoryGuardSettings)
     topic_sources: TopicSourcesSettings = Field(default_factory=TopicSourcesSettings)
+    render_checks: RenderChecksSettings = Field(default_factory=RenderChecksSettings)
     pipeline_timeout_sec: int = Field(
         2700,
         description="Total pipeline timeout in seconds. Sized against "

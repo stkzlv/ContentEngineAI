@@ -48,6 +48,7 @@ from src.video.producer.context import (
 from src.video.producer.state import (
     STEP_ASSEMBLE_VIDEO,
     STEP_BURN_PYCAPS_SUBTITLES,
+    STEP_CHECK_RENDER,
     STEP_CREATE_VOICEOVER,
     STEP_DOWNLOAD_MUSIC,
     STEP_GATHER_VISUALS,
@@ -66,6 +67,7 @@ from src.video.producer.steps import (
     refresh_stale_hook_headline,
     step_assemble_video,
     step_burn_pycaps_subtitles,
+    step_check_render,
     step_create_voiceover,
     step_download_music,
     step_gather_visuals,
@@ -103,6 +105,7 @@ def step_runners() -> dict[str, Any]:
         STEP_DOWNLOAD_MUSIC: step_download_music,
         STEP_ASSEMBLE_VIDEO: step_assemble_video,
         STEP_BURN_PYCAPS_SUBTITLES: step_burn_pycaps_subtitles,
+        STEP_CHECK_RENDER: step_check_render,
     }
 
 
@@ -172,6 +175,9 @@ def step_dependencies(profile: VideoProfile) -> dict[str, set[str]]:
         # the resolved subtitle engine is not "pycaps", so depending on it
         # unconditionally is safe -- no extra cost in the default ffmpeg path.
         STEP_BURN_PYCAPS_SUBTITLES: {STEP_ASSEMBLE_VIDEO},
+        # Measures, and may correct, the file the burn finished. It records
+        # no artifact: the report is absent when the step is switched off.
+        STEP_CHECK_RENDER: {STEP_BURN_PYCAPS_SUBTITLES},
     }
 
 

@@ -207,9 +207,10 @@ flowchart LR
     dm --> av
     gv --> av
     av --> bp["burn_pycaps_subtitles"]
+    bp --> cr["check_render"]
 ```
 
-A profile that draws no scraped media reverses the first edge: `generate_script` runs first so the stock search can use terms from the narration, and the description and voiceover steps then wait for both. `step_dependencies` in `src/video/producer/orchestration.py` is the single declaration of this graph; [the video pipeline explanation](explanation/video-pipeline.md) gives the reasons. `burn_pycaps_subtitles` returns at once when the resolved engine isn't pycaps, and falls back to an FFmpeg burn when pycaps fails.
+A profile that draws no scraped media reverses the first edge: `generate_script` runs first so the stock search can use terms from the narration, and the description and voiceover steps then wait for both. `step_dependencies` in `src/video/producer/orchestration.py` is the single declaration of this graph; [the video pipeline explanation](explanation/video-pipeline.md) gives the reasons. `burn_pycaps_subtitles` returns at once when the resolved engine isn't pycaps, and falls back to an FFmpeg burn when pycaps fails. `check_render` measures the finished file and corrects its loudness and layout ([design 0049](design/0049-render-checks.md)).
 
 The whole render runs inside `pipeline_timeout_sec`; `src/utils/pipeline_deadline.py` passes the remaining budget down so a step's own timeout never outlasts the render's.
 

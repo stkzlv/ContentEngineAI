@@ -77,4 +77,15 @@ Remove the switch when: `render_checks.enabled` and `correct` stay as options, s
 - Which file the caption-overlap check reads. The pycaps engine separates overlapping segments in memory (REQ-VID-171) and writes no timings; the Whisper file on disk is the input before separation. The burn step likely has to write the segments as burned, for every engine.
 - Whether `words` reuses the caption step's transcription when the final mix differs from the voiceover only by the bed.
 
-<!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->
+## As built
+
+The first release builds the step, `loudness`, `black`, `freeze`, `faststart`, `length` and `fail_on` (REQ-VID-190 to 193, 196, and the length half of 195). `caption_overlap`, `words` and `frame_review` (REQ-VID-194, the word half of 195, 197) are still to build, under #954.
+
+- **The report** is `temp/render_report.json`, not a file beside the video: the other step records are in `temp/`, and the render record already keeps that name from there (design 0050).
+- **Loudness** is measured with `loudnorm`'s analysis rather than `ebur128`. Both are EBU R128 measurements; `loudnorm` also returns the values its second pass needs. The correction is that second pass, linear where the true-peak limit allows, so a render whose mix already sits at the peak limit still reaches the target. A plain gain can't: the mix's single pass ends at the peak limit and short of the target.
+- **Planned holds** come from `temp/visual_timeline.json`, which the assembler writes from its segment list and crossfade offsets, not from the beat plan: every render has a timeline and most have no plan. Stills, drawn cards among them, and step screens are holds. Chart beats aren't supported yet; when they are, a chart's held frame has to be recorded as a hold there. A black stretch is a hold for the freeze check, so a black stretch is reported once.
+- **Length** is judged against the spoken target (`target_length`, or the profile's override) widened by `length_tolerance_sec` each side, since the video runs past the voice by the outro.
+- **The burn marker** is moved onto a corrected file, or `--step burn_pycaps_subtitles` would burn the captions again.
+
+Measured on a stock render of a three-sentence commentary topic, 10.7 s long. The step took 2.1 s. The mix came out at -15.07 LUFS with a true peak of -1.47 dB. The correction brought it to -14.64 LUFS, inside the tolerance, with the peak unchanged, and the video stream was copied. The assembled file had its index last (the assembler sets no `movflags`), and the loudness pass wrote it first. The timeline gave eight stills as holds. Analysed again without holds, the file showed no freeze: still motion moves every still on this profile. The length check reported 10.7 s against an accepted 32-48 s, a true finding for a script that short. A later `--step burn_pycaps_subtitles` found the moved marker and skipped the burn.
+
