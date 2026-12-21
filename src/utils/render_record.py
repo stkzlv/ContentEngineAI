@@ -32,8 +32,8 @@ MANIFEST = "record.json"
 FINAL_VIDEO = "video_*.mp4"
 
 # Files in `temp/` worth more than the run: the script, the word and caption
-# timings, the assembly command, and what later steps write (beat plan, model
-# decisions, render report).
+# timings, the assembly command, and what later steps write (beat plan, fact
+# check, model decisions, render report).
 KEPT_TEMP_FILES: tuple[str, ...] = (
     "script.txt",
     "whisper_transcript.json",
@@ -41,6 +41,7 @@ KEPT_TEMP_FILES: tuple[str, ...] = (
     "pycaps_metadata.json",
     "*ffmpeg_command.log",
     "beat_plan.json",
+    "script_fact_check.json",
     "model_decisions.json",
     "render_report.json",
 )

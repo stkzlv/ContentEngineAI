@@ -78,6 +78,15 @@ class TestTheRenderKeepsItsFiles:
         names = sorted(p.name for p in (product / KEPT_DIR).iterdir())
         assert names == sorted([WORDS, COMMAND])
 
+    def test_the_fact_check_record_is_kept(self, tmp_path):
+        """REQ-CNT-205: the claims' grades stay with the render."""
+        product = tmp_path / PRODUCT
+        temp = product / "temp"
+        temp.mkdir(parents=True)
+        (temp / "script_fact_check.json").write_text('{"claims": []}')
+        keep_render_files(product, temp)
+        assert (product / KEPT_DIR / "script_fact_check.json").is_file()
+
     def test_a_re_render_replaces_the_kept_files(self, tmp_path):
         product = render(tmp_path)
         temp = product / "temp"

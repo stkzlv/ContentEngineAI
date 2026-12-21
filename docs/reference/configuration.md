@@ -1772,8 +1772,17 @@ instruments, chosen by the record's kind. A topic script gets one grounded
 query asking a search-backed model which of its falsifiable claims are wrong.
 A product script is ruled against its own scraped listing, ungrounded: a
 search resolves a product claim to a different item, a review or a successor
-model, while the listing is the page the viewer will buy from. Either way the
-named sentences are then rewritten by a second, ungrounded call.
+model, while the listing is the page the viewer will buy from. A topic with
+`sources` is graded against them instead, ungrounded and answered as JSON:
+each claim is marked `supported`, `overstated` or `unsupported` with the
+source it used, and an overstated claim gets the most cautious wording the
+source supports. A mark outside the three, or a supported or overstated mark
+that names no listed source, counts as `unsupported`; a claim that quotes no
+sentence of the script is dropped. Either way the flagged sentences are then
+rewritten by a second, ungrounded call. From the sources arm only an
+overstated claim is rewritten, to its cautious wording; an unsupported one is
+logged and recorded, since a written script's own reasoning is rarely in its
+sources.
 
 ```yaml
 llm_settings:
@@ -1785,13 +1794,16 @@ llm_settings:
     max_length_drift: 0.25
     timeout_seconds: 45
     supplied_script_action: report  # or stop
+    use_sources: true         # grade a topic with sources against them
+    sources_thinking_level: low  # Gemini 3 thinking level; null for 2.5
 ```
 
 A topic's supplied script (`script`, `script_file` or `--script-file`) is
 checked and never revised: the flagged claims are written to the fact-check
 record with the reason `report only: supplied script`, and the text is voiced
-as given. With `supplied_script_action: stop` a flagged claim ends the run
-before the voice call. A check that cannot run (switched off, no key, the
+as given. With `supplied_script_action: stop` an unsupported claim, or one the
+search rules wrong, ends the run before the voice call; an overstated claim is
+voiced, with the source's cautious wording in the log. A check that cannot run (switched off, no key, the
 search unavailable) flags nothing, so the script is voiced.
 
 The listing evidence is the record's title and description; price is excluded
@@ -1880,13 +1892,12 @@ Every topic run that generates a script writes
 distinguishable from one where it never ran. A run that resumes over an
 existing script neither checks nor records, which is also why it costs
 nothing. The file carries the flagged claims, the proposed fixes, the reason
-a revision was accepted or refused, and the model's raw answer.
+a revision was accepted or refused, and the model's raw answer; from the
+sources arm, also every graded claim with its mark and source.
 
-It is an intermediate file like the script and the gathered visuals, so a
-successful run without `--debug` deletes it along with the rest of `temp/`.
-Re-measuring the flag rate over real renders therefore means running them with
-`--debug`; a record that outlived the run would have to be written outside the
-product directory, which is cleaned after a successful publish anyway.
+A successful run without `--debug` copies it into the render record
+(`<product>/record/`) before deleting `temp/`, so the grades stay with the
+render.
 
 </details>
 

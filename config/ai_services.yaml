@@ -187,6 +187,12 @@ llm_settings:
     # never revised:
     # "report" voices it with the findings written, "stop" ends the run.
     supplied_script_action: report
+    # A topic with `sources` is graded against them (supported, overstated,
+    # unsupported) instead of searched; false gives it the grounded check.
+    use_sources: true
+    # Gemini 3 thinking level for that check (null for a 2.5 model): the
+    # default level took minutes on a short script.
+    sources_thinking_level: low
 
   # Topic scripts written from a sourced step list (design 0017). One
   # grounded call returns each step's action, exact UI path, expected

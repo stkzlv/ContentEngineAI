@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -112,13 +112,35 @@ def _is_not_a_fix(fix: str) -> bool:
     return not words or (len(words) <= 2 and set(words) <= _AFFIRMATIONS)
 
 
+# The sources checker's marks (REQ-CNT-205). The grounded and listing arms
+# list only claims they rule wrong, carried as `WRONG`.
+SUPPORTED, OVERSTATED, UNSUPPORTED = "supported", "overstated", "unsupported"
+GRADES = (SUPPORTED, OVERSTATED, UNSUPPORTED)
+WRONG = "wrong"
+
+
 @dataclass(frozen=True)
 class FactCheckClaim:
-    """One sentence the checker ruled wrong, with its correction."""
+    """One claim the checker ruled on, with its correction.
+
+    `grade` is `WRONG` from the grounded and listing arms, one of `GRADES`
+    from the sources arm, which also names the `source` it used.
+    """
 
     claim: str
     reason: str
     fix: str
+    grade: str = WRONG
+    source: str = ""
+
+
+def stops_a_supplied_script(grade: str) -> bool:
+    """Whether a claim of this grade stops a supplied script under `stop`.
+
+    An overstated claim is reported with its cautious wording and voiced; an
+    unsupported one, or one a search ruled wrong, stops (REQ-CNT-203).
+    """
+    return grade != OVERSTATED
 
 
 @dataclass(frozen=True)
@@ -133,6 +155,8 @@ class FactCheckResult:
 
     ran: bool
     flagged: list[FactCheckClaim] = field(default_factory=list)
+    # Every claim the sources arm graded, supported ones included.
+    graded: list[FactCheckClaim] = field(default_factory=list)
     raw: str | None = None
     error: str | None = None
 
@@ -238,7 +262,7 @@ def as_removal(claim: FactCheckClaim) -> FactCheckClaim:
     """
     if not (is_denial(claim.fix) and states_a_limit(claim.claim)):
         return claim
-    return FactCheckClaim(claim=claim.claim, reason=claim.reason, fix=DENIAL_REMOVAL)
+    return replace(claim, fix=DENIAL_REMOVAL)
 
 
 def removal_terms(claim: FactCheckClaim) -> set[str] | None:
@@ -688,45 +712,45 @@ def accept_revision(
     return candidate, "accepted"
 
 
-async def check_script(
-    script: str,
-    subject: str,
+async def _ask(
+    prompt: str,
     *,
     api_key: str,
     settings: ScriptFactCheckConfig,
-) -> FactCheckResult:
-    """Ask a grounded model which falsifiable claims in the script are wrong.
+    label: str,
+    grounded: bool = False,
+    json_answer: bool = False,
+    thinking_level: str | None = None,
+) -> str | None:
+    """One checker call: the answer text, or None on any failure.
 
     Builds its own client, the way the stock judge does, because `call_llm`
-    carries no tools. Never raises: every failure is `ran=False`, which the
-    caller reads as "ship the original".
+    carries no tools. Never raises. `grounded` adds Google Search; the 2.5
+    tier refuses it beside a JSON response type, so the two are exclusive.
     """
     import asyncio
-    from pathlib import Path
 
-    unavailable = FactCheckResult(ran=False)
     try:
         from google import genai
         from google.genai import errors as genai_errors
 
         client = genai.Client(api_key=api_key)
-        config = genai.types.GenerateContentConfig(
-            tools=[genai.types.Tool(google_search=genai.types.GoogleSearch())],
-            temperature=0.0,
-        )
+        options: dict[str, Any] = {"temperature": 0.0}
+        if grounded:
+            options["tools"] = [
+                genai.types.Tool(google_search=genai.types.GoogleSearch())
+            ]
+        elif json_answer:
+            options["response_mime_type"] = "application/json"
+        if thinking_level:
+            options["thinking_config"] = genai.types.ThinkingConfig(
+                thinking_level=genai.types.ThinkingLevel(thinking_level.upper())
+            )
+        config = genai.types.GenerateContentConfig(**options)
     except (ImportError, ValueError, OSError, RuntimeError) as e:
         # A SOCKS proxy without socksio raises from the constructor alone.
-        logger.warning("Fact check unavailable: %s", e)
-        return unavailable
-
-    template = Path(__file__).parent / "prompts" / "script_fact_check.md"
-    try:
-        prompt = template.read_text(encoding="utf-8").format(
-            SUBJECT=subject, SCRIPT=script
-        )
-    except (OSError, KeyError, IndexError) as e:
-        logger.warning("Fact check prompt unusable: %s", e)
-        return unavailable
+        logger.warning("%s unavailable: %s", label, e)
+        return None
 
     try:
         async with asyncio.timeout(settings.timeout_seconds):
@@ -740,8 +764,9 @@ async def check_script(
         RuntimeError,
         genai_errors.APIError,
     ) as e:
-        logger.warning("Fact check call failed: %s", e)
-        return unavailable
+        # A timeout's message is empty; its repr names it.
+        logger.warning("%s call failed: %r", label, e)
+        return None
     finally:
         aclose = getattr(client.aio, "aclose", None)
         if aclose is not None:
@@ -749,8 +774,45 @@ async def check_script(
                 await aclose()
             except (OSError, RuntimeError) as e:  # closing is best effort
                 logger.debug("Closing the fact-check client failed: %s", e)
+    # An empty answer is an answer: the parsers record it as one.
+    return answer.text or ""
 
-    return parse_check_answer(answer.text)
+
+def _prompt(name: str, label: str, **fields: str) -> str | None:
+    """A prompt template filled in, or None when it can't be read or filled."""
+    from pathlib import Path
+
+    template = Path(__file__).parent / "prompts" / name
+    try:
+        return template.read_text(encoding="utf-8").format(**fields)
+    except (OSError, KeyError, IndexError) as e:
+        logger.warning("%s prompt unusable: %s", label, e)
+        return None
+
+
+async def check_script(
+    script: str,
+    subject: str,
+    *,
+    api_key: str,
+    settings: ScriptFactCheckConfig,
+) -> FactCheckResult:
+    """Ask a grounded model which falsifiable claims in the script are wrong.
+
+    Never raises: every failure is `ran=False`, which the caller reads as
+    "ship the original".
+    """
+    prompt = _prompt(
+        "script_fact_check.md", "Fact check", SUBJECT=subject, SCRIPT=script
+    )
+    if prompt is None:
+        return FactCheckResult(ran=False)
+    answer = await _ask(
+        prompt, api_key=api_key, settings=settings, label="Fact check", grounded=True
+    )
+    if answer is None:
+        return FactCheckResult(ran=False)
+    return parse_check_answer(answer)
 
 
 def listing_evidence(product: Any) -> str:
@@ -786,57 +848,114 @@ async def check_product_script(
     contract and answer format as the grounded topic checker, so the parser,
     the reviser and the acceptance guard are shared unchanged.
     """
-    import asyncio
-    from pathlib import Path
-
-    unavailable = FactCheckResult(ran=False)
     evidence = listing_evidence(product)
     if not evidence:
         logger.debug("Product fact check skipped: no listing text on the record")
-        return unavailable
+        return FactCheckResult(ran=False)
+    label = "Product fact check"
+    prompt = _prompt("product_fact_check.md", label, LISTING=evidence, SCRIPT=script)
+    if prompt is None:
+        return FactCheckResult(ran=False)
+    answer = await _ask(prompt, api_key=api_key, settings=settings, label=label)
+    if answer is None:
+        return FactCheckResult(ran=False)
+    return parse_check_answer(answer)
 
-    try:
-        from google import genai
-        from google.genai import errors as genai_errors
 
-        client = genai.Client(api_key=api_key)
-        config = genai.types.GenerateContentConfig(temperature=0.0)
-    except (ImportError, ValueError, OSError, RuntimeError) as e:
-        logger.warning("Product fact check unavailable: %s", e)
-        return unavailable
-
-    template = Path(__file__).parent / "prompts" / "product_fact_check.md"
-    try:
-        prompt = template.read_text(encoding="utf-8").format(
-            LISTING=evidence, SCRIPT=script
+def sources_evidence(sources: list[dict[str, Any]]) -> str:
+    """A topic's sources as the sources checker reads them (REQ-CNT-205)."""
+    blocks = []
+    for source in sources:
+        values = "; ".join(str(v) for v in source.get("values", []))
+        blocks.append(
+            f"- NAME: {source.get('name', '')}\n"
+            f"  URL: {source.get('url', '')}\n"
+            f"  VALUES: {values or '(none listed)'}"
         )
-    except (OSError, KeyError, IndexError) as e:
-        logger.warning("Product fact check prompt unusable: %s", e)
-        return unavailable
+    return "\n".join(blocks)
 
+
+def parse_sources_answer(
+    text: str | None, script: str, names: list[str]
+) -> FactCheckResult:
+    """Read the sources checker's JSON, holding each mark to what code can see.
+
+    A mark outside the three is `unsupported`, and so is a `supported` or
+    `overstated` mark naming no listed source: the mark is only as good as
+    the source behind it. A claim that quotes no sentence of the script is
+    dropped, so an invented quote can't stop a run. A flagged claim with no
+    usable fix is carried as a removal.
+    """
+    if not text or not text.strip():
+        return FactCheckResult(ran=True, raw=text, error="empty answer")
+    body = text.strip().strip("`").removeprefix("json").strip()
     try:
-        async with asyncio.timeout(settings.timeout_seconds):
-            answer = await client.aio.models.generate_content(
-                model=settings.model, contents=prompt, config=config
-            )
-    except (
-        TimeoutError,
-        OSError,
-        ValueError,
-        RuntimeError,
-        genai_errors.APIError,
-    ) as e:
-        logger.warning("Product fact check call failed: %s", e)
-        return unavailable
-    finally:
-        aclose = getattr(client.aio, "aclose", None)
-        if aclose is not None:
-            try:
-                await aclose()
-            except (OSError, RuntimeError) as e:  # closing is best effort
-                logger.debug("Closing the fact-check client failed: %s", e)
+        loaded = json.loads(body)
+    except (ValueError, TypeError):
+        loaded = None
+    # A bare list is the claims: a 2.5 model answered that way, unasked.
+    entries = loaded.get("claims") if isinstance(loaded, dict) else loaded
+    if not isinstance(entries, list):
+        return FactCheckResult(ran=True, raw=text, error="unparsed")
 
-    return parse_check_answer(answer.text)
+    known = {name.strip().lower(): name for name in names}
+    split = sentences(script)
+    graded: list[FactCheckClaim] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        claim = str(entry.get("claim") or "").strip().strip('"')
+        if not claim or not any(_covers(claim, s) for s in split):
+            continue
+        grade = str(entry.get("grade") or "").strip().lower()
+        source = known.get(str(entry.get("source") or "").strip().lower(), "")
+        reason = str(entry.get("reason") or "").strip()
+        if grade not in GRADES:
+            grade, reason = UNSUPPORTED, f"unknown mark {grade!r}; {reason}"
+        elif grade != UNSUPPORTED and not source:
+            grade, reason = UNSUPPORTED, f"no listed source named; {reason}"
+        fix = str(entry.get("fix") or "").strip()
+        if grade != SUPPORTED and _is_not_a_fix(fix):
+            fix = DENIAL_REMOVAL
+        graded.append(FactCheckClaim(claim, reason, fix, grade=grade, source=source))
+    flagged = _dedupe_claims([c for c in graded if c.grade != SUPPORTED])
+    return FactCheckResult(ran=True, flagged=flagged, graded=graded, raw=text)
+
+
+async def check_sources(
+    script: str,
+    sources: list[dict[str, Any]],
+    *,
+    api_key: str,
+    settings: ScriptFactCheckConfig,
+) -> FactCheckResult:
+    """Grade each claim against the topic's sources, ungrounded (REQ-CNT-205).
+
+    The sources are the evidence, as the listing is for a product, so no
+    search runs and the answer can be asked for as JSON.
+    """
+    label = "Sources fact check"
+    prompt = _prompt(
+        "script_sources_check.md",
+        label,
+        SOURCES=sources_evidence(sources),
+        SCRIPT=script,
+    )
+    if prompt is None:
+        return FactCheckResult(ran=False)
+    answer = await _ask(
+        prompt,
+        api_key=api_key,
+        settings=settings,
+        label=label,
+        json_answer=True,
+        thinking_level=settings.sources_thinking_level,
+    )
+    if answer is None:
+        return FactCheckResult(ran=False)
+    return parse_sources_answer(
+        answer, script, [str(s.get("name", "")) for s in sources]
+    )
 
 
 async def revise_script(
@@ -892,6 +1011,15 @@ async def revise_script(
     )
 
 
+def _entry(claim: FactCheckClaim) -> dict[str, str]:
+    """A claim as the record stores it."""
+    entry = {"claim": claim.claim, "reason": claim.reason, "fix": claim.fix}
+    entry["grade"] = claim.grade
+    if claim.source:
+        entry["source"] = claim.source
+    return entry
+
+
 async def fact_check_and_revise(
     script: str,
     subject: str,
@@ -919,11 +1047,15 @@ async def fact_check_and_revise(
     """
     cfg = settings.script_fact_check
     is_topic = bool(getattr(product, "topic", None))
+    # Only a real list: a test double's attribute is a truthy mock.
+    found = getattr(product, "sources", None) if is_topic else None
+    sources: list[dict[str, Any]] = found if isinstance(found, list) else []
+    by_sources = bool(sources) and cfg.use_sources
     record: dict[str, Any] = {
         "ran": False,
         "model": cfg.model,
         "subject": subject,
-        "arm": "topic" if is_topic else "product",
+        "arm": "sources" if by_sources else "topic" if is_topic else "product",
         "flagged": [],
         "revision": {"attempted": False, "accepted": False, "reason": "not reached"},
     }
@@ -941,7 +1073,9 @@ async def fact_check_and_revise(
         return FactCheckOutcome(script=script, record=record)
 
     try:
-        if is_topic:
+        if by_sources:
+            result = await check_sources(script, sources, api_key=api_key, settings=cfg)
+        elif is_topic:
             result = await check_script(script, subject, api_key=api_key, settings=cfg)
         else:
             result = await check_product_script(
@@ -955,9 +1089,9 @@ async def fact_check_and_revise(
     record["ran"] = result.ran
     record["raw_answer"] = result.raw
     record["error"] = result.error
-    record["flagged"] = [
-        {"claim": c.claim, "reason": c.reason, "fix": c.fix} for c in result.flagged
-    ]
+    record["flagged"] = [_entry(c) for c in result.flagged]
+    if by_sources:
+        record["claims"] = [_entry(c) for c in result.graded]
     if not result.ran or not result.flagged:
         record["revision"]["reason"] = (
             "nothing flagged" if result.ran else "checker unavailable"
@@ -967,9 +1101,27 @@ async def fact_check_and_revise(
         record["revision"]["reason"] = "report only: supplied script"
         return FactCheckOutcome(script=script, record=record)
 
+    to_revise = result.flagged
+    if by_sources:
+        # A written script argues past its sources: removing every unsupported
+        # claim cut a verification script's reasoning and left a sentence
+        # promising a fix with nothing after it. Only an overstated claim's
+        # cautious wording applies.
+        unsupported = sum(c.grade != OVERSTATED for c in to_revise)
+        to_revise = [c for c in to_revise if c.grade == OVERSTATED]
+        if unsupported:
+            record["revision"]["unsupported_reported"] = unsupported
+            logger.warning(
+                "Fact check: %d claim(s) no source supports, reported only",
+                unsupported,
+            )
+        if not to_revise:
+            record["revision"]["reason"] = "nothing overstated"
+            return FactCheckOutcome(script=script, record=record)
+
     # A denial is carried out as a removal, by the code path removals take.
-    flagged = [as_removal(c) for c in result.flagged[: cfg.max_flags_to_revise]]
-    denials = sum(c.fix != f.fix for c, f in zip(result.flagged, flagged, strict=False))
+    flagged = [as_removal(c) for c in to_revise[: cfg.max_flags_to_revise]]
+    denials = sum(c.fix != f.fix for c, f in zip(to_revise, flagged, strict=False))
     if denials:
         record["revision"]["denials_removed"] = denials
     record["revision"]["attempted"] = True

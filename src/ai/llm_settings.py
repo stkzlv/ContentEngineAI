@@ -675,6 +675,13 @@ class ScriptFactCheckConfig(BaseModel):
     # A supplied script is checked and never revised (REQ-CNT-203): "report"
     # writes the findings and voices it, "stop" ends the run on a flagged claim.
     supplied_script_action: Literal["report", "stop"] = "report"
+    # A topic with `sources` is graded against them, ungrounded, rather than
+    # searched (REQ-CNT-205); off, it takes the grounded check like any topic.
+    use_sources: bool = True
+    # The sources arm's thinking level, a Gemini 3 setting (null for a 2.5
+    # model). Measured on a four-claim script: 25k thinking tokens and 169 s,
+    # past the timeout, by default; "low" took 3-15 s with the same marks.
+    sources_thinking_level: Literal["low", "high"] | None = "low"
 
 
 class StepListConfig(BaseModel):

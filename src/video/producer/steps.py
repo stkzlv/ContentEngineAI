@@ -19,7 +19,11 @@ import aiohttp
 
 from src.ai.description_generator import generate_description as generate_ai_description
 from src.ai.llm_settings import TargetLength
-from src.ai.script_fact_check import fact_check_and_revise
+from src.ai.script_fact_check import (
+    OVERSTATED,
+    fact_check_and_revise,
+    stops_a_supplied_script,
+)
 from src.ai.script_generator import (
     generate_hook_headline,
     generate_visual_search_phrases,
@@ -1393,17 +1397,25 @@ async def _use_supplied_script(ctx: PipelineContext, pillar: str | None) -> None
 
     flagged = await _ensure_fact_checked(ctx, pillar, revise=False)
     action = ctx.config.llm_settings.script_fact_check.supplied_script_action
-    if flagged:
-        record = ctx.run_paths["script_fact_check"].name
-        if action == "stop":
-            raise PipelineError(
-                f"The fact check flagged {flagged} claim(s) in the supplied "
-                f"script; see {record}"
+    record = ctx.run_paths["script_fact_check"].name
+    for claim in flagged:
+        if claim.get("grade") == OVERSTATED:
+            logger.warning(
+                "Overstated in the supplied script: %r; the source supports: %r",
+                claim.get("claim"),
+                claim.get("fix"),
             )
+    stopping = [c for c in flagged if stops_a_supplied_script(c.get("grade", ""))]
+    if stopping and action == "stop":
+        raise PipelineError(
+            f"The fact check found {len(stopping)} unsupported claim(s) in the "
+            f"supplied script; see {record}"
+        )
+    if flagged:
         logger.warning(
             "The fact check flagged %s claim(s) in the supplied script, "
             "voiced as given; see %s",
-            flagged,
+            len(flagged),
             record,
         )
     # Written only once the check let it through: a script.txt left by a
@@ -1416,10 +1428,10 @@ async def _use_supplied_script(ctx: PipelineContext, pillar: str | None) -> None
 
 async def _ensure_fact_checked(
     ctx: PipelineContext, pillar: str | None, *, revise: bool = True
-) -> int:
+) -> list[dict[str, Any]]:
     """Check the script's falsifiable claims and repair what is wrong.
 
-    Returns the number of flagged claims (0 when the check did not run).
+    Returns the flagged claims as recorded (none when the check did not run).
 
     Runs after the script is on disk, so a crash mid-revision leaves the
     original rather than nothing, and inside the generation branch, so a
@@ -1434,12 +1446,12 @@ async def _ensure_fact_checked(
     """
     cfg = ctx.config.llm_settings.script_fact_check
     if not cfg.enabled or not ctx.script:
-        return 0
+        return []
 
     is_topic = bool(getattr(ctx.product, "topic", None))
     if not is_topic and not cfg.products:
         logger.debug("Fact check skipped: product render, product arm disabled")
-        return 0
+        return []
 
     script_cfg = ctx.config.llm_settings.script_templates
     subject = (
@@ -1478,7 +1490,7 @@ async def _ensure_fact_checked(
         )
     except (OSError, TypeError, ValueError) as e:
         logger.warning("Could not write the fact-check record: %s", e)
-    return len(outcome.record.get("flagged", []))
+    return list(outcome.record.get("flagged", []))
 
 
 def script_digest(script: str | None) -> str:
