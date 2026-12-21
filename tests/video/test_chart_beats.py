@@ -467,3 +467,95 @@ def test_a_topic_with_an_unreadable_chart_is_refused_at_load(tmp_path: Path) -> 
     _csv(tmp_path)
     [spec] = load_topics_file(topics)
     assert spec.beats[0]["chart"]["data"] == str(tmp_path / "counts.csv")
+
+
+class TestReviewEdges:
+    @pytest.mark.req("REQ-VID-185")
+    def test_a_header_only_file_says_it_has_no_rows(self, tmp_path: Path) -> None:
+        (tmp_path / "counts.csv").write_text("year,kilos\n", encoding="utf-8")
+        with pytest.raises(ChartError, match="has no rows"):
+            load_chart(_spec(tmp_path))
+
+    @pytest.mark.req("REQ-VID-185")
+    def test_the_row_cap_is_the_configured_one(self, tmp_path: Path) -> None:
+        from src.video.producer.context import PipelineError
+
+        rows = [(str(2000 + i), str(i)) for i in range(15)]
+        _csv(tmp_path, rows)
+        raw = [
+            {
+                "at": "Harvests stayed high",
+                "chart": {"data": "counts.csv", "x": "year", "y": "kilos"},
+            }
+        ]
+        beats = parse_beats(raw, tmp_path)
+        # The topic loader has no config: it checks everything but the cap.
+        check_beats(beats, SCRIPT, None)
+        ctx = _ctx(tmp_path, [b.to_dict() for b in beats])
+        with pytest.raises(PipelineError, match="holds 12"):
+            _gather(ctx)
+        ctx = _ctx(tmp_path / "wide", [b.to_dict() for b in beats])
+        ctx.config.charts.max_points = 20
+        _gather(ctx)
+
+    @pytest.mark.req("REQ-VID-184")
+    def test_an_edited_file_is_drawn_again_on_a_rerun(self, tmp_path: Path) -> None:
+        ctx = _ctx(tmp_path, _plan(tmp_path))
+        _gather(ctx)
+        plan_file = ctx.run_paths["beat_plan_file"]
+        first = json.loads(plan_file.read_text())["beats"][1]["data_sha256"]
+        _csv(tmp_path, [*ROWS[:-1], ("2024", "95")])
+        _gather(ctx)
+        again = json.loads(plan_file.read_text())["beats"][1]["data_sha256"]
+        assert again != first
+
+    @pytest.mark.req("REQ-VID-186")
+    def test_ffmpeg_s_reason_reaches_the_error(self, tmp_path: Path) -> None:
+        from src.video.chart_beats import render_chart
+
+        _csv(tmp_path)
+        spec = _spec(tmp_path)
+        fake = tmp_path / "ffmpeg"
+        fake.write_text("#!/bin/sh\necho 'Unknown encoder libx264' >&2\nexit 1\n")
+        fake.chmod(0o755)
+        with pytest.raises(ChartError, match="Unknown encoder"):
+            render_chart(
+                load_chart(spec),
+                spec,
+                (216, 384),
+                2.0,
+                reveal_times(10, {}, 2.0, 0.5),
+                0.5,
+                tmp_path / "chart.mp4",
+                str(fake),
+            )
+
+
+@pytest.mark.req("REQ-VID-189")
+def test_the_render_takes_its_cover_and_holds_from_a_chart(tmp_path: Path) -> None:
+    import inspect
+
+    from src.video.producer import orchestration, steps
+
+    ctx = _ctx(tmp_path, _plan(tmp_path, cover=True))
+    plan_file = ctx.run_paths["beat_plan_file"]
+    plan_file.write_text(
+        json.dumps(
+            {
+                "beats": [
+                    {"card": "a", "start": 0.0, "length": 2.0},
+                    {"chart": {"cover": True}, "start": 2.0, "length": 3.0},
+                ]
+            }
+        )
+    )
+    ctx.run_paths["final_video_output"] = tmp_path / "video.mp4"
+    assert steps.chart_cover_at(ctx) == pytest.approx(4.9)
+    assert (2.0, 5.0) in [(h.start, h.end) for h in steps._planned_holds(ctx)]
+    # A topic whose plan was dropped ignores the plan left in temp/.
+    ctx.product.beats = None
+    assert steps.chart_cover_at(ctx) is None
+    assert steps._planned_holds(ctx) == []
+    # The cover call reads it, which no test renders far enough to reach.
+    source = inspect.getsource(orchestration.create_video_for_product)
+    assert "chart_cover_at(ctx)" in source

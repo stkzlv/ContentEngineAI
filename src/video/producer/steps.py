@@ -442,6 +442,35 @@ def _checked_beats(
         raise PipelineError(f"Beat plan refused: {exc}") from exc
 
 
+def _charts_unchanged(
+    ctx: PipelineContext, beats: list[Beat], stored: dict[str, Any]
+) -> bool:
+    """Whether each chart's file still has the content its still was drawn from.
+
+    The plan names the file, not its rows, so an edited CSV leaves the plan
+    equal; without this, a rerun kept the old drawing and assembly refused it.
+    """
+    rows = stored.get("beats", [])
+    for beat, row in zip(beats, rows, strict=False):
+        if beat.chart is None:
+            continue
+        digest = load_chart(beat.chart, ctx.config.charts.max_points).digest
+        if row.get("data_sha256") != digest:
+            return False
+    return True
+
+
+def chart_cover_at(ctx: PipelineContext) -> float | None:
+    """The cover time a chart beat sets for this render, if any (REQ-VID-189).
+
+    Only for a topic with beats: a `temp/` kept from an earlier render of
+    the same topic can still hold a plan this one no longer has.
+    """
+    if not _product_beats(ctx.product):
+        return None
+    return chart_cover_time(ctx.run_paths["beat_plan_file"])
+
+
 def _check_chart_numbers(
     ctx: PipelineContext, beats: list[Beat], starts: list[int], script: str
 ) -> None:
@@ -497,6 +526,7 @@ async def _gather_beat_visuals(ctx: PipelineContext, beats: list[Beat]) -> None:
         and stored.get("plan") == plan
         and ctx.run_paths["gathered_visuals_file"].exists()
         and all(Path(b.get("media", "")).is_file() for b in stored.get("beats", []))
+        and _charts_unchanged(ctx, beats, stored)
     ):
         ctx.visuals = [Path(b["media"]) for b in stored["beats"]]
         logger.info("Loaded the beat plan's %d visuals from the last run", len(beats))
@@ -4111,18 +4141,21 @@ def _length_target_seconds(ctx: PipelineContext) -> tuple[int, int]:
 
 
 def _planned_holds(ctx: PipelineContext) -> list[Stretch]:
+    """Stills and step screens from the timeline, and chart beats from the plan."""
+    holds: list[Stretch] = []
     path = ctx.run_paths["intermediate_base"] / VISUAL_TIMELINE
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        holds = holds_from_timeline(json.loads(path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         logger.warning("No visual timeline at %s; no planned holds", path.name)
-        return []
     except (OSError, ValueError) as e:
         logger.warning("Unreadable visual timeline %s: %s", path.name, e)
-        return []
-    holds = holds_from_timeline(record)
     plan_file = ctx.run_paths.get("beat_plan_file")
-    if plan_file is not None and Path(plan_file).exists():
+    if (
+        plan_file is not None
+        and Path(plan_file).exists()
+        and _product_beats(ctx.product)
+    ):
         holds += [Stretch(a, b) for a, b in chart_holds(Path(plan_file))]
     return holds
 

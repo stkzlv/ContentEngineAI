@@ -133,7 +133,7 @@ def _find(words: list[str], key: list[str], start: int) -> int | None:
 
 
 def check_beats(
-    beats: list[Beat], script: str, max_points: int = DEFAULT_MAX_POINTS
+    beats: list[Beat], script: str, max_points: int | None = DEFAULT_MAX_POINTS
 ) -> list[int]:
     """Where each beat starts, as an index into the script's words.
 

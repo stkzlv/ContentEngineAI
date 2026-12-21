@@ -157,21 +157,28 @@ def _number(text: str) -> Decimal | None:
     return value if value.is_finite() else None
 
 
-def load_chart(spec: ChartSpec, max_points: int = DEFAULT_MAX_POINTS) -> ChartData:
-    """The chart's rows from its file, refused with the reason (REQ-VID-185)."""
+def load_chart(
+    spec: ChartSpec, max_points: int | None = DEFAULT_MAX_POINTS
+) -> ChartData:
+    """The chart's rows from its file, refused with the reason (REQ-VID-185).
+
+    `max_points` None skips the row cap: the topic loader has no config, and
+    the visuals step checks the cap from `charts.max_points` before voicing.
+    """
     path = Path(spec.data)
     try:
         raw = path.read_bytes()
     except OSError as exc:
         raise ChartError(f"data file not readable: {spec.data} ({exc})") from None
-    rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
-    header = list(rows[0].keys()) if rows else []
+    reader = csv.DictReader(raw.decode("utf-8-sig").splitlines())
+    header = list(reader.fieldnames or [])
+    rows = list(reader)
     for column in (spec.x, spec.y):
         if column not in header:
             raise ChartError(f"column {column!r} is not in {path.name}")
     if not rows:
         raise ChartError(f"{path.name} has no rows")
-    if len(rows) > max_points:
+    if max_points is not None and len(rows) > max_points:
         raise ChartError(
             f"{path.name} has {len(rows)} rows; a chart holds {max_points}"
         )
@@ -605,9 +612,11 @@ def render_chart(
         proc.stdin.close()
         proc.wait(timeout=timeout_sec)
     except (BrokenPipeError, subprocess.TimeoutExpired) as exc:
+        # FFmpeg exited or stalled: its own reason is in stderr.
         proc.kill()
         proc.wait()
-        raise ChartError(f"chart clip not written: {exc}") from None
+        err = proc.stderr.read().decode(errors="replace").strip()
+        raise ChartError(f"chart clip not written: {exc}: {err[-300:]}") from None
     err = proc.stderr.read().decode(errors="replace")
     proc.stderr.close()
     if proc.returncode != 0 or not path.is_file():
