@@ -21,7 +21,7 @@ Script:
   harvest fell by half", "empty crates at a market stall", not "harvest half".
 - `card` is a line of at most six words, for a point no footage shows well: a
   number, a contrast, a question. Use a card for at most one beat in three.
-- A beat that shows a number or a name starts on the words that say it: its
+- A card that shows a number or a name starts on the words that say it: its
   `at` holds that number or name, so the viewer never reads it before they
   hear it.
 - A card shows only what the script says, numbers written as the script writes

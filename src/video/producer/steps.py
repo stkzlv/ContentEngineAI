@@ -158,6 +158,7 @@ from src.video.visual_plan import (
     DECISIONS_FILE,
     VisualPlanError,
     check_model_plan,
+    read_decisions,
     stored_plan,
     visual_plan_prompt,
     write_decision,
@@ -452,6 +453,24 @@ def _render_beats(ctx: Any) -> list[Beat]:
         return beats
     script = _beat_script(ctx)
     return stored_plan(_decisions_file(ctx), script_digest(script)) or []
+
+
+def _refuse_an_outdated_model_plan(ctx: Any) -> None:
+    """Stop assembly over visuals a model planned for an earlier script.
+
+    A resume skips the visuals step, so an edited script finds the old plan's
+    clips gathered and no plan for the new script; assembled through the
+    strategy path, they would be shuffled and the cards dropped.
+    """
+    if not _visual_plan_on(ctx) or _render_beats(ctx):
+        return
+    decision = read_decisions(_decisions_file(ctx)).get(DECISION)
+    plan_file = Path(ctx.run_paths["beat_plan_file"])
+    if isinstance(decision, dict) and decision.get("plan") and plan_file.exists():
+        raise PipelineError(
+            "The script changed since the model wrote the beat plan: "
+            "run gather_visuals again"
+        )
 
 
 async def _model_beat_plan(ctx: PipelineContext) -> list[Beat]:
@@ -3477,6 +3496,7 @@ async def step_assemble_video(ctx: PipelineContext):
                 raise FileNotFoundError(f"Missing required file: {path.name}.")
             ctx.voiceover_duration = float(path.read_text())
 
+        _refuse_an_outdated_model_plan(ctx)
         beats = _render_beats(ctx)
         if beats:
             # In plan order, from the plan's own record: the gathered-visuals

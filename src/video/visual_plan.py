@@ -13,6 +13,7 @@ Each attempt, the plan and any fallback go into the render's decision record
 
 from __future__ import annotations
 
+import bisect
 import json
 import logging
 import re
@@ -21,8 +22,9 @@ from typing import Any
 
 from src.utils.outputs_paths import get_project_root
 from src.video.beat_plan import Beat, BeatPlanError, check_beats, parse_beats
+from src.video.chart_beats import word_spans
 from src.video.delivery_plan import check_words
-from src.video.topic_sources import numbers_in
+from src.video.topic_sources import number_spans, numbers_in
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +36,12 @@ DECISIONS_FILE = "model_decisions.json"
 MODEL_SOURCES = ("stock", "card")
 _PROMPT = get_project_root() / "src" / "ai" / "prompts" / "visual_plan.md"
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
-_NAME = re.compile(r"^[A-Z][\w'-]*")
+# Words that open a sentence capitalised without being names.
+_FUNCTION_WORDS = frozenset(
+    "a an and as at but by for from how i if in into is it its my no not of "
+    "on or our so that the their then there these they this those to up we "
+    "what when where which who why with you your".split()
+)
 
 
 class VisualPlanError(ValueError):
@@ -74,33 +81,74 @@ def _parse_answer(text: str) -> list[dict[str, Any]]:
     return data
 
 
-def _shown_terms(beat: Beat) -> list[tuple[str, list[str]]]:
-    """What the beat puts on screen that the script must say first.
+def _bare(token: str) -> str:
+    """A card token without punctuation, and a hyphenated one's first part."""
+    return token.strip(".,;:!?\"'()").split("-")[0]
 
-    Numbers, and names: a capitalised word that isn't the first word of the
-    text. Each comes with the script words it is matched by.
+
+def _shown_terms(beat: Beat, script: str) -> list[tuple[str, list[str]]]:
+    """The names a card puts on screen, which the script must say first.
+
+    Numbers are checked by value apart. A name is judged from the script, not the card's
+    capitals, since a card may be in title case: a card word the script
+    writes capitalised and never in lower case ("Nestle", "Kenya"), other
+    than a function word that opens a sentence ("The") and a lone "I".
     """
     terms: list[tuple[str, list[str]]] = []
-    for number in numbers_in(beat.value):
-        terms.append((number.text, check_words(number.text)))
-    for token in beat.value.split()[1:]:
-        if _NAME.match(token) and not numbers_in(token):
-            words = check_words(token)
+    spoken = re.findall(r"[\w']+", script)
+    capital = {w.lower() for w in spoken if w[:1].isupper()}
+    lower = {w.lower() for w in spoken if w[:1].islower()}
+    for token in beat.value.split():
+        word = _bare(token).lower()
+        if (
+            word in capital
+            and word not in lower
+            and word not in _FUNCTION_WORDS
+            and not numbers_in(word)
+        ):
+            words = check_words(word)
             if words:
-                terms.append((token.strip(".,;:!?\"'()"), words))
+                terms.append((_bare(token), words))
     return terms
 
 
+def _number_positions(script: str) -> dict[Any, int]:
+    """Each number's value -> the index of the first script word saying it.
+
+    By value, so a card's "12%" is said by the script's "twelve percent".
+    """
+    spans = word_spans(script)
+    starts = [a for a, _b in spans]
+    found: dict[Any, int] = {}
+    for s, _e, number in number_spans(script):
+        found.setdefault(number.value, bisect.bisect_right(starts, s) - 1)
+    return found
+
+
 def _check_shown_terms(beats: list[Beat], starts: list[int], script: str) -> None:
-    """A beat that shows a number or a name starts no earlier than its words.
+    """A card that shows a number or a name starts no earlier than its words.
 
     The words may be in the beat's own `at` ("to 1,200 kilos" for a card of
     "1,200 kilos"): the beat comes in on that phrase, as the number is said.
+    A stock phrase is a search, never drawn, so it is not held to this.
     """
     words = check_words(script)
+    said = _number_positions(script)
     for k, (beat, start) in enumerate(zip(beats, starts, strict=True)):
+        if beat.kind != "card":
+            continue
         last = start + len(check_words(beat.at)) - 1
-        for text, key in _shown_terms(beat):
+        for number in numbers_in(beat.value):
+            if number.value not in said:
+                raise VisualPlanError(
+                    f"beat {k + 1} shows {number.text!r}, which the script never says"
+                )
+            if said[number.value] > last:
+                raise VisualPlanError(
+                    f"beat {k + 1} shows {number.text!r} before the script says it: "
+                    f"start that beat on the words that say {number.text!r}"
+                )
+        for text, key in _shown_terms(beat, script):
             first = next(
                 (
                     i

@@ -106,11 +106,50 @@ class TestTheChecks:
     def test_a_name_shown_before_it_is_said_is_refused(self) -> None:
         early = {
             "beats": [
-                {"at": "Three weeks ago the", "stock": "dry fields near Valencia"},
+                {"at": "Three weeks ago the", "card": "Valencia heat"},
             ]
         }
         with pytest.raises(VisualPlanError, match="shows 'Valencia' before"):
             check_model_plan(json.dumps(early), SCRIPT)
+
+    @pytest.mark.req("REQ-VID-181")
+    @pytest.mark.parametrize(
+        "card",
+        [
+            "The Harvest Came Back",  # title case: 'The' and 'Harvest' aren't names
+            "Garden Was Dry",  # the script writes 'garden' in lower case
+            "What I Saw",
+        ],
+    )
+    def test_a_title_case_card_is_not_read_as_names(self, card: str) -> None:
+        plan = {"beats": [{"at": "Three weeks ago the", "card": card}]}
+        assert check_model_plan(json.dumps(plan), SCRIPT)
+
+    @pytest.mark.req("REQ-VID-181")
+    def test_a_name_that_opens_a_card_is_checked(self) -> None:
+        plan = {"beats": [{"at": "Three weeks ago the", "card": "Valencia, again"}]}
+        with pytest.raises(VisualPlanError, match="shows 'Valencia' before"):
+            check_model_plan(json.dumps(plan), SCRIPT)
+
+    @pytest.mark.req("REQ-VID-181")
+    def test_a_stock_phrase_is_a_search_not_shown(self) -> None:
+        plan = {
+            "beats": [
+                {"at": "Three weeks ago the", "stock": "two farmers near Valencia"}
+            ]
+        }
+        assert check_model_plan(json.dumps(plan), SCRIPT)
+
+    @pytest.mark.req("REQ-VID-181")
+    def test_a_number_is_matched_by_value(self) -> None:
+        script = SCRIPT.replace("fell by half,", "fell by half, down twelve percent,")
+        plan = {
+            "beats": [
+                {"at": "Three weeks ago the", "stock": "soil"},
+                {"at": "down twelve percent", "card": "-12%"},
+            ]
+        }
+        assert check_model_plan(json.dumps(plan), script)[1].value == "-12%"
 
     @pytest.mark.req("REQ-VID-181")
     def test_a_number_the_script_never_says_is_refused(self) -> None:
@@ -271,6 +310,41 @@ class TestTheStep:
             "stock",
             "stock",
         ]
+
+
+@pytest.mark.req("REQ-VID-180")
+def test_assembly_refuses_a_plan_written_for_an_earlier_script(tmp_path: Path) -> None:
+    from src.video.producer import steps
+    from src.video.producer.context import PipelineError
+
+    ctx = _ctx(tmp_path)
+    ctx.run_paths["beat_plan_file"] = tmp_path / "temp" / "beat_plan.json"
+    _plan(ctx, [json.dumps(GOOD)])
+    ctx.run_paths["beat_plan_file"].write_text("{}")
+    steps._refuse_an_outdated_model_plan(ctx)
+    # A resume over an edited script skips the visuals step.
+    ctx.script = SCRIPT.replace("by half", "by a third")
+    with pytest.raises(PipelineError, match="run gather_visuals again"):
+        steps._refuse_an_outdated_model_plan(ctx)
+
+
+@pytest.mark.req("REQ-VID-180")
+def test_every_plan_reader_takes_the_render_s_plan() -> None:
+    """A reader left on the topic's own beats would miss a model's plan."""
+    import inspect
+
+    from src.video.producer import steps
+
+    for reader in (
+        steps.step_gather_visuals,
+        steps.beat_plan_is_stale,
+        steps.step_assemble_video,
+        steps.chart_cover_at,
+        steps._planned_holds,
+    ):
+        source = inspect.getsource(reader)
+        assert "_render_beats(ctx)" in source, reader.__name__
+        assert "_product_beats(" not in source, reader.__name__
 
 
 class _NoMeasure:

@@ -1725,6 +1725,11 @@ library answers a long query with one page of loosely relevant results skewed
 toward whichever phrase dominates. Some phrases go unrepresented entirely, so
 the render is short of the shots the script asked for.
 
+Set `enabled: false` to search the topic title and the profile's own keywords
+instead. Deriving the phrases never blocks a render either way: no API key, a
+provider failure, or an unusable answer leaves the existing search terms in
+place. A profile that shows product photography ignores this section.
+
 A topic with no `beats` can have its whole plan written instead, beat by beat,
 under `llm_settings.visual_plan` (design 0046):
 
@@ -1737,15 +1742,10 @@ llm_settings:
 ```
 
 The plan is one beat per sentence or clause, each a stock search phrase or a
-drawn card, checked like a supplied plan; a beat showing a number or a name
+drawn card, checked like a supplied plan; a card showing a number or a name
 must start on the words that say it. After the last refused attempt the render
-uses the search phrases below. Every attempt, the plan and any fallback are in
+uses the search phrases above. Every attempt, the plan and any fallback are in
 `temp/model_decisions.json`.
-
-Set `enabled: false` to search the topic title and the profile's own keywords
-instead. Deriving the phrases never blocks a render either way: no API key, a
-provider failure, or an unusable answer leaves the existing search terms in
-place. A profile that shows product photography ignores this section.
 
 #### Judging the candidates
 
