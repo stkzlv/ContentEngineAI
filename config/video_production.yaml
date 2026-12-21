@@ -1472,6 +1472,13 @@ memory_guard:
 topic_sources:
   unsourced_numbers: report
 
+# Chart beats (design 0047): a beat drawn from a CSV file. A file with more
+# rows than max_points is refused before voicing; reveal_sec is how long one
+# value takes to come in, and a value the script names is in before its word.
+charts:
+  max_points: 12
+  reveal_sec: 0.5
+
 # Checks on the finished render (design 0049): loudness against the mix
 # target, black and frozen stretches, the index-first layout and the length,
 # written to temp/render_report.json. `correct` fixes a loudness miss with

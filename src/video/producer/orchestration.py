@@ -64,6 +64,7 @@ from src.video.producer.state import (
     resolved_step_order,
 )
 from src.video.producer.steps import (
+    chart_cover_at,
     refresh_stale_hook_headline,
     step_assemble_video,
     step_burn_pycaps_subtitles,
@@ -760,9 +761,11 @@ async def create_video_for_product(
             )
             if finishes_video and final_video:
                 hook = ctx.config.video_settings.hook_overlay
+                # A chart beat marked as the cover wins (REQ-VID-189).
+                chart_at = chart_cover_at(ctx)
                 await write_cover(
                     Path(final_video),
-                    cover_time_sec(hook.duration_sec),
+                    cover_time_sec(hook.duration_sec) if chart_at is None else chart_at,
                     ctx.config.ffmpeg_settings.executable_path or "ffmpeg",
                 )
 

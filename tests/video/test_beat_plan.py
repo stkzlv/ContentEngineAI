@@ -83,7 +83,7 @@ class TestParse:
             ({"at": "So what", "stock": "a", "card": "b"}, "got stock, card"),
             ({"stock": "a"}, "'at' must be words"),
             ({"at": "So what", "stock": "a", "clip": "x"}, "unknown key"),
-            ({"at": "So what", "chart": "a"}, "not supported yet"),
+            ({"at": "So what", "chart": "a"}, "must be a mapping"),
             ({"at": "So what", "card": "  "}, "non-empty"),
         ],
     )
@@ -325,6 +325,9 @@ def _ctx(tmp_path: Path, beats: list[dict[str, str]]) -> SimpleNamespace:
             get_profile_merged_settings=lambda *_a: SimpleNamespace(
                 video_settings=video_settings
             ),
+            charts=SimpleNamespace(max_points=12, reveal_sec=0.5),
+            topic_sources=SimpleNamespace(unsourced_numbers="report"),
+            ffmpeg_settings=SimpleNamespace(executable_path=None),
         ),
         profile_name="slideshow_stock",
         cli_overrides={},

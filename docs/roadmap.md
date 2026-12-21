@@ -96,7 +96,7 @@ A content kind draws its bed from a local library with moods, least recently use
 
 ### H.14 Beat plans
 
-A topic says what is on screen for each part of its script: beats tied to the script's own words, timed from the word timings. #949, [design 0046](design/0046-authored-topics.md). Shipped: `beats` on a topic entry with `stock`, `file` and `card` sources; `chart` waits for H.17.
+A topic says what is on screen for each part of its script: beats tied to the script's own words, timed from the word timings. #949, [design 0046](design/0046-authored-topics.md). Shipped: `beats` on a topic entry with `stock`, `file` and `card` sources; `chart` shipped with H.17.
 
 **Done when:** a topic with five beats renders with each beat starting within one word of its `at`, and a plan naming words the script lacks is refused.
 
@@ -114,7 +114,7 @@ A step after the captions are burned measures the finished file: loudness, black
 
 ### H.17 Chart beats (Next)
 
-A beat can be a chart drawn from a data file, with each value appearing on the word that says it and every number read from the file. #951, [design 0047](design/0047-chart-beats.md).
+A beat can be a chart drawn from a data file, with each value appearing on the word that says it and every number read from the file. #951, [design 0047](design/0047-chart-beats.md). Shipped: `bars`, `line` and `count` charts drawn from a CSV, revealed on the words that name them, the number check under the beat and the chart cover.
 
 **Done when:** a topic with a ten-row CSV renders a bar chart whose highlighted value appears within one word of its mention, and a script number that differs from the file is reported.
 

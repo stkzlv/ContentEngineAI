@@ -110,7 +110,7 @@ class TopicSpec:
     verdict: str = ""
     credit: str = ""
     script: str = ""
-    beats: list[dict[str, str]] = field(default_factory=list)
+    beats: list[dict[str, Any]] = field(default_factory=list)
     sources: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -144,7 +144,9 @@ class TopicSpec:
             if not self.script:
                 raise TopicInputError("'beats' need a supplied script")
             try:
-                check_beats(beats_from_records(self.beats), self.script)
+                # No row cap here: it is `charts.max_points`, which the
+                # visuals step checks before voicing.
+                check_beats(beats_from_records(self.beats), self.script, None)
             except BeatPlanError as exc:
                 raise TopicInputError(str(exc)) from None
         if self.sources:

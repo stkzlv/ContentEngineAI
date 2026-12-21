@@ -80,4 +80,17 @@ Remove the switch when: no switch of its own.
 
 - Whether `line` needs a different reveal (drawn left to right) from `bars` (one bar at a time).
 
-<!-- When the feature is built, append an "As built" section: what differs from the design, and the measurements taken. -->
+## As built
+
+The first release builds the `chart` source with its three forms, the loading rules, the reveal, the number check, the cover and the stored record (REQ-VID-184 to 187, 189). The model proposal (REQ-VID-188, `charts.propose_spec`) is still to build, under #951.
+
+- **Two drawings.** The visuals step draws the finished chart as the plan's still (`temp/beat_chart_N.png`, with the file's hash in the record), since the reveal needs the beat's time on screen and the word timings, which exist only after transcription. Assembly then draws `temp/beat_chart_N.mp4` at 30 fps, one transition longer than the beat like every planned segment, and the record gets each point's `shown_at` and the rows the script names. A rerun compares the file's hash with the record's and draws the chart again when the file changed; assembly refuses a clip from a file that changed after gathering. The topic loader checks everything but the row cap, which is `charts.max_points` and is checked before voicing.
+- **Named values are read from the script, not the transcript.** The numbers in the script's words under the beat are matched by value to the drawn rows, and each one's time is the start of its first word, through the same script-to-transcript alignment that places the beats. A value is in 0.05 s before its word starts, which is earlier than the design's "before the word ends". The first build read numbers from the transcript, and on a verification render Whisper heard "300 in 2021" as "321", so the 2021 bar came in after its words.
+- **A scale word changes the value.** Numbers match by value, so "300 thousand" is 300000 and names no row of 300. A file in thousands is said as "300", or the file holds the full values.
+- **`line` has the same reveal as `bars`**: each segment grows toward its point, and the point and its label appear when it lands. This settles the open question.
+- **Placement.** The chart is a frame-sized drawing placed like any media of the profile, as a card beat is, so on a profile that insets visuals it is shown inset over the fill.
+- **The freeze check** takes each chart beat's span from the plan as a planned hold (design 0049).
+- **Settings.** `charts.max_points` (default 12) and `charts.reveal_sec` (default 0.5).
+
+Measured on a stock render of a three-beat commentary topic with a ten-row file: the chart beat ran 7.84 s; the 2021 bar was in 0.05 s before "300 in 2021" began and the 2024 bar before "90"; the cover was written at the chart's last frame (12.3 s); the freeze check passed with the chart's span as a hold. Timing the beats and drawing and encoding the 7.84 s clip at 1080x1920 took 3 s.
+

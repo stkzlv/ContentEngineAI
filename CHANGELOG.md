@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.294.0] - 2026-12-21
+
+### Added
+
+- A beat can be a `chart` drawn from a CSV file as bars, a line or a count-up, with each value revealed on the word that names it, every number read from the file, and `cover: true` making its last frame the cover.
+- The numbers under a chart beat are compared with its file before voicing, and one the file lacks is reported, or stops the run, by `topic_sources.unsourced_numbers`.
+
 ## [0.293.0] - 2026-12-21
 
 ### Added
