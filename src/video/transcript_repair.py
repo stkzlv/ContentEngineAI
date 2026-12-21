@@ -1,7 +1,7 @@
 """Text repairs for a Whisper transcript, before either caption engine reads it.
 
-Whisper writes what it hears in its own conventions, and three of them put a
-wrong caption on screen (REQ-VID-170):
+Whisper writes what it hears in its own conventions, and these put a wrong
+caption on screen (REQ-VID-170, REQ-VID-204):
 
 - a currency amount with the unit twice: a spoken "two hundred fifty
   billion dollars" arrives as ``$250 billion dollars``;
@@ -173,6 +173,15 @@ def _restore_numbers(segments: list[dict[str, Any]], script: str) -> int:
         got, want = _number_values(said), _number_values(" ".join(wanted))
         if got and want and got != want:
             edits.append((a0, a1, wanted))
+            # One line per repair: the script wins over the ear, so a voice
+            # that really said another number is captioned with the script's,
+            # and this line is how that is found.
+            logger.info(
+                "Caption number from the script at %.2fs: heard %r, shown %r",
+                float(segments[places[a0][0]]["words"][places[a0][1]].get("start", 0)),
+                said.strip(),
+                " ".join(wanted),
+            )
     for a0, a1, wanted in reversed(edits):
         si, first = places[a0]
         last = places[a1 - 1][1]

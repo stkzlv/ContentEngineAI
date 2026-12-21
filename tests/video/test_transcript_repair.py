@@ -189,6 +189,33 @@ class TestMergedNumbers:
         heard = _result(" fell", " to", " 321")
         assert _words(repair_result(heard)) == ["fell", "to", "321"]
 
+    def test_a_span_across_a_segment_break_stays_as_heard(self):
+        heard = {
+            "segments": [
+                {
+                    "words": [
+                        {"word": " fell", "start": 0.0, "end": 0.5},
+                        {"word": " to", "start": 0.5, "end": 1.0},
+                        {"word": " 3", "start": 1.0, "end": 1.5},
+                    ]
+                },
+                {
+                    "words": [
+                        {"word": " 21", "start": 1.5, "end": 2.0},
+                        {"word": " and", "start": 2.0, "end": 2.5},
+                    ]
+                },
+            ]
+        }
+        out = repair_result(heard, "fell to 300 in 2021, and")
+        assert out == heard
+
+    def test_each_repair_is_logged_with_its_time(self, caplog):
+        heard = _result(" fell", " to", " 321", " and")
+        with caplog.at_level("INFO"):
+            repair_result(heard, self.SCRIPT)
+        assert "at 2.00s: heard '321', shown '300 in 2021,'" in caplog.text
+
 
 def test_the_input_is_not_mutated():
     result = _result(" 20", " %")

@@ -87,8 +87,8 @@ async def generate_subtitles_with_whisper(
         vocal_events: A performed take's event windows; words heard from
             them are dropped (REQ-CNT-183).
         repair_transcript: Join a lone percent sign, drop a doubled currency
-            unit and restore script punctuation over a heard "?"
-            (REQ-VID-170).
+            unit, restore script punctuation over a heard "?" (REQ-VID-170)
+            and the script's words over a changed number (REQ-VID-204).
 
     Returns:
     -------
