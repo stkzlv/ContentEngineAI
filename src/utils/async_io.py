@@ -220,3 +220,8 @@ class AsyncSemaphore:
 # Shared FFmpeg limit; each render sets it from
 # `optimization_settings.async_ffmpeg_max_concurrent`.
 ffmpeg_semaphore = AsyncSemaphore(max_concurrent=4)
+
+# Stock-clip transcodes, inside the FFmpeg limit: one decoding a 4K 60 fps clip
+# held 1.5 GB, so four at once passed the render's memory cap. Each render sets
+# it from `optimization_settings.async_transcode_max_concurrent`.
+transcode_semaphore = AsyncSemaphore(max_concurrent=2)

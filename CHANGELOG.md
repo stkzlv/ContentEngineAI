@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.294.2] - 2026-12-21
+
+### Fixed
+
+- Stock-clip transcodes run two at a time (`optimization_settings.async_transcode_max_concurrent`), so a beat plan with several 4K clips no longer passes the render's memory cap while normalizing them.
+
 ## [0.294.1] - 2026-12-21
 
 ### Fixed

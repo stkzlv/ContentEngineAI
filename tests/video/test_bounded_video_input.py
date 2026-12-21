@@ -164,7 +164,7 @@ async def test_transcodes_wait_for_the_shared_ffmpeg_limit(tmp_path, monkeypatch
     """The visual builder normalizes every clip at once; the limit holds them."""
     import asyncio
 
-    from src.utils.async_io import ffmpeg_semaphore
+    from src.utils.async_io import AsyncSemaphore, ffmpeg_semaphore
     from src.video.assembler import core as assembler_core
 
     # 25 fps, so each clip needs a transcode rather than skipping it.
@@ -219,6 +219,9 @@ async def test_transcodes_wait_for_the_shared_ffmpeg_limit(tmp_path, monkeypatch
         return proc
 
     monkeypatch.setattr(assembler_core.asyncio, "create_subprocess_exec", counting_exec)
+    # A fresh transcode limit: a module-level asyncio semaphore that makes a
+    # task wait binds to that test's loop, and a later test's wait then fails.
+    monkeypatch.setattr(assembler_core, "transcode_semaphore", AsyncSemaphore(2))
     previous = ffmpeg_semaphore.limit
     ffmpeg_semaphore.set_limit(1)
     try:
