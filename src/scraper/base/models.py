@@ -133,6 +133,9 @@ class BaseProductData:
     # The topic's beat plan (REQ-VID-175): each beat's `at` and its one
     # source, in `Beat.to_dict` form.
     beats: list[dict[str, str]] | None = None
+    # The topic's sources (REQ-VID-198): `name`, `url` and the `values`
+    # taken from each.
+    sources: list[dict[str, Any]] | None = None
 
     def __post_init__(self):
         """Post-initialization validation and setup."""
@@ -187,6 +190,7 @@ class BaseProductData:
             "credit": self.credit,
             "supplied_script": self.supplied_script,
             "beats": self.beats,
+            "sources": self.sources,
         }
 
 

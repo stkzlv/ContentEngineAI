@@ -129,7 +129,7 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-199** `shipped` Where `script_structure.<kind>.enabled` is on and `turn_by_sentence` is set (unset by default), the producer compares the position of the labelled turn sentence, counted from the opening line as 1, with that target, logs a turn that falls later as a miss, and records the position, the target and the miss in the render-choices row beside the seconds targets; a variant may set its own position, and the position is recorded with no target set.
   - Why: a seconds target moves with the speaking rate; the sentence position is what a script controls.
 - **REQ-CNT-203** `shipped` A supplied script (REQ-VID-172) goes through the script lint and the fact check in report mode: the findings are logged and written beside the render and the text is never revised; where `script_fact_check.supplied_script_action` is `stop` (default `report`), a flagged claim stops the run before the voice call.
-- **REQ-CNT-204** `planned #953` Where a topic carries `sources` (REQ-VID-198), every number and date in the script is looked up in the sources' `values`, with spelled-out numbers read as numerals; one with no match is reported before voicing, and where `topics.unsourced_numbers` is `stop` (default `report`) it stops the run.
+- **REQ-CNT-204** `shipped` Where a topic carries `sources` (REQ-VID-198), every number and date in the script is looked up in the sources' `values`, with spelled-out numbers read as numerals; one with no match is reported before voicing, and where `topic_sources.unsourced_numbers` is `stop` (default `report`) it stops the run.
 - **REQ-CNT-205** `planned #953` Where a topic carries `sources`, the fact check takes them as its evidence and marks each claim `supported`, `overstated` or `unsupported` with the source it used, proposing for an overstated claim the most cautious wording the source supports; a mark outside the three counts as `unsupported`.
 
 ## Voice profiles
@@ -261,7 +261,7 @@ Ids use the prefix `REQ-CNT`. The format and the statuses are described in [the 
 - **REQ-CNT-145** `shipped` A topic render's description prompts ask for a description that leads with the symptom, and in optimized metadata mode the YouTube prompt asks for the symptom in the first sentence.
 - **REQ-CNT-149** `shipped` Where `description_settings.short_product_titles` is on, a product video's title is built from its hook headline, so the two make the same promise.
 - **REQ-CNT-150** `shipped` A product video's YouTube description carries no destination URL. With `youtube_profile_pointer` on, its call to action points at the profile link; with it off (bundled off), the description ends on no bio-link line (one that was nothing but the pointer becomes the YouTube title, when there is one) and no metadata or caption prompt, nor the default script prompt, asks for or shows a bio link.
-- **REQ-CNT-206** `planned #953` Where a topic carries `sources`, the description ends with a sources line built from each source's name and host, within each platform's length limit.
+- **REQ-CNT-206** `shipped` Where a topic carries `sources`, the description ends with a sources line built from each source's name and host, within each platform's length limit.
 
 ## Content pillars
 

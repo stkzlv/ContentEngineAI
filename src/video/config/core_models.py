@@ -148,6 +148,14 @@ class DescriptionSettings(BaseModel):
         ),
     )
 
+    sources_line: bool = Field(
+        True,
+        description=(
+            "End a topic's description with a line naming each of its "
+            "sources and its host (REQ-CNT-206)."
+        ),
+    )
+
     platform_metadata: PlatformMetadataSettings | None = Field(
         None,
         description=(
@@ -620,6 +628,20 @@ class MemoryGuardSettings(BaseModel):
     poll_sec: float = Field(default=30, gt=0)
 
 
+class TopicSourcesSettings(BaseModel):
+    """What a topic's sources check does with a number they don't give."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unsourced_numbers: Literal["report", "stop"] = Field(
+        default="report",
+        description=(
+            "A script number no source's `values` give (REQ-CNT-204): "
+            "`report` logs it, `stop` ends the run before voicing."
+        ),
+    )
+
+
 class VideoConfig(BaseModel):
     global_output_directory: str = Field("outputs")
     output_structure: OutputStructure = Field(
@@ -633,6 +655,7 @@ class VideoConfig(BaseModel):
     )
     batch: BatchSettings = Field(default_factory=BatchSettings)
     memory_guard: MemoryGuardSettings = Field(default_factory=MemoryGuardSettings)
+    topic_sources: TopicSourcesSettings = Field(default_factory=TopicSourcesSettings)
     pipeline_timeout_sec: int = Field(
         2700,
         description="Total pipeline timeout in seconds. Sized against "

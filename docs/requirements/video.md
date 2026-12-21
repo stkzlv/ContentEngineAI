@@ -250,7 +250,7 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 - **REQ-VID-181** `planned #950` In a model-written plan, a beat that shows a number or a name starts no earlier than the word that says it.
 - **REQ-VID-182** `planned #950` Where `visual_plan.pick_by_frames` is on (default off), a vision model picks each stock beat's clip from up to `visual_plan.candidates` candidates, shown as three frames each (start, middle, end), or picks none; a pick outside the candidates counts as none, a beat with no accepted candidate takes its next query and then a text card of its line, and a clip used in a recent render is not offered.
 - **REQ-VID-183** `planned #950` The render stores each model decision on its visuals: the plan, each beat's candidates, scores and pick, the attempts, and any fallback taken.
-- **REQ-VID-198** `planned #953` A topic entry can carry `sources`, each with `name`, `url` and optional `values` (the exact figures, dates and quotes taken from it), and the render stores them.
+- **REQ-VID-198** `shipped` A topic entry can carry `sources`, each with `name`, `url` and optional `values` (the exact figures, dates and quotes taken from it), and the render stores them.
 
 ## Chart beats
 
