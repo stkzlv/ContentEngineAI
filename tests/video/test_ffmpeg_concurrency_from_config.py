@@ -70,12 +70,14 @@ async def test_a_render_applies_the_transcode_limit(tmp_path) -> None:
 
 
 @pytest.mark.req("REQ-OPS-039")
-async def test_no_more_than_the_transcode_limit_run_at_once(tmp_path) -> None:
+async def test_no_more_than_the_transcode_limit_run_at_once(
+    tmp_path, monkeypatch
+) -> None:
     """Four clips normalized together run two transcodes at a time."""
     import asyncio
     import shutil
 
-    from src.utils.async_io import transcode_semaphore
+    from src.utils.async_io import AsyncSemaphore
     from src.video.assembler import core
 
     if shutil.which("ffprobe") is None:
@@ -98,31 +100,28 @@ async def test_no_more_than_the_transcode_limit_run_at_once(tmp_path) -> None:
         )
         await proc.wait()
         clips.append(clip)
-    running = peak = 0
+    running = peak = calls = 0
 
     async def slow(_cmd: list[str]) -> tuple[int, bytes]:
-        nonlocal running, peak
+        nonlocal running, peak, calls
+        calls += 1
         running += 1
         peak = max(peak, running)
         await asyncio.sleep(0.05)
         running -= 1
         return 1, b"stopped by the test"
 
-    before = transcode_semaphore.limit
-    transcode_semaphore.set_limit(2)
+    # A fresh limit: the module's semaphore may be bound to another test's loop.
+    monkeypatch.setattr(core, "transcode_semaphore", AsyncSemaphore(2))
     assembler = core.VideoAssembler.__new__(core.VideoAssembler)
     assembler.config = load_video_config_modular()
     assembler.ffprobe_path = "ffprobe"
     assembler.ffmpeg_path = "ffmpeg"
     assembler.debug_mode = False
-    try:
-        with patch.object(core, "_run_transcode", slow):
-            await asyncio.gather(
-                *[
-                    assembler._normalize_video_format(c, tmp_path / "cache")
-                    for c in clips
-                ]
-            )
-    finally:
-        transcode_semaphore.set_limit(before)
+    with patch.object(core, "_run_transcode", slow):
+        await asyncio.gather(
+            *[assembler._normalize_video_format(c, tmp_path / "cache") for c in clips]
+        )
+    # Every clip reached a transcode: none failed its wait and fell back.
+    assert calls == 4
     assert peak == 2
