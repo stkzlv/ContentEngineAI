@@ -1100,31 +1100,21 @@ async def fact_check_and_revise(
     if not revise:
         record["revision"]["reason"] = "report only: supplied script"
         return FactCheckOutcome(script=script, record=record)
-
-    to_revise = result.flagged
     if by_sources:
-        # A written script argues past its sources: removing every unsupported
-        # claim cut a verification script's reasoning and left a sentence
-        # promising a fix with nothing after it. Only an overstated claim's
-        # cautious wording applies; one with no wording is reported too.
-        def reworded(c: FactCheckClaim) -> bool:
-            return c.grade == OVERSTATED and c.fix != DENIAL_REMOVAL
-
-        reported = sum(not reworded(c) for c in to_revise)
-        to_revise = [c for c in to_revise if reworded(c)]
-        if reported:
-            record["revision"]["reported_only"] = reported
-            logger.warning(
-                "Fact check: %d claim(s) with no source wording, reported only",
-                reported,
-            )
-        if not to_revise:
-            record["revision"]["reason"] = "nothing to reword"
-            return FactCheckOutcome(script=script, record=record)
+        # Reported, never applied: removing unsupported claims cut a written
+        # script's own reasoning, and telling a reworded claim from a removal
+        # by its fix text failed review twice. Applying the wording is #974.
+        record["revision"]["reason"] = "report only: graded against sources"
+        logger.warning(
+            "Fact check flagged %d claim(s) against the topic's sources, "
+            "reported only",
+            len(result.flagged),
+        )
+        return FactCheckOutcome(script=script, record=record)
 
     # A denial is carried out as a removal, by the code path removals take.
-    flagged = [as_removal(c) for c in to_revise[: cfg.max_flags_to_revise]]
-    denials = sum(c.fix != f.fix for c, f in zip(to_revise, flagged, strict=False))
+    flagged = [as_removal(c) for c in result.flagged[: cfg.max_flags_to_revise]]
+    denials = sum(c.fix != f.fix for c, f in zip(result.flagged, flagged, strict=False))
     if denials:
         record["revision"]["denials_removed"] = denials
     record["revision"]["attempted"] = True

@@ -1778,11 +1778,10 @@ each claim is marked `supported`, `overstated` or `unsupported` with the
 source it used, and an overstated claim gets the most cautious wording the
 source supports. A mark outside the three, or a supported or overstated mark
 that names no listed source, counts as `unsupported`; a claim that quotes no
-sentence of the script is dropped. Either way the flagged sentences are then
-rewritten by a second, ungrounded call. From the sources arm only an
-overstated claim is rewritten, to its cautious wording; an unsupported one, or
-an overstated one with no wording, is logged and recorded, since a written script's own reasoning is rarely in its
-sources.
+sentence of the script is dropped. The search and listing arms' flagged
+sentences are then rewritten by a second, ungrounded call. The sources arm
+rewrites nothing, on a written script too: its flags, with each overstated
+claim's cautious wording, are logged and recorded for review.
 
 ```yaml
 llm_settings:

@@ -219,34 +219,16 @@ class TestTheRouting:
         searched.assert_awaited_once()
         assert out.record["arm"] == "topic"
 
-    async def test_an_unsupported_claim_in_a_written_script_is_reported(self) -> None:
-        """A written script's own reasoning is unsourced; it stays."""
-        graded = parse(claim(NONE, "unsupported"))
-        with patch(
-            "src.ai.script_fact_check.check_sources", AsyncMock(return_value=graded)
-        ):
-            out = await run(topic())
-        assert out.script == GOOD
-        assert out.record["revision"]["reason"] == "nothing to reword"
-        assert out.record["revision"]["reported_only"] == 1
-
-    async def test_an_overstated_claim_without_wording_is_not_removed(self) -> None:
-        graded = parse(claim(BOLT, "overstated", "Port Guide", fix=""))
-        with patch(
-            "src.ai.script_fact_check.check_sources", AsyncMock(return_value=graded)
-        ):
-            out = await run(topic())
-        assert out.script == GOOD
-        assert out.record["revision"]["reason"] == "nothing to reword"
-
-    async def test_an_overstated_claim_takes_its_cautious_wording(self) -> None:
-        cautious = "A bolt symbol may mark the faster port."
+    @pytest.mark.parametrize(
+        "fix", ["A bolt symbol may mark the faster port.", "", "Remove this claim."]
+    )
+    async def test_a_written_script_is_reported_not_revised(self, fix) -> None:
+        """Overstated or unsupported, nothing is rewritten or removed (#974)."""
         graded = parse(
-            claim(BOLT, "overstated", "Port Guide", fix=cautious),
+            claim(BOLT, "overstated", "Port Guide", fix=fix),
             claim(NONE, "unsupported"),
         )
-        revised = GOOD.replace(BOLT, cautious)
-        reviser = AsyncMock(return_value=revised)
+        reviser = AsyncMock(side_effect=AssertionError("a revision was asked for"))
         with (
             patch(
                 "src.ai.script_fact_check.check_sources",
@@ -255,7 +237,6 @@ class TestTheRouting:
             patch("src.ai.script_fact_check.revise_script", reviser),
         ):
             out = await run(topic())
-        call = reviser.await_args
-        assert call is not None and [c.claim for c in call.args[1]] == [BOLT]
-        assert out.script == revised and NONE in out.script
-        assert out.record["revision"]["accepted"] is True
+        assert out.script == GOOD
+        assert out.record["revision"]["reason"] == "report only: graded against sources"
+        assert [c["grade"] for c in out.record["flagged"]] == [OVERSTATED, UNSUPPORTED]

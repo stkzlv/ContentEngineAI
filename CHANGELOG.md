@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The fact check grades a topic with sources against them: each claim is marked supported, overstated or unsupported with the source it used, an overstated claim in a written script is rewritten to the most cautious wording its source supports, and `script_fact_check.use_sources` turns it off.
+- The fact check grades a topic with sources against them: each claim is marked supported, overstated or unsupported with the source it used, an overstated claim is recorded with the most cautious wording its source supports, nothing is rewritten, and `script_fact_check.use_sources` turns it off.
 
 ### Changed
 
