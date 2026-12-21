@@ -120,7 +120,7 @@ A beat can be a chart drawn from a data file, with each value appearing on the w
 
 ### H.18 Model-written beat plans and clip picks (Next)
 
-Where a topic has no beat plan, a model writes one from the script and a vision model picks each beat's clip from the candidates' frames; code checks both and falls back to the strategy order. #950, [design 0046](design/0046-authored-topics.md).
+Where a topic has no beat plan, a model writes one from the script and a vision model picks each beat's clip from the candidates' frames; code checks both and falls back to the strategy order. #950, [design 0046](design/0046-authored-topics.md). Shipped: the model-written plan, its checks and fallback, and its record; the clip pick from frames is still to build.
 
 **Done when:** a commentary topic renders with a model-written plan that passes the checks, and a plan the checks refuse falls back without failing the render.
 

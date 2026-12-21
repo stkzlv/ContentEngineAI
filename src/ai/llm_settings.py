@@ -616,6 +616,22 @@ class VisualSearchTermsConfig(BaseModel):
     max_words_per_phrase: int = Field(5, ge=MIN_PHRASE_WORDS, le=8)
 
 
+class VisualPlanConfig(BaseModel):
+    """A beat plan written by a model where a topic has none (REQ-VID-180).
+
+    Off: a topic without `beats` uses the profile's strategy order, as it
+    always has.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    # Empty: the first of `llm_settings.models`.
+    model: str = ""
+    # Tries in all, each after the first told why the last plan was refused.
+    attempts: int = Field(2, ge=1, le=5)
+
+
 class StockRelevanceConfig(BaseModel):
     """Score every stock candidate the library returns against the script.
 
@@ -783,6 +799,9 @@ class LLMSettings(BaseModel):
     )
     visual_search_terms: VisualSearchTermsConfig = Field(
         default_factory=VisualSearchTermsConfig  # type: ignore[arg-type]
+    )
+    visual_plan: VisualPlanConfig = Field(
+        default_factory=VisualPlanConfig  # type: ignore[arg-type]
     )
     topic_scripts: TopicScriptsConfig = Field(default_factory=TopicScriptsConfig)
     fallback_provider: LLMSettings | None = Field(None)

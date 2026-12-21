@@ -127,6 +127,16 @@ llm_settings:
     max_phrases: 3
     max_words_per_phrase: 5
 
+  # A beat plan written by a model from the script, for a topic with no
+  # `beats` (design 0046): one beat per sentence or clause, each a stock
+  # search phrase or a drawn card, checked like a supplied plan. A refused
+  # plan is asked for again with the reason; after `attempts` tries the
+  # render uses the profile's strategy order. Empty model: llm_settings.models[0].
+  visual_plan:
+    enabled: false
+    model: ""
+    attempts: 2
+
   # Every candidate the library returns for a phrase is scored 0-3 against
   # the script by the multimodal model, judging the thumbnail rather than the
   # caption, and the best-scoring are the ones downloaded. Measured on #341:

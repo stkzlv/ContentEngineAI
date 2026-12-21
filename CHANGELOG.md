@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.0] - 2026-12-21
+
+### Added
+
+- With `llm_settings.visual_plan.enabled` on, a model writes the beat plan for a topic that has none, checked like a supplied plan; a refused plan is asked for again with the reason, after the last attempt the render uses its usual stock search, and every attempt is recorded in `temp/model_decisions.json`.
+
 ## [0.294.2] - 2026-12-21
 
 ### Fixed
