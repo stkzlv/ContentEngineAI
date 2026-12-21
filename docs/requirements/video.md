@@ -263,13 +263,14 @@ Ids use the prefix `REQ-VID`. The format and the statuses are described in [the 
 
 ## Render checks
 
-- **REQ-VID-190** `planned #954` Where `render_checks.enabled` is on (default on), a `check_render` step after the captions are burned measures the finished file and writes each check's measured value and result to a report stored with the render.
-- **REQ-VID-191** `planned #954` If the file's integrated loudness is outside the mix target by more than `render_checks.loudness_tolerance_lu` and `render_checks.correct` is on (default on), the audio gain is corrected with the video stream copied and the file is measured again; the report holds both measurements.
-- **REQ-VID-192** `planned #954` Black stretches, and frozen stretches longer than `render_checks.max_freeze_sec` outside planned holds (a still image, a text card, a chart's held frame), are reported with their times.
-- **REQ-VID-193** `planned #954` If the finished file is not laid out for streaming (index first) and `render_checks.correct` is on, the step remuxes it without re-encoding.
+- **REQ-VID-190** `shipped` Where `render_checks.enabled` is on (default on), a `check_render` step after the captions are burned measures the finished file and writes each check's measured value and result to a report stored with the render.
+- **REQ-VID-191** `shipped` If the file's integrated loudness is outside the mix target by more than `render_checks.loudness_tolerance_lu` and `render_checks.correct` is on (default on), the audio gain is corrected with the video stream copied and the file is measured again; the report holds both measurements.
+- **REQ-VID-192** `shipped` Black stretches, and frozen stretches longer than `render_checks.max_freeze_sec` outside planned holds (a still image, a text card, a step screen), are reported with their times.
+- **REQ-VID-193** `shipped` If the finished file is not laid out for streaming (index first) and `render_checks.correct` is on, the step remuxes it without re-encoding.
 - **REQ-VID-194** `planned #954` Caption groups that are on screen at once in the finished render are reported.
-- **REQ-VID-195** `planned #954` The final mix is transcribed and compared with the script, and a changed or missing word is reported with its time; a length outside the content kind's target is reported.
-- **REQ-VID-196** `planned #954` A check listed in `render_checks.fail_on` (default empty) fails the run when it does not pass; every other finding is reported and the run continues.
+- **REQ-VID-195** `partial` The final mix is transcribed and compared with the script, and a changed or missing word is reported with its time; a length outside the content kind's target is reported.
+  - Gap: the length is checked, against the spoken target widened by `render_checks.length_tolerance_sec`; the words are not transcribed (#954).
+- **REQ-VID-196** `shipped` A check listed in `render_checks.fail_on` (default empty) fails the run when it does not pass; every other finding is reported and the run continues.
 - **REQ-VID-197** `planned #954` Where `render_checks.frame_review` is on (default off), a vision model looks at a contact sheet of evenly spaced frames and returns findings from a fixed list (text cut off, a caption over a title, a clip that contradicts its line, an empty frame); a finding outside the list is dropped, and the findings are reported and never fail the run.
 
 ## Render records and retention notes

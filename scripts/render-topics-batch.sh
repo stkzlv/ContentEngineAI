@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render a list of topics, one pipeline step per process.
 #
-# `pipeline_timeout_sec` is one budget covering all eight steps of a topic,
+# `pipeline_timeout_sec` is one budget covering all nine steps of a topic,
 # and a Whisper pass can consume most of it, so assembly is reached with
 # nothing left (issues #398, #402). Each `--step` call is its own process and
 # gets its own budget. `--topics-file` does not help here: it applies the same
@@ -21,7 +21,7 @@ TOPICS_FILE=${TOPICS:?set TOPICS=<topics.yaml>}
 PROFILE=${PROFILE:-slideshow_stock}
 PY=${LOWPRI_PYTHON:?no project interpreter}
 STEPS="gather_visuals generate_description create_voiceover download_music
-       generate_subtitles assemble_video burn_pycaps_subtitles"
+       generate_subtitles assemble_video burn_pycaps_subtitles check_render"
 
 # Resolve the topics path before moving, then run from the repo root. Two
 # reasons. A relative `tools/...` path only resolves from the root, so running

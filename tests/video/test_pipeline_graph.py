@@ -352,6 +352,7 @@ class TestVideoProductionGraph:
             "download_music",
             "assemble_video",
             "burn_pycaps_subtitles",
+            "check_render",
         }
 
     def test_execution_order(self):
@@ -365,13 +366,14 @@ class TestVideoProductionGraph:
         assert set(order[3]) == {"generate_subtitles", "download_music"}
         assert order[4] == ["assemble_video"]
         assert order[5] == ["burn_pycaps_subtitles"]
-        assert len(order) == 6
+        assert order[6] == ["check_render"]
+        assert len(order) == 7
 
     def test_parallelization_potential(self):
         summary = self._graph().get_parallelization_summary()
 
-        assert summary["total_steps"] == 8
-        assert summary["sequential_levels"] == 6
+        assert summary["total_steps"] == 9
+        assert summary["sequential_levels"] == 7
         assert summary["max_parallel_steps"] == 2
 
     def test_stock_profile_reverses_the_first_two_levels(self):

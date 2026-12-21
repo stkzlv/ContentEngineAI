@@ -1472,6 +1472,22 @@ memory_guard:
 topic_sources:
   unsourced_numbers: report
 
+# Checks on the finished render (design 0049): loudness against the mix
+# target, black and frozen stretches, the index-first layout and the length,
+# written to temp/render_report.json. `correct` fixes a loudness miss with
+# the video stream copied and remuxes a file whose index is last. A check in
+# `fail_on` fails the run when it does not pass; every other finding is
+# reported. Freezes inside a still image or a step screen are planned.
+render_checks:
+  enabled: true
+  correct: true
+  loudness_tolerance_lu: 1.0
+  min_black_sec: 0.5
+  max_freeze_sec: 2.0
+  length_tolerance_sec: 3.0
+  timeout_sec: 300
+  fail_on: []
+
 batch:
   # Profile pool for random profile selection (--random-profile mode)
   # List of profile names to randomly select from when processing products

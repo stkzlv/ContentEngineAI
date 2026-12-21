@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.293.0] - 2026-12-21
+
+### Added
+
+- A `check_render` step after the caption burn measures the finished file's loudness, black and frozen stretches, streaming layout and length, writes each value to `temp/render_report.json`, and fails the run only on the checks listed in `render_checks.fail_on`.
+- A render that misses its loudness target by more than `render_checks.loudness_tolerance_lu` gets a second loudness pass over its audio with the video stream copied, and a file whose index is last is remuxed with it first; `render_checks.correct: false` reports both instead.
+
 ## [0.292.0] - 2026-12-21
 
 ### Added

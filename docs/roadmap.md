@@ -108,7 +108,7 @@ A topic lists its sources; the script's numbers are checked against them, the fa
 
 ### H.16 Render checks (Next)
 
-A step after the captions are burned measures the finished file: loudness, black and frozen frames, streaming layout, caption overlap, the spoken words and the length, with a vision review of sampled frames as an option. #954, [design 0049](design/0049-render-checks.md).
+A step after the captions are burned measures the finished file: loudness, black and frozen frames, streaming layout, caption overlap, the spoken words and the length, with a vision review of sampled frames as an option. #954, [design 0049](design/0049-render-checks.md). Shipped: the step, loudness with its correction, black and frozen stretches, the index-first remux, the length and `fail_on`.
 
 **Done when:** a render 3 LU under target is corrected and the report shows both measurements, and a file with a two-second black stretch is reported with its time.
 

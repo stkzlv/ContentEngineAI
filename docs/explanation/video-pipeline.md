@@ -4,7 +4,7 @@ This page explains how the producer's steps fit together, why their order depend
 
 ## How the steps fit
 
-A render is eight steps declared once, as a dependency graph, in `step_dependencies` in `src/video/producer/orchestration.py`. The parallel executor and the `--step` prerequisite check both read that graph, so a partial run is never refused for a step the graph does not need. The voiceover drives everything after it: the render's duration is the voiceover's (`REQ-VID-001`), and captions are timed against it, so subtitles and music both wait on `create_voiceover` and then run beside each other. [Architecture](../architecture.md#6-runtime-view) shows the graph.
+A render is nine steps declared once, as a dependency graph, in `step_dependencies` in `src/video/producer/orchestration.py`. The parallel executor and the `--step` prerequisite check both read that graph, so a partial run is never refused for a step the graph does not need. The voiceover drives everything after it: the render's duration is the voiceover's (`REQ-VID-001`), and captions are timed against it, so subtitles and music both wait on `create_voiceover` and then run beside each other. [Architecture](../architecture.md#6-runtime-view) shows the graph.
 
 ## Why stock-only profiles write the script first
 
@@ -25,6 +25,8 @@ Two model calls guard a script-first render, and neither can cost it. Each stock
 Re-running one step also forgets every recorded step that reads its output, and deletes the files those steps would otherwise short-circuit on, such as the voiceover and the platform metadata. That makes the next full run redo them against the changed input rather than pair fresh narration with stale captions. The cost is that `--step generate_script` discards the voiceover you already have.
 
 `burn_pycaps_subtitles` replaces the assembled video with the burned one, so it never burns a second time over its own output. Re-running `assemble_video` drops the recorded burn, which is why caption styling is iterated from that step.
+
+`check_render` runs last because it measures what ships. Its two corrections, a loudness pass over the audio and a remux that puts the index first, copy the video stream, so neither touches a frame. It moves the burn's record onto the rewritten file, which keeps `--step burn_pycaps_subtitles` from drawing the captions a second time.
 
 ## Why profiles exist
 
