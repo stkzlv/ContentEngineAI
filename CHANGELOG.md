@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.294.1] - 2026-12-21
+
+### Fixed
+
+- Captions show the script's words where Whisper changed a number, such as "300 in 2021" heard as "321", with the transcript repair on.
+
 ## [0.294.0] - 2026-12-21
 
 ### Added

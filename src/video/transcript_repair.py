@@ -1,13 +1,15 @@
 """Text repairs for a Whisper transcript, before either caption engine reads it.
 
-Whisper writes what it hears in its own conventions, and three of them put a
-wrong caption on screen (REQ-VID-170):
+Whisper writes what it hears in its own conventions, and these put a wrong
+caption on screen (REQ-VID-170, REQ-VID-204):
 
 - a currency amount with the unit twice: a spoken "two hundred fifty
   billion dollars" arrives as ``$250 billion dollars``;
 - a percent sign as its own word: ``20`` + ``%`` burns as ``20 %``;
 - a question mark on a label the script ends with a colon: ``Result:`` read
-  with rising pitch arrives as ``Result?``.
+  with rising pitch arrives as ``Result?``;
+- two spoken numbers merged into one numeral: "300 in 2021" arrives as
+  ``321``, a figure the script never says (REQ-VID-204).
 
 The repairs run on the nested dict, like the continuation join, so the flat
 list extracted from it and the transcript pycaps reads agree.
@@ -127,6 +129,80 @@ def _restore_colons(words: list[dict[str, Any]], script: str) -> int:
     return restored
 
 
+# The most words either side of a number repair may span: a merge takes two
+# or three spoken words, and a longer span is a different sentence.
+_MAX_NUMBER_SPAN = 4
+
+
+def _number_values(text: str) -> list[Any]:
+    from src.video.topic_sources import numbers_in
+
+    return [n.value for n in numbers_in(text)]
+
+
+def _restore_numbers(segments: list[dict[str, Any]], script: str) -> int:
+    """Caption the script's words where the transcript changed its numbers.
+
+    The heard words are aligned with the script's; where a short heard span
+    and the script's span both hold numbers, and the values differ, the heard
+    words are replaced by the script's, sharing the heard span's time evenly.
+    Only spans with numbers on both sides are touched: the script is the
+    authority for a figure, not for every word Whisper heard differently.
+    """
+    tokens = _script_tokens(script)
+    places = [
+        (si, wi)
+        for si, segment in enumerate(segments)
+        for wi, word in enumerate(segment.get("words") or [])
+        if _key(str(word.get("word", "")))
+    ]
+    heard = [_key(str(segments[si]["words"][wi].get("word", ""))) for si, wi in places]
+    matcher = SequenceMatcher(None, heard, [_key(t) for t in tokens], autojunk=False)
+    edits: list[tuple[int, int, list[str]]] = []
+    for op, a0, a1, b0, b1 in matcher.get_opcodes():
+        if op != "replace" or a1 - a0 > _MAX_NUMBER_SPAN or b1 - b0 > _MAX_NUMBER_SPAN:
+            continue
+        # One segment only: a span across a segment break moves a caption.
+        if len({places[k][0] for k in range(a0, a1)}) != 1:
+            continue
+        said = " ".join(
+            str(segments[places[k][0]]["words"][places[k][1]].get("word", ""))
+            for k in range(a0, a1)
+        )
+        wanted = tokens[b0:b1]
+        got, want = _number_values(said), _number_values(" ".join(wanted))
+        if got and want and got != want:
+            edits.append((a0, a1, wanted))
+            # One line per repair: the script wins over the ear, so a voice
+            # that really said another number is captioned with the script's,
+            # and this line is how that is found.
+            logger.info(
+                "Caption number from the script at %.2fs: heard %r, shown %r",
+                float(segments[places[a0][0]]["words"][places[a0][1]].get("start", 0)),
+                said.strip(),
+                " ".join(wanted),
+            )
+    for a0, a1, wanted in reversed(edits):
+        si, first = places[a0]
+        last = places[a1 - 1][1]
+        words = segments[si]["words"]
+        start = float(words[first].get("start", 0.0))
+        end = float(words[last].get("end", start))
+        step = (end - start) / len(wanted)
+        new = []
+        for n, token in enumerate(wanted):
+            word = dict(words[first])
+            word["word"] = f" {token}"
+            word["start"] = round(start + n * step, 3)
+            word["end"] = round(start + (n + 1) * step, 3)
+            new.append(word)
+        words[first : last + 1] = new
+        segment = segments[si]
+        if isinstance(segment.get("text"), str):
+            segment["text"] = "".join(str(w.get("word", "")) for w in words)
+    return len(edits)
+
+
 def repair_result(result: dict[str, Any], script: str | None = None) -> dict[str, Any]:
     """Return a repaired copy of a Whisper result dict; the input is not mutated."""
     if not result.get("segments"):
@@ -143,18 +219,20 @@ def repair_result(result: dict[str, Any], script: str | None = None) -> dict[str
         percents += joined
         units += dropped
 
-    colons = 0
+    colons = numbers = 0
     if script:
+        numbers = _restore_numbers(out["segments"], script)
         flat = [w for s in out["segments"] for w in (s.get("words") or [])]
         colons = _restore_colons(flat, script)
 
-    if percents or units or colons:
+    if percents or units or colons or numbers:
         logger.info(
             "Caption transcript repaired: %d percent sign(s) joined, "
             "%d doubled currency unit(s) dropped, %d question mark(s) "
-            "restored from the script",
+            "restored from the script, %d number(s) restored from the script",
             percents,
             units,
             colons,
+            numbers,
         )
     return out
