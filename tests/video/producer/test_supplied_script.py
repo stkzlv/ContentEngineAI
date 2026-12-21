@@ -249,7 +249,7 @@ class TestTheStep:
         from src.video.producer.steps import PipelineError
 
         ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
-        with pytest.raises(PipelineError, match="1 unsupported claim"):
+        with pytest.raises(PipelineError, match="1 unsupported or wrong claim"):
             await run_step(ctx, FLAGGED)
 
     async def test_stop_holds_when_the_topic_is_run_again(self, ctx):
@@ -288,7 +288,7 @@ class TestTheStep:
 
         with_sources(ctx)
         ctx.config.llm_settings.script_fact_check.supplied_script_action = "stop"
-        with pytest.raises(PipelineError, match="1 unsupported claim"):
+        with pytest.raises(PipelineError, match="1 unsupported or wrong claim"):
             await run_step(ctx, graded("unsupported", "", ""))
         assert not ctx.run_paths["script_file"].exists()
 

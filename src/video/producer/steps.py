@@ -1408,8 +1408,8 @@ async def _use_supplied_script(ctx: PipelineContext, pillar: str | None) -> None
     stopping = [c for c in flagged if stops_a_supplied_script(c.get("grade", ""))]
     if stopping and action == "stop":
         raise PipelineError(
-            f"The fact check found {len(stopping)} unsupported claim(s) in the "
-            f"supplied script; see {record}"
+            f"The fact check found {len(stopping)} unsupported or wrong "
+            f"claim(s) in the supplied script; see {record}"
         )
     if flagged:
         logger.warning(

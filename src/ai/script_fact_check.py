@@ -1106,17 +1106,20 @@ async def fact_check_and_revise(
         # A written script argues past its sources: removing every unsupported
         # claim cut a verification script's reasoning and left a sentence
         # promising a fix with nothing after it. Only an overstated claim's
-        # cautious wording applies.
-        unsupported = sum(c.grade != OVERSTATED for c in to_revise)
-        to_revise = [c for c in to_revise if c.grade == OVERSTATED]
-        if unsupported:
-            record["revision"]["unsupported_reported"] = unsupported
+        # cautious wording applies; one with no wording is reported too.
+        def reworded(c: FactCheckClaim) -> bool:
+            return c.grade == OVERSTATED and c.fix != DENIAL_REMOVAL
+
+        reported = sum(not reworded(c) for c in to_revise)
+        to_revise = [c for c in to_revise if reworded(c)]
+        if reported:
+            record["revision"]["reported_only"] = reported
             logger.warning(
-                "Fact check: %d claim(s) no source supports, reported only",
-                unsupported,
+                "Fact check: %d claim(s) with no source wording, reported only",
+                reported,
             )
         if not to_revise:
-            record["revision"]["reason"] = "nothing overstated"
+            record["revision"]["reason"] = "nothing to reword"
             return FactCheckOutcome(script=script, record=record)
 
     # A denial is carried out as a removal, by the code path removals take.

@@ -227,8 +227,17 @@ class TestTheRouting:
         ):
             out = await run(topic())
         assert out.script == GOOD
-        assert out.record["revision"]["reason"] == "nothing overstated"
-        assert out.record["revision"]["unsupported_reported"] == 1
+        assert out.record["revision"]["reason"] == "nothing to reword"
+        assert out.record["revision"]["reported_only"] == 1
+
+    async def test_an_overstated_claim_without_wording_is_not_removed(self) -> None:
+        graded = parse(claim(BOLT, "overstated", "Port Guide", fix=""))
+        with patch(
+            "src.ai.script_fact_check.check_sources", AsyncMock(return_value=graded)
+        ):
+            out = await run(topic())
+        assert out.script == GOOD
+        assert out.record["revision"]["reason"] == "nothing to reword"
 
     async def test_an_overstated_claim_takes_its_cautious_wording(self) -> None:
         cautious = "A bolt symbol may mark the faster port."
